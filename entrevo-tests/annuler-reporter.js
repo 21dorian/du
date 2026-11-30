@@ -76,4 +76,4 @@ const out = (k, v) => console.log(k.padEnd(26), String(v).replace(/\s+/g, ' ').s
   const m = await (await br.newContext({ viewport: { width: 390, height: 844 }, storageState: await ctx.storageState() })).newPage();
   for (const u of [url1, url2 + '?suivi=' + c2]) { await m.goto(u); out('Mobile débordement', u.split('/').slice(-2).join('/') + ' ' + await m.evaluate(() => document.documentElement.scrollWidth - innerWidth)); }
   await m.screenshot({ path: CAPT + 'annuler-mobile.png', fullPage: true });
-  out('JS', JSON.stringify(errs)); await br.close(); })();
+  out('JS', JSON.stringify(errs)); if (!process.env.GARDER) execSync(`php ${__path.resolve(__dirname, 'nettoyer-tests.php')}`); // GARDER=1 pour inspecter les données de test await br.close(); })();

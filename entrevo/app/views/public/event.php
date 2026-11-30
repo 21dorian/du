@@ -222,7 +222,7 @@ $fromPrice = $onSalePrices ? min($onSalePrices) : null;
     <details class="card group-buy"><summary>Payer à plusieurs : chacun paie sa place</summary>
       <form method="post" action="<?= url('/e/' . $ev['slug'] . '/bande') ?>"><?= csrf_field() ?><?php if ($session): ?><input type="hidden" name="session_id" value="<?= (int)$session['id'] ?>"><?php endif; ?>
         <small class="muted">On bloque les places 24 h pour ta bande. Tu partages le lien, chacun paie la sienne (toi aussi).</small>
-        <div class="grid2"><select name="rate_id" aria-label="Tarif"><?php foreach ($grpRates as $r): ?><option value="<?= (int)$r['id'] ?>"><?= e($r['name']) ?> · <?= e(money((int)$r['price'])) ?></option><?php endforeach; ?></select><select name="qty"><?php for ($i = 2; $i <= 12; $i++): ?><option value="<?= $i ?>" <?= $i === 4 ? 'selected' : '' ?>><?= $i ?> personnes</option><?php endfor; ?></select></div>
+        <div class="grid2"><select name="rate_id" aria-label="Tarif"><?php foreach ($grpRates as $r): ?><option value="<?= (int)$r['id'] ?>"><?= e($r['name']) ?> · <?= e(money((int)$r['price'])) ?></option><?php endforeach; ?></select><select name="qty" aria-label="Nombre de personnes"><?php for ($i = 2; $i <= 12; $i++): ?><option value="<?= $i ?>" <?= $i === 4 ? 'selected' : '' ?>><?= $i ?> personnes</option><?php endfor; ?></select></div>
         <div class="grid2"><input name="name" placeholder="Ton prénom" required><input type="email" name="email" placeholder="Ton e-mail" required></div>
         <button class="btn">Bloquer les places</button></form></details>
     <?php endif; endif; ?>

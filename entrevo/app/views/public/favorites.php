@@ -3,7 +3,7 @@
   <h1>Mes favoris</h1>
   <p class="muted">Gardés sur cet appareil, sans compte. Touche « Favori » sur la page d'un événement pour l'ajouter.</p>
   <div id="fav-list"><?php foreach ($events as $ev): ?><div class="fav-item" data-fav-row="<?= (int)$ev['id'] ?>"><?= view('public/_ev_mini', ['ev' => $ev]) ?><button type="button" class="btn btn-sm btn-ghost" data-fav-del="<?= (int)$ev['id'] ?>">Retirer</button></div><?php endforeach; ?></div>
-  <div class="empty" id="fav-empty" <?= $events ? 'hidden' : '' ?>>Aucun favori pour l'instant. <a href="<?= url('/') ?>">Voir les événements</a></div>
+  <div class="empty" id="fav-empty" <?= $events ? 'hidden' : '' ?>>Aucun favori pour l'instant. <a href="<?= url('/evenements') ?>">Voir les événements</a></div>
 </div>
 <script>
 (function(){var K='entrevo_favs',get=function(){try{return JSON.parse(localStorage.getItem(K)||'[]')}catch(e){return[]}},set=function(a){try{localStorage.setItem(K,JSON.stringify(a))}catch(e){}};

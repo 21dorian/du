@@ -30,7 +30,7 @@ if ($wl) { $platformName = $pname; $pname = (string)$wl['name']; if (empty($site
   <div class="wrap topbar-in">
     <a class="logo" href="<?= url('/') ?>"><?= view('partials/logo') ?><span><?= e($pname) ?></span></a>
     <nav class="topnav">
-      <a href="<?= url('/') ?>">Événements</a>
+      <a href="<?= url('/evenements') ?>">Événements</a>
       <a href="<?= url('/mes-billets') ?>">Mes billets</a>
       <?php if ($u): ?>
         <a class="btn btn-sm" href="<?= url($u['role'] === 'superadmin' ? '/admin' : ($u['role'] === 'scanner' ? '/scan' : '/pro')) ?>">Mon espace</a>
@@ -88,7 +88,7 @@ if ($wl) { $platformName = $pname; $pname = (string)$wl['name']; if (empty($site
       <a href="<?= url('/organisateurs') ?>">Vendre mes billets</a>
     </div>
     <div class="footer-links footer-soon">
-      <a href="<?= url('/bientot/appli') ?>">Appli mobile <em>bientôt</em></a>
+      <a href="<?= url('/fonctionnalites/applis') ?>">Les applis</a>
       <?php $__u = strtok((string)($_SERVER['REQUEST_URI'] ?? '/'), '?'); $__q = $_GET; ?>
       <?php if (I18n::en()): $__q['lang'] = 'fr'; ?><a href="<?= e($__u . '?' . http_build_query($__q)) ?>" lang="fr">Français</a><?php else: $__q['lang'] = 'en'; ?><a href="<?= e($__u . '?' . http_build_query($__q)) ?>" lang="en">English</a><?php endif; ?>
     </div>

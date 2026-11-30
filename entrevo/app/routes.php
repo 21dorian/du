@@ -2,7 +2,14 @@
 // [méthodes, chemin, "fichier@fonction"]
 return [
     // ----- Billetterie publique -----
-    ['GET', '/', 'public@home'],
+    ['GET', '/', 'marketing@site_home'],
+    ['GET', '/evenements', 'public@home'],
+    ['GET', '/fonctionnalites', 'marketing@features_page'],
+    ['GET', '/fonctionnalites/{slug}', 'marketing@feature_area_page'],
+    ['GET', '/solutions/{slug}', 'marketing@solution_page'],
+    ['GET', '/tarifs', 'marketing@pricing_page'],
+    ['GET', '/sitemap.xml', 'marketing@sitemap_xml'],
+    ['GET', '/robots.txt', 'marketing@robots_txt'],
     ['GET', '/o/{slug}', 'public@organizer_page'],
     ['GET', '/o/{slug}/p/{page}', 'site@site_page'],
     ['GET', '/o/{slug}/actualites', 'site@site_news'],
@@ -116,7 +123,7 @@ return [
     ['GET|POST', '/admin/support', 'support@admin_support'],
     ['GET|POST', '/admin/support/{id}', 'support@admin_support_ticket'],
     ['GET|POST', '/bientot/{key}', 'vitrine@public_soon'],
-    ['GET', '/organisateurs', 'vitrine@organizers_page'],
+    ['GET', '/organisateurs', 'marketing@vitrine_home'],
     ['GET', '/cgv', 'public@cgv'],
     ['GET', '/page/{slug}', 'contents@content_page'],
     ['GET|POST', '/admin/contenus', 'contents@admin_contents'],

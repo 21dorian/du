@@ -20,7 +20,7 @@
 </div>
 
 <h2>À venir</h2>
-<?php if (!$upcoming && !$held): ?><div class="card empty">Rien de prévu pour l'instant… <a href="<?= url('/') ?>">Trouve ta prochaine sortie</a></div><?php endif; ?>
+<?php if (!$upcoming && !$held): ?><div class="card empty">Rien de prévu pour l'instant… <a href="<?= url('/evenements') ?>">Trouve ta prochaine sortie</a></div><?php endif; ?>
 <div class="my-list"><?php foreach ($upcoming as $o) echo $card($o, false); ?>
 <?php foreach ($held as $t): ?>
   <a class="my-card" href="<?= url('/billet/' . $t['holder_token']) ?>">

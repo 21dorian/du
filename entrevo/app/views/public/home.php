@@ -1,4 +1,5 @@
 <?php
+$ab = route_path() === '/' ? '/' : '/evenements'; // 4.7 : l'agenda vit sur /evenements quand l'accueil est le site vitrine
 $jours = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 $mois = ['', 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 $price = fn($ev) => $ev['min_price'] === null ? '' : ($ev['min_price'] === 0 ? 'Gratuit' : 'Dès ' . money($ev['min_price']));
@@ -20,8 +21,8 @@ foreach ($events as $ev) if ($q === '' && $ev['image'] && (int)$ev['capacity'] >
 
 <?php $railEvents = $q === '' && $cat === '' ? array_values(array_filter($events, fn($x) => $x['image'] && (!$featured || $x['id'] !== $featured['id']))) : []; ?>
 <?php if (count($railEvents) >= 2): ?>
-<section class="rail-wrap reveal" aria-label="Bientôt">
-  <div class="rail-head"><h2>Ça arrive bientôt</h2><div class="rail-nav"><button type="button" class="icon-btn" data-rail="-1" aria-label="Précédent">←</button><button type="button" class="icon-btn" data-rail="1" aria-label="Suivant">→</button></div></div>
+<section class="rail-wrap reveal" aria-label="À venir">
+  <div class="rail-head"><h2>À venir</h2><div class="rail-nav"><button type="button" class="icon-btn" data-rail="-1" aria-label="Précédent">←</button><button type="button" class="icon-btn" data-rail="1" aria-label="Suivant">→</button></div></div>
   <div class="rail" data-rail-track>
     <?php foreach (array_slice($railEvents, 0, 10) as $re): $rt = strtotime($re['starts_at']); ?>
       <a class="rail-card" href="<?= url('/e/' . $re['slug']) ?>">
@@ -34,16 +35,16 @@ foreach ($events as $ev) if ($q === '' && $ev['image'] && (int)$ev['capacity'] >
 </section>
 <?php endif; ?>
 
-<div class="quick-filters" id="quand"><?php foreach ($filters as $k => $f): $on = $when === $k; ?><a class="qf <?= $on ? 'on' : '' ?> <?= !$fcounts[$k] && !$on ? 'empty' : '' ?>" href="<?= url('/', array_filter(['q' => $q ?: null, 'cat' => $cat ?: null, 'quand' => $on ? null : $k])) ?>#quand"<?= $on ? ' aria-current="true"' : '' ?>><?= e($f['label']) ?> <span class="qf-n"><?= $on ? ui_icon('x', 12) : (int)$fcounts[$k] ?></span></a><?php endforeach; ?><?= pub_soon('carte', 'Autour de moi') ?><?= pub_soon('recommandations', 'Pour moi') ?></div>
-<form class="searchbar" method="get" action="<?= url('/') ?>">
+<div class="quick-filters" id="quand"><?php foreach ($filters as $k => $f): $on = $when === $k; ?><a class="qf <?= $on ? 'on' : '' ?> <?= !$fcounts[$k] && !$on ? 'empty' : '' ?>" href="<?= url($ab, array_filter(['q' => $q ?: null, 'cat' => $cat ?: null, 'quand' => $on ? null : $k])) ?>#quand"<?= $on ? ' aria-current="true"' : '' ?>><?= e($f['label']) ?> <span class="qf-n"><?= $on ? ui_icon('x', 12) : (int)$fcounts[$k] ?></span></a><?php endforeach; ?><?= pub_soon('carte', 'Autour de moi') ?><?= pub_soon('recommandations', 'Pour moi') ?></div>
+<form class="searchbar" method="get" action="<?= url($ab) ?>">
   <input type="search" name="q" value="<?= e($q) ?>" placeholder="Un concert, une ville, un plan pour samedi…" aria-label="Rechercher">
   <button class="btn">Trouver</button>
 </form>
 
-<?php if ($cats): ?><div class="chips"><a class="chip <?= $cat === '' ? 'on' : '' ?>" href="<?= url('/') ?>">Tout</a><?php foreach ($cats as $c): ?><a class="chip <?= $cat === $c ? 'on' : '' ?>" href="<?= url('/', array_filter(['cat' => $c, 'quand' => $when ?: null])) ?>"><?= e($c) ?></a><?php endforeach; ?></div><?php endif; ?>
-<?php if ($q !== ''): ?><p class="muted"><?= count($events) ?> résultat<?= count($events) > 1 ? 's' : '' ?> pour « <?= e($q) ?> ». <a href="<?= url('/') ?>">Tout voir</a></p><?php endif; ?>
+<?php if ($cats): ?><div class="chips"><a class="chip <?= $cat === '' ? 'on' : '' ?>" href="<?= url($ab) ?>">Tout</a><?php foreach ($cats as $c): ?><a class="chip <?= $cat === $c ? 'on' : '' ?>" href="<?= url($ab, array_filter(['cat' => $c, 'quand' => $when ?: null])) ?>"><?= e($c) ?></a><?php endforeach; ?></div><?php endif; ?>
+<?php if ($q !== ''): ?><p class="muted"><?= count($events) ?> résultat<?= count($events) > 1 ? 's' : '' ?> pour « <?= e($q) ?> ». <a href="<?= url($ab) ?>">Tout voir</a></p><?php endif; ?>
 <?php if (!$events): ?>
-  <div class="empty"><?= $when !== '' ? 'Rien de prévu pour ce créneau <a href="' . url('/') . '">Voir tous les événements</a>' : ($q !== '' ? 'Rien trouvé Essaie avec un autre mot, une autre ville.' : 'Calme plat pour l\'instant Reviens vite, ça bouge souvent.') ?></div>
+  <div class="empty"><?= $when !== '' ? 'Rien de prévu pour ce créneau <a href="' . url($ab) . '">Voir tous les événements</a>' : ($q !== '' ? 'Rien trouvé Essaie avec un autre mot, une autre ville.' : 'Calme plat pour l\'instant Reviens vite, ça bouge souvent.') ?></div>
 <?php endif; ?>
 
 <?php $day = null; foreach ($events as $ev): $t = strtotime($ev['starts_at']); $d = date('Y-m-d', $t); ?>

@@ -34,7 +34,7 @@ final class Features
             'codes-auto' => '/pro/automatisations', 'parrainage' => '/pro/automatisations', 'rapport-fin' => '/pro/automatisations', 'partage-stats' => '/pro/evenements', 'saison' => '/pro/evenements',
             'places-pmr' => '/pro/evenements', 'billet-nominatif-id' => '/pro/evenements', 'vestiaire' => '/pro/evenements', 'badges-live' => '/pro/evenements', 'kiosque' => '/pro/evenements',
             'roles-perso' => '/pro/equipe', 'import-contacts' => '/pro/contacts', 'doublons' => '/pro/contacts', 'app-orga' => '/pro/app',
-            'paiement-plusieurs-fois' => '/pro/evenements', 'google-wallet' => '/pro/evenements'] as $k => $url) // 4.1 if (isset($a[$k])) $a[$k] = ['status' => 'on', 'url' => $url] + $a[$k];
+            'paiement-plusieurs-fois' => '/pro/evenements', 'google-wallet' => '/pro/evenements', 'multilingue' => '/pro/evenements'] as $k => $url) if (isset($a[$k])) $a[$k] = ['status' => 'on', 'url' => $url] + $a[$k]; // 4.1 (4.7 : boucle réparée)
         return $a;
     }
 

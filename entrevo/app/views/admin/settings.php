@@ -14,6 +14,7 @@ $secret = fn($k) => setting($k) ? '•••••• (enregistré, laisser vide
       <div class="field"><label>E-mail de contact</label><input type="email" name="contact_email" value="<?= $s('contact_email') ?>"><small>Reçoit les alertes (nouvel organisateur…).</small></div>
       <div class="field"><label>Adresse du site</label><input name="base_url" value="<?= $s('base_url') ?>" placeholder="https://billetterie.mondomaine.fr"><small>Utilisée dans les e-mails et pour revenir des paiements.</small></div>
       <div class="field"><label>Couleur d'accent</label><input type="color" name="primary_color" value="<?= $s('primary_color') ?>"></div>
+      <div class="field"><label for="home_mode">Page d'accueil du site</label><select id="home_mode" name="home_mode"><option value="vitrine" <?= setting('home_mode', 'vitrine') !== 'agenda' ? 'selected' : '' ?>>Site vitrine (présentation d'Entrevo aux organisateurs)</option><option value="agenda" <?= setting('home_mode') === 'agenda' ? 'selected' : '' ?>>Agenda des événements (pour les spectateurs)</option></select><small>L'agenda reste toujours accessible sur /evenements, le site vitrine sur /fonctionnalites et /tarifs.</small></div>
       <div class="field"><label>Places bloquées pendant le paiement (minutes)</label><input type="number" name="pending_minutes" min="5" max="60" value="<?= $s('pending_minutes') ?>"></div>
     </div>
     <label class="check"><input type="checkbox" name="signup_open" value="1" <?= $c('signup_open') ?>> Inscription libre des organisateurs</label>

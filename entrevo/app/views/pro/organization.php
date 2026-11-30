@@ -25,7 +25,7 @@
       <h2>Intégrer la billetterie à ton site</h2>
       <p class="muted u-fs14">Copie-colle ce code dans ton site (WordPress, Wix, Squarespace…) : la liste de tes événements s'affiche, l'achat s'ouvre sur <?= e(setting('platform_name')) ?>. Pour un seul événement, prends le code dans son onglet « Vue d'ensemble ».</p>
       <?php $w = '<iframe src="' . abs_url('/widget/o/' . $org['slug']) . '" style="width:100%;min-height:520px;border:0" loading="lazy" title="Billetterie"></iframe>'; ?>
-      <textarea readonly rows="3" data-select class="mono u-fs13"><?= e($w) ?></textarea>
+      <textarea readonly rows="3" data-select class="mono u-fs13" aria-label="Code d'intégration de la billetterie"><?= e($w) ?></textarea>
       <button type="button" class="btn btn-sm btn-light mt" data-copy="<?= e($w) ?>">Copier le code</button>
     </div>
     <div class="card">

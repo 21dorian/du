@@ -73,5 +73,5 @@ const decoded = (m) => m.includes('quoted-printable') ? m.replace(/=\r?\n/g, '')
   const mo = await (await br.newContext({ viewport: { width: 390, height: 844 }, storageState: await ctx.storageState() })).newPage();
   for (const u of [M, W, M + '?voir=' + lastId()]) { await mo.goto(u); out('Mobile débordement', u.split('/').slice(-1)[0] + ' ' + await mo.evaluate(() => document.documentElement.scrollWidth - innerWidth)); }
   await mo.goto(W); await mo.screenshot({ path: CAPT + 'attente-mobile.png', fullPage: true });
-  out('E-mails capturés', mails().length); out('JS', JSON.stringify(errs));
+  out('E-mails capturés', mails().length); out('JS', JSON.stringify(errs)); if (!process.env.GARDER) execSync(`php ${__path.resolve(__dirname, 'nettoyer-tests.php')}`); // GARDER=1 pour inspecter les données de test
   await br.close(); await smtpOff(); __fs.rmSync(MAILS, { recursive: true, force: true }); })();

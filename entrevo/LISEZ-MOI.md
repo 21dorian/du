@@ -79,6 +79,28 @@ Couleurs : **vert** = entre, **orange** = déjà entré / pas entré (sortie), *
 
 ---
 
+## Nouveautés 4.7 — un vrai site vitrine pour vendre Entrevo
+
+**Nouvelle page d'accueil et site vitrine**
+- **Accueil** (`/`) : présentation du produit aux organisateurs, avec de vraies captures du logiciel. On y trouve :
+  - le parcours en 4 étapes (vendre, accueillir, encaisser, piloter) ;
+  - les 6 grands domaines du produit, Entrevo Pay, le jour J et les solutions par métier ;
+  - les tarifs, la migration, les événements en vente, les questions fréquentes et des boutons « Créer ma billetterie » et « Demander une démo ».
+- **Fonctionnalités** (`/fonctionnalites`) : vue d'ensemble, catalogue complet des modules disponibles et une page détaillée par domaine (billetterie, contrôle d'accès et jour J, Entrevo Pay, remplir sa salle, pilotage, applis).
+- **Solutions** : festivals, salles et théâtres, associations, salons, sport et conférences.
+- **Tarifs** (`/tarifs`) :
+  - les formules publiques de Super-admin › Formules (prix mensuel, commission, modules inclus) et une offre sur mesure ;
+  - un **simulateur** (frais par billet, prix payé, montant reçu) qui utilise les mêmes commissions que la facturation ;
+  - un **comparatif** des formules module par module.
+- En-tête avec menus (clavier et mobile), pied de page complet, référencement : description, balises de partage, données structurées, **plan du site** (`/sitemap.xml`) et `robots.txt`.
+- **L'agenda des événements** déménage sur `/evenements` (lien « Agenda »). Réglage *Super-admin › Réglages › Page d'accueil du site* : site vitrine (par défaut) ou agenda. Sur un domaine en marque blanche, l'accueil reste la billetterie de l'organisateur.
+- Les captures se régénèrent depuis la démo avec `node entrevo-outils/captures-vitrine.js`.
+
+**Corrections**
+- **Catalogue des modules** : depuis la 4.1, 33 modules déjà livrés s'affichaient « En développement » chez les organisateurs (cashless, mini-site, factures, devis, bénévoles, appli organisateur, billetterie en anglais…). Ils sont de nouveau disponibles ; seuls restent annoncés le multi-structures, l'assurance annulation, Stripe Connect et le domaine personnalisé.
+- Le lien « Appli mobile (bientôt) » du pied de page public pointe vers la page des applis.
+- Accessibilité : le code d'intégration du widget et le choix du nombre de personnes ont maintenant un nom accessible.
+
 ## Nouveautés 4.6 — messages aux participants, liste d'attente et revente approfondis
 
 **Messages aux participants** (Communiquer › Messages aux participants)

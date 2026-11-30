@@ -266,7 +266,7 @@ function settings(): string
     $tab = (string)input('tab', 'general');
     if (is_post()) {
         $fields = [
-            'general' => ['platform_name', 'tagline', 'contact_email', 'base_url', 'primary_color', 'pending_minutes'],
+            'general' => ['platform_name', 'tagline', 'contact_email', 'base_url', 'primary_color', 'pending_minutes', 'home_mode'],
             'fees' => ['fee_percent', 'fee_fixed', 'fee_mode_default', 'invoice_name', 'invoice_prefix', 'invoice_address', 'invoice_siret', 'invoice_vat_number', 'invoice_vat_rate', 'invoice_footer'],
             'payments' => ['stripe_secret', 'stripe_public', 'paypal_client_id', 'paypal_secret', 'sumup_api_key', 'sumup_merchant_code', 'mollie_api_key', 'alma_api_key', 'alma_min', 'alma_max', 'alma_counts', 'apple_pass_type', 'apple_team_id', 'apple_pass_password', 'google_issuer_id', 'google_sa_email', 'google_sa_key'],
             'emails' => ['smtp_host', 'smtp_port', 'smtp_secure', 'smtp_user', 'smtp_pass', 'mail_from', 'mail_from_name'],
