@@ -208,6 +208,7 @@ function event_status(string $id): never
     $ev = org_event((int)$id);
     $st = (string)input('status');
     if (!in_array($st, ['draft', 'published', 'closed'], true)) back();
+    if (!empty($ev['cancelled_at']) && $st !== 'closed') back(['error' => 'Cet événement est annulé : ses ventes ne peuvent plus rouvrir. Duplique-le pour le reprogrammer.']);
     if ($st === 'published' && (current_org()['status'] ?? '') === 'pending') back(['warning' => 'Ton compte est en cours de validation par l\'équipe ' . setting('platform_name') . '. Tu pourras publier dès qu\'il est validé (on te prévient par e-mail).']);
     if ($st === 'published' && !val('SELECT id FROM rates WHERE event_id = ? AND active = 1', [$ev['id']])) back(['error' => 'Ajoute au moins un tarif actif avant de publier. Sans billets, ça marche moins bien']);
     update('events', ['status' => $st], 'id = ?', [$ev['id']]);
@@ -253,12 +254,12 @@ function event_copy(array $ev, string $start, string $name, array $copyKeys): in
     $copy['slug'] = unique_slug('events', $copy['name'] . ' ' . date('Y', strtotime($start)));
     $copy['status'] = 'draft';
     $copy['created_at'] = now();
-    foreach (['report_sent_at', 'followers_notified_at'] as $f) if (array_key_exists($f, $copy)) $copy[$f] = null; // 4.0
+    foreach (['report_sent_at', 'followers_notified_at', 'cancelled_at', 'postponed_from', 'change_note'] as $f) if (array_key_exists($f, $copy)) $copy[$f] = null; // 4.0, 4.5
     foreach (['starts_at', 'ends_at', 'publish_at', 'refund_deadline', 'presale_until'] as $f) if (array_key_exists($f, $copy)) $copy[$f] = $shift($copy[$f]);
     if ($copy['publish_at'] && strtotime($copy['publish_at']) < time()) $copy['publish_at'] = null;
     $newId = insert('events', $copy);
     $map = []; $sessMap = []; $done = [];
-    if ($want('sessions')) foreach (all('SELECT * FROM sessions WHERE event_id = ?', [$ev['id']]) as $x) { $old = $x['id']; unset($x['id']); $x['event_id'] = $newId; $x['starts_at'] = $shift($x['starts_at']); $x['ends_at'] = $shift($x['ends_at']); $sessMap[$old] = insert('sessions', $x); }
+    if ($want('sessions')) foreach (all('SELECT * FROM sessions WHERE event_id = ?', [$ev['id']]) as $x) { $old = $x['id']; unset($x['id']); $x['event_id'] = $newId; $x['starts_at'] = $shift($x['starts_at']); $x['ends_at'] = $shift($x['ends_at']); if (array_key_exists('cancelled_at', $x)) { if ($x['cancelled_at']) $x['active'] = 1; $x['cancelled_at'] = null; $x['postponed_from'] = null; } $sessMap[$old] = insert('sessions', $x); }
     foreach (all('SELECT * FROM rates WHERE event_id = ? ORDER BY id', [$ev['id']]) as $r) {
         $old = $r['id']; unset($r['id']); $r['event_id'] = $newId; $r['sale_start'] = $shift($r['sale_start']); $r['sale_end'] = $shift($r['sale_end']);
         $r['session_ids'] = $r['session_ids'] ? (implode(',', array_filter(array_map(fn($i) => $sessMap[(int)$i] ?? null, explode(',', (string)$r['session_ids'])))) ?: null) : null;

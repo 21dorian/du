@@ -18,6 +18,8 @@ $onSalePrices = array_map(fn($r) => (int)$r['price'], array_filter($rates, fn($r
 $fromPrice = $onSalePrices ? min($onSalePrices) : null;
 ?>
 <?php if ($ev['status'] === 'draft'): ?><div class="flash warning">Aperçu : cet événement est en brouillon. Toi seul le vois.</div><?php endif; ?>
+<?php if (!empty($ev['cancelled_at'])): ?><div class="ch-banner" role="status"><?= ui_icon('x', 22) ?><div><b>Cet événement est annulé</b><p><?= e((string)($ev['change_note'] ?: 'Les acheteurs ont été prévenus par e-mail.')) ?> Tu as un billet ? Suis le lien reçu par e-mail ou ouvre ta commande.</p></div></div>
+<?php elseif (!empty($ev['postponed_from']) && strtotime((string)$ev['starts_at']) > time()): ?><div class="ch-banner postponed" role="status"><?= ui_icon('calendar', 22) ?><div><b>Reporté au <?= e(fr_date((string)$ev['starts_at'])) ?></b><p>Initialement prévu le <?= e(fr_date((string)$ev['postponed_from'])) ?><?= $ev['change_note'] ? ' · ' . e((string)$ev['change_note']) : '' ?>. Les billets déjà achetés restent valables.</p></div></div><?php endif; ?>
 <div class="event-top reveal">
   <div class="event-poster"><?php if ($ev['image']): ?><img src="<?= url($ev['image']) ?>" alt="<?= e($ev['name']) ?>"><?php endif; ?></div>
   <div>

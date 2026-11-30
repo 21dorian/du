@@ -23,6 +23,7 @@ Scénarios Playwright qui pilotent un vrai navigateur sur une installation de te
 | `widget.js`, `guichet.js`, `editeurs.js`, `social.js` | Widget de vente, guichet, éditeurs visuels, payer à plusieurs |
 | `reservation.js`, `impressions.js`, `anglais.js`, `equipes-click-collect.js` | Nouveautés 4.2 |
 | `pay-annulations.js`, `commandes-gestion.js`, `billets-stock.js` | Annulations Entrevo Pay, gestion des commandes, fiche billet, stock et blocages (4.4) |
+| `annuler-reporter.js` (+ `annuler-reporter-seed.php`) | Annuler ou reporter un événement ou une date : choix de l'acheteur, choix par l'organisation, défaut à l'échéance, échange de date (4.5). Crée ses propres événements de test. |
 | `appli-organisateur.js`, `controle-pro.js` | Appli organisateur, bracelets NFC, liste des invités, file d'attente, messages urgents (4.3) |
 | `maj-2.6-vers-4.2.js`, `maj-4.1-vers-4.2.js` | Mises à jour réelles sous Apache (adapter l'URL dans le fichier) |
 

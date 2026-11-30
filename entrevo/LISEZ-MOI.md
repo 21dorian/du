@@ -79,6 +79,17 @@ Couleurs : **vert** = entre, **orange** = déjà entré / pas entré (sortie), *
 
 ---
 
+## Nouveautés 4.5 — annuler ou reporter un événement
+
+**Annuler ou reporter** (menu Vendre › Annuler ou reporter, ou « ••• » dans la colonne de l'événement)
+- **Annuler** tout l'événement ou **une seule date** : billets annulés, commandes non payées et réservations libérées, reventes retirées, page publique marquée « annulé ».
+- **Reporter** à une nouvelle date (et un nouveau lieu si besoin) : les billets restent valables avec les mêmes QR codes et sont renvoyés à jour ; la page publique affiche « reporté au… ».
+- Ce qui arrive aux billets, au choix : **rembourser tout le monde** (avec ou sans les frais de service), **avoir pour tout le monde** (éventuellement majoré, par exemple +10 %), ou **laisser chaque acheteur choisir** : remboursement, avoir, **autre date** (pour une date annulée) ou garder ses billets (pour un report).
+- Aperçu avant de lancer : commandes, billets, montant en jeu, frais, paiements en ligne. Raison et message personnel repris dans l'e-mail.
+- L'acheteur choisit depuis l'e-mail ou sa commande, jusqu'à une **date limite** ; **relance automatique** 3 jours avant ; sans réponse, la solution par défaut s'applique toute seule.
+- **Suivi commande par commande** : traitées, en attente de choix, erreurs (avec nouvel essai), montants remboursés et en avoirs ; **choisir à la place d'un acheteur** (au téléphone), relancer les indécis, clore les choix tout de suite, **export CSV**. Les remboursements en ligne passent chez le prestataire de paiement, par lots en arrière-plan.
+- Un événement annulé ne peut plus être remis en vente par erreur (le dupliquer pour le reprogrammer).
+
 ## Nouveautés 4.4 — gestion des commandes, des participants et du stock
 
 **Annuler une commande, vraiment**

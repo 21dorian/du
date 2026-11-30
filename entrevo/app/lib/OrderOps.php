@@ -15,7 +15,7 @@ final class OrderOps
     private static function who(): string { $u = user(); return $u ? (string)($u['name'] ?: $u['email']) : 'Organisation'; }
 
     /**
-     * @param array $opt mode (full|nofees|partial|credit|none), amount (partiel, en centimes), tickets (ids ; vide = tous), reason, note, notify (bool)
+     * @param array $opt mode (full|nofees|partial|credit|none), amount (partiel, en centimes), tickets (ids ; vide = tous), reason, note, notify (bool), bonus (% ajouté à l'avoir)
      */
     public static function cancel(array $o, array $opt): string
     {
@@ -57,10 +57,12 @@ final class OrderOps
                 catch (Throwable $e) { throw new RuntimeException('Le remboursement a échoué : ' . $e->getMessage() . ' — rien n\'a été modifié.'); }
             } else $msg = money($amount) . ' à rendre à l\'acheteur (' . (['especes' => 'espèces', 'cb' => 'carte', 'cheque' => 'chèque', 'virement' => 'virement'][$o['pay_method'] ?? ''] ?? 'comme payé') . ')';
         }
+        $giftAmount = $amount;
         if ($mode === 'credit' && $amount > 0) {
-            $g = Store::newGiftCard($org, $amount, ['buyer_email' => strtolower((string)$o['email']) ?: null, 'recipient_name' => trim($o['first_name'] . ' ' . $o['last_name']) ?: null,
+            $giftAmount = $amount + (int)round($amount * max(0, min(100, (int)($opt['bonus'] ?? 0))) / 100); // 4.5 : avoir majoré
+            $g = Store::newGiftCard($org, $giftAmount, ['buyer_email' => strtolower((string)$o['email']) ?: null, 'recipient_name' => trim($o['first_name'] . ' ' . $o['last_name']) ?: null,
                 'recipient_email' => strtolower((string)$o['email']) ?: null, 'message' => 'Avoir — commande ' . $o['ref'] . ' annulée']);
-            $giftCode = $g['code']; $msg = 'Avoir de ' . money($amount) . ' créé (code ' . $giftCode . ')';
+            $giftCode = $g['code']; $msg = 'Avoir de ' . money($giftAmount) . ' créé (code ' . $giftCode . ')';
             update('orders', ['credit_gift_id' => $g['id']], 'id = ?', [$o['id']]);
         }
         $refunded = (int)$o['refunded_amount'] + ($mode === 'credit' ? 0 : $amount);
@@ -75,7 +77,7 @@ final class OrderOps
         Audit::log($amount > 0 && $mode !== 'credit' ? 'order.refunded' : 'order.cancelled', $label . ' · ' . self::who(), (int)$o['event_id'], (int)$o['id']);
         if (!empty($opt['notify'])) {
             $what = $all ? 'Ta commande <b>' . e($o['ref']) . '</b> pour <b>' . e($ev['name']) . '</b> est annulée.' : count($chosen) . ' billet(s) de ta commande <b>' . e($o['ref']) . '</b> pour <b>' . e($ev['name']) . '</b> sont annulés : ' . e(implode(', ', array_map(fn($t) => trim($t['first_name'] . ' ' . $t['last_name']) . ' (' . $t['rate_name'] . ')', $chosen))) . '.';
-            $money = $giftCode ? '<p>Tu reçois un <b>avoir de ' . e(money($amount)) . '</b>, utilisable sur nos prochains événements avec le code <b style="font-family:monospace;font-size:16px">' . e($giftCode) . '</b>.</p>'
+            $money = $giftCode ? '<p>Tu reçois un <b>avoir de ' . e(money($giftAmount)) . '</b>, utilisable sur nos prochains événements avec le code <b style="font-family:monospace;font-size:16px">' . e($giftCode) . '</b>.</p>'
                 : ($amount > 0 ? '<p><b>' . e(money($amount)) . '</b> te ' . ($o['method'] === 'online' ? 'sont remboursés sur ton moyen de paiement (comptes quelques jours).' : 'seront rendus par l\'organisateur.') . '</p>' : '');
             self::mail($o, $ev, $org, ($all ? 'Commande ' . $o['ref'] . ' annulée' : 'Billets annulés · ' . $o['ref']), '<p>' . $what . '</p>' . $money . '<p style="color:#555">Motif : ' . e($motif) . '</p>');
         }

@@ -1,4 +1,8 @@
 <?php $paid = $o['status'] === 'paid'; $fresh = $o['paid_at'] && time() - strtotime($o['paid_at']) < 1800; ?>
+<?php if ($paid && ($chg = EventChange::pendingFor($o))): ?><div class="ch-banner<?= $chg['kind'] === 'postpone' ? ' postponed' : '' ?> no-print" role="status"><?= ui_icon($chg['kind'] === 'postpone' ? 'calendar' : 'x', 22) ?><div>
+  <b><?= $chg['kind'] === 'postpone' ? 'Reporté au ' . e(fr_date((string)$chg['new_starts_at'])) : 'Annulé' . ($chg['session_id'] ? ' : date du ' . e(fr_date((string)$chg['old_starts_at'])) : '') ?></b>
+  <p>Choisis ce que tu préfères avant le <?= e(fr_date((string)$chg['deadline'])) ?>.</p><p><a class="btn btn-sm" href="<?= url('/commande/' . $o['ref'] . '/choix', ['t' => $o['token']]) ?>">Faire mon choix</a></p></div></div>
+<?php elseif (!empty($ev['cancelled_at']) && in_array($o['status'], ['cancelled', 'refunded'], true)): ?><div class="ch-banner no-print" role="status"><?= ui_icon('x', 22) ?><div><b>Événement annulé</b><p><?= e((string)($o['cancel_reason'] ?: $ev['change_note'])) ?><?php if (EventChange::lastFor($o)): ?> · <a href="<?= url('/commande/' . $o['ref'] . '/choix', ['t' => $o['token']]) ?>">Détail</a><?php endif; ?></p></div></div><?php endif; ?>
 <?php if ($paid): ?>
   <div class="steps no-print"><span class="done">Billets</span><span class="done">Informations</span><span class="done">Paiement</span><span class="on">Confirmation</span></div>
   <div class="state-head">
