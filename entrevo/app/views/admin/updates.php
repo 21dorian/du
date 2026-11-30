@@ -65,14 +65,16 @@
   f.addEventListener('submit', function (e) {
     var input = f.querySelector('input[name=package]'), file = input && input.files[0];
     if (e.defaultPrevented || !file || f.dataset.sending === 'done') return;
+    var size = parseInt(f.dataset.chunk, 10) || 1048576;
+    if (file.size <= size) return; // petit fichier : envoi classique en une fois
     e.preventDefault(); if (f.dataset.sending) return; f.dataset.sending = '1';
-    var size = parseInt(f.dataset.chunk, 10) || 1048576, total = Math.max(1, Math.ceil(file.size / size)), id = '';
+    var total = Math.max(1, Math.ceil(file.size / size)), id = '';
     var a = new Uint8Array(12); (window.crypto || window.msCrypto).getRandomValues(a); a.forEach(function (b) { id += ('0' + b.toString(16)).slice(-2); });
     var btn = f.querySelector('button.btn-lg'), label = btn.textContent, csrf = f.querySelector('input[name=_csrf]').value;
     var send = function (i) {
       btn.disabled = true; btn.textContent = 'Envoi ' + Math.round(i / total * 100) + ' %';
       var d = new FormData(); d.append('_csrf', csrf); d.append('action', 'chunk'); d.append('upload_id', id); d.append('index', i); d.append('total', total); d.append('chunk', file.slice(i * size, (i + 1) * size), 'morceau');
-      fetch(f.action || location.href, { method: 'POST', body: d, credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch', Accept: 'application/json' } })
+      fetch(f.getAttribute('action') || location.href, { method: 'POST', body: d, credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch', Accept: 'application/json' } })
         .then(function (r) { return r.json(); })
         .then(function (j) {
           if (!j.ok) throw new Error(j.error || 'Envoi interrompu.');
