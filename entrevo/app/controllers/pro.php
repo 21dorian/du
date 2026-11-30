@@ -525,8 +525,15 @@ function access_points(string $id): string
         if (input('action') === 'reentry') { update('events', ['allow_reentry' => checked('allow_reentry')], 'id = ?', [$ev['id']]); back(['success' => 'C\'est noté.']); }
         $valid = array_map('intval', array_column($rates, 'id'));
         $rateIds = array_values(array_filter(array_map('intval', (array)($_POST['rate_ids'] ?? [])), fn($r) => in_array($r, $valid, true)));
+        $validS = array_map(fn($x) => (int)$x['id'], Tickets::sessions((int)$ev['id'], false));
+        $sessIds = array_values(array_filter(array_map('intval', (array)($_POST['session_ids'] ?? [])), fn($x) => in_array($x, $validS, true)));
+        $color = (string)input('color');
         $data = ['name' => trim((string)input('name')) ?: 'Entrée', 'rate_ids' => $rateIds ? implode(',', $rateIds) : null, 'active' => checked('active'), 'capacity' => (int)input('capacity') > 0 ? (int)input('capacity') : null,
-            'opens_at' => dt_from_input(input('opens_at')), 'closes_at' => dt_from_input(input('closes_at'))];
+            'opens_at' => dt_from_input(input('opens_at')), 'closes_at' => dt_from_input(input('closes_at')),
+            // 4.8 : sens, dates, consignes, contrôle d'identité ou d'âge, couleur
+            'mode' => in_array(input('mode'), ['in', 'out', 'both'], true) ? input('mode') : 'in', 'session_ids' => $sessIds ? implode(',', $sessIds) : null,
+            'check_id' => checked('check_id'), 'min_age' => (int)input('min_age') > 0 ? min(99, (int)input('min_age')) : null, 'note' => mb_substr(trim((string)input('note')), 0, 255) ?: null,
+            'color' => preg_match('~^#[0-9a-fA-F]{6}$~', $color) && strtolower($color) !== '#000000' ? $color : null];
         if ($data['opens_at'] && $data['closes_at'] && $data['closes_at'] <= $data['opens_at']) back(['error' => 'La fermeture doit être après l\'ouverture.']);
         if ($aid) update('access_points', $data, 'id = ? AND event_id = ?', [$aid, $ev['id']]);
         else insert('access_points', $data + ['event_id' => $ev['id']]);
@@ -534,7 +541,9 @@ function access_points(string $id): string
     }
     $aps = all("SELECT a.*, (SELECT COUNT(*) FROM scans s WHERE s.access_point_id = a.id AND s.result = 'ok' AND s.undone = 0) entries FROM access_points a WHERE event_id = ? ORDER BY id", [$ev['id']]);
     $scanners = all("SELECT name, email FROM users WHERE organizer_id = ? AND role = 'scanner' AND active = 1", [$ev['organizer_id']]);
-    return ev_page($ev, 'access', 'Contrôle d\'accès', 'access_points', ['aps' => $aps, 'rates' => $rates, 'scanners' => $scanners]);
+    $sessions = Tickets::sessions((int)$ev['id'], false);
+    $ops = (int)val('SELECT COUNT(*) FROM scan_operators WHERE organizer_id = ? AND (event_id IS NULL OR event_id = ?) AND active = 1', [$ev['organizer_id'], $ev['id']]);
+    return ev_page($ev, 'access', 'Contrôle d\'accès', 'access_points', ['aps' => $aps, 'rates' => $rates, 'scanners' => $scanners, 'sessions' => $sessions, 'ops' => $ops]);
 }
 
 // ---------- Participants ----------

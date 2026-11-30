@@ -79,6 +79,45 @@ Couleurs : **vert** = entre, **orange** = déjà entré / pas entré (sortie), *
 
 ---
 
+## Nouveautés 4.8 — l'appli de scan passe au niveau des pros
+
+**Toute la soirée sur l'appareil, même sans réseau**
+- L'appli de scan (`/scan`, installable sur l'écran d'accueil) télécharge **tous les billets** de l'événement, par pages, avec une barre de progression. Elle tient des dizaines de milliers de billets (stockage IndexedDB, protégé contre l'effacement automatique quand le navigateur l'accepte).
+- Écran **« Prêt pour la soirée »** avant de commencer :
+  - nombre de billets sur l'appareil (100 %) ;
+  - heure de la dernière synchronisation ;
+  - passages en attente d'envoi ;
+  - appli disponible sans réseau ;
+  - stockage utilisé.
+- **Validation instantanée** : la réponse s'affiche sur l'appareil en quelques millisecondes et le serveur est prévenu en arrière-plan. Un billet inconnu de l'appareil (acheté à l'instant) est vérifié en ligne.
+- **Pastille de synchronisation** verte, orange ou rouge selon l'ancienneté de la dernière synchro, avec le nombre de passages à envoyer. Synchronisation automatique toutes les 5, 15, 30 ou 60 s.
+- **Doublons entre appareils** : un billet accepté sans réseau à deux portes (capture d'écran partagée) est détecté au retour du réseau, signalé sur l'appareil et dans le rapport.
+- « Déjà entré » indique l'heure, la porte et l'**appareil** du premier passage.
+
+**Équipe de contrôle** (Jour J › Équipe de contrôle)
+- **Opérateurs** sans compte : un code de 8 caractères ou un **QR code** à scanner avec l'appareil photo.
+  - Pour chacun : postes autorisés, recherche autorisée ou non, sorties autorisées ou non, un événement ou tous.
+  - Badges à imprimer.
+  - Désactivation et nouveau code en un clic.
+- **Appareils** : nom, opérateur, poste, billets chargés (12 008 / 12 008), passages à envoyer, batterie, version.
+  - **Effacement à distance** pour un appareil perdu ou prêté : les passages en attente sont envoyés avant.
+  - **Déconnexion** d'un appareil.
+
+**Postes de contrôle enrichis** (Jour J › Points d'accès) : sens imposé (entrées, sorties, les deux), dates acceptées, contrôle d'identité, âge minimum, consigne affichée aux contrôleurs, couleur du poste.
+
+**Sur l'appareil**
+- **Recherche** par nom, e-mail, numéro de commande ou société, avec entrée manuelle.
+- **Mode terminal** pour les PDA à gâchette (Zebra, Honeywell, Sunmi en mode clavier) : caméra coupée et résultat en grand.
+- **Code de verrouillage** : le menu et les changements de porte ou d'événement demandent le code ; possibilité de verrouiller l'écran.
+- **Terminer le contrôle** : tout est envoyé, puis les billets sont effacés de l'appareil. Impossible tant qu'un passage n'est pas envoyé.
+- Stats en direct par porte, par tarif et par quart d'heure.
+
+**Rapport de contrôle** (Jour J › Rapport de contrôle) : entrés, sur place, refus, doublons ; arrivées par quart d'heure ; détail par poste, par tarif, par motif de refus et par appareil ou opérateur. Exports **participation**, **historique des scans** et **doublons** (CSV).
+
+**Corrections**
+- Les bandeaux « message du PC » et « bracelet NFC » s'affichaient vides en permanence sur l'écran de scan depuis la 4.3.
+- La mise à jour par morceaux accepte les petits fichiers en un seul envoi.
+
 ## Nouveautés 4.7 — un vrai site vitrine pour vendre Entrevo
 
 **Nouvelle page d'accueil et site vitrine**

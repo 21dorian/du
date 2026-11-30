@@ -2810,3 +2810,11 @@ input,select,textarea{max-width:100%;min-width:0}
 .wl-bar input[type=number]{width:80px}
 .wl-filters{gap:6px;flex-wrap:wrap;margin:0 0 12px}
 .wl-actions{justify-content:flex-end}
+/* 4.8 — contrôle d'accès pro */
+.op-qr{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px}
+.op-qr svg{width:180px;height:180px}
+.label-like{display:block;font-weight:500;margin-bottom:6px}
+.cr-chart{display:flex;align-items:flex-end;gap:3px;height:180px;padding-top:8px;overflow-x:auto}
+.cr-col{flex:1 0 14px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:14px}
+.cr-col i{display:block;width:100%;background:var(--primary);border-radius:4px 4px 0 0;min-height:2px}
+.cr-col small{font-size:10px;color:var(--muted);margin-top:4px;white-space:nowrap}

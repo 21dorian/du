@@ -14,15 +14,17 @@
 <link rel="stylesheet" href="<?= asset('css/scan.css') ?>">
 <style>:root{--primary:<?= e(setting('primary_color', '#0071e3')) ?>}</style>
 </head>
-<body class="pub scan-app" data-base="<?= e(base_path()) ?>" data-logged="<?= $u ? '1' : '0' ?>" data-csrf="<?= e($u ? csrf_token() : '') ?>">
+<body class="pub scan-app" data-base="<?= e(base_path()) ?>" data-logged="<?= $u ? '1' : '0' ?>" data-csrf="<?= e(csrf_token()) ?>" data-op="<?= !empty($_SESSION['scan_op']) ? '1' : '0' ?>" data-v="<?= e(app_version()) ?>">
 
 <!-- Pas connecté -->
 <section class="screen" id="s-login" hidden>
   <div class="screen-center">
     <div class="logo" style="justify-content:center;margin-bottom:26px"><?= view('partials/logo') ?><span><?= e(setting('platform_name')) ?> Scan</span></div>
     <h1>Prêt à scanner ?</h1>
-    <p class="muted">Connecte-toi avec ton compte contrôleur pour ouvrir les portes.</p>
-    <a class="btn btn-lg btn-block" href="<?= url('/connexion', ['suite' => '/scan']) ?>">Me connecter</a>
+    <p class="muted">Entre le code opérateur donné par l'organisation (ou scanne son QR code avec l'appareil photo).</p>
+    <form id="op-form" class="op-form" autocomplete="off"><label class="sr-only" for="op-code">Code opérateur</label><input id="op-code" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="Code opérateur" required><button class="btn btn-lg btn-block">Commencer</button><p class="op-err" id="op-err" role="alert" hidden></p></form>
+    <p class="muted u-fs14 center">Tu as un compte organisateur ou contrôleur ?</p>
+    <a class="btn btn-ghost btn-block" href="<?= url('/connexion', ['suite' => '/scan']) ?>">Me connecter avec mon compte</a>
   </div>
 </section>
 
@@ -48,6 +50,8 @@
     <div class="seg"><button data-dir="in" class="on">Entrée</button><button data-dir="out">Sortie</button></div>
     <p class="muted u-fs14" id="reentry-note"></p>
     <div class="dl-box" id="dl-box"><span id="dl-text">Téléchargement des billets…</span><div class="bar"><i id="dl-bar" style="width:0"></i></div></div>
+    <ul class="ready" id="ready" aria-label="Prêt pour la soirée"></ul>
+    <button type="button" class="dl-again" id="dl-again">Tout retélécharger</button>
     <button class="btn btn-lg btn-block mt" id="start-btn" disabled>C'est parti</button>
   </div>
 </section>
@@ -58,7 +62,7 @@
     <button class="icon-btn" data-go="setup" aria-label="Changer de porte">←</button>
     <div class="head-title"><b id="scan-ev"></b><small id="scan-ap"></small></div>
     <span class="gauge-chip" id="gauge" hidden title="Jauge : personnes sur place / capacité"></span>
-    <span class="net" id="net" title="Réseau"><i></i><em id="pending"></em></span>
+    <button type="button" class="net" id="net" title="Réseau" data-go="menu"><i></i><em id="pending"></em></button>
     <button class="icon-btn" data-go="menu" aria-label="Menu"></button>
   </header>
   <div class="pc-msg" id="pc-msg" hidden role="alert"><span class="pc-msg-tag">PC <small id="pc-msg-at"></small></span><span class="pc-msg-text" id="pc-msg-text"></span><button type="button" id="pc-msg-ok">OK</button></div>
@@ -136,12 +140,37 @@
     <button class="pick" id="m-nfc"><b>Lire les bracelets NFC</b><small id="m-nfc-info">Approche le bracelet du téléphone</small></button>
     <button class="pick" id="m-link"><b>Associer des bracelets</b><small>Scanne le billet, puis approche le bracelet</small></button>
     <button class="pick" id="m-sync"><b>Synchroniser maintenant</b><small id="m-sync-info"></small></button>
+    <button class="pick" id="m-conflicts"><b>Doublons détectés</b><small id="m-conflicts-info">Billets entrés sur deux appareils hors ligne</small></button>
+    <button class="pick" id="m-instant"><b>Validation instantanée</b><small id="m-instant-info"></small></button>
+    <button class="pick" id="m-syncfreq"><b>Synchronisation automatique</b><small id="m-syncfreq-info"></small></button>
+    <button class="pick" id="m-terminal"><b>Mode terminal (gâchette)</b><small id="m-terminal-info"></small></button>
+    <button class="pick" id="m-device"><b>Nom de cet appareil</b><small id="m-device-info"></small></button>
+    <button class="pick" id="m-pin"><b>Code de verrouillage</b><small id="m-pin-info"></small></button>
+    <button class="pick" id="m-lock"><b>Verrouiller maintenant</b><small>Le scan reste possible ; le menu demande le code</small></button>
+    <button class="pick" id="m-end"><b>Terminer le contrôle</b><small>Envoie tout, puis efface les billets de cet appareil</small></button>
     <button class="pick" id="m-sound"><b>Son</b><small id="m-sound-info"></small></button>
     <button class="pick" id="m-awake"><b>Écran toujours allumé</b><small id="m-awake-info"></small></button>
     <button class="pick" data-go="events"><b>Changer d'événement</b></button>
     <button class="pick" id="m-home" hidden><b>Changer d'appli ou de site</b><small>Retour à l'accueil d'Entrevo Pro</small></button>
     <a class="pick" href="<?= url('/') ?>"><b>Retour au site</b></a>
-    <form method="post" action="<?= url('/deconnexion') ?>" id="logout-form"><input type="hidden" name="_csrf" value="<?= e($u ? csrf_token() : '') ?>"><button class="pick" style="width:100%"><b>Me déconnecter</b><small>Les passages pas encore envoyés seront perdus : synchronise avant.</small></button></form>
+    <form method="post" action="<?= url('/deconnexion') ?>" id="logout-form"><input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>"><button class="pick" style="width:100%"><b>Me déconnecter</b><small>Les passages pas encore envoyés seront perdus : synchronise avant.</small></button></form>
+  </div>
+</section>
+
+<!-- 4.8 : doublons entre appareils -->
+<section class="screen overlay" id="s-conflicts" hidden>
+  <header class="scan-head"><button class="icon-btn" data-close="conflicts" aria-label="Fermer"><?= ui_icon('x', 20) ?></button><b class="head-title">Doublons détectés</b><span></span></header>
+  <div class="scan-pad"><p class="muted u-mt0">Billets acceptés hors ligne par cet appareil alors qu'ils étaient déjà entrés ailleurs. Signale-les au responsable : ils figurent aussi dans le rapport de contrôle.</p><div id="conflicts-list" class="search-list"></div></div>
+</section>
+
+<!-- 4.8 : verrouillage par code -->
+<section class="screen overlay lock" id="s-lock" hidden>
+  <div class="screen-center">
+    <h1 id="lock-title">Code de verrouillage</h1>
+    <p class="muted" id="lock-help">Tape le code pour continuer.</p>
+    <div class="pin-dots" id="pin-dots" aria-live="polite"></div>
+    <div class="pin-pad" id="pin-pad"><?php foreach ([1, 2, 3, 4, 5, 6, 7, 8, 9] as $n): ?><button type="button" data-pin="<?= $n ?>"><?= $n ?></button><?php endforeach; ?><button type="button" data-pin="cancel" aria-label="Annuler">Annuler</button><button type="button" data-pin="0">0</button><button type="button" data-pin="del" aria-label="Effacer">←</button></div>
+    <p class="op-err" id="pin-err" role="alert" hidden></p>
   </div>
 </section>
 

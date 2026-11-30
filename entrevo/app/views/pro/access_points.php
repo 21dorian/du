@@ -1,7 +1,8 @@
 <?php
 $rateName = array_column($rates, 'name', 'id');
-$form = function (?array $a) use ($rates) {
-    $p = $a ?? ['id' => 0, 'name' => '', 'rate_ids' => '', 'active' => 1, 'capacity' => null, 'opens_at' => null, 'closes_at' => null];
+$form = function (?array $a) use ($rates, $sessions) {
+    $p = ($a ?? []) + ['id' => 0, 'name' => '', 'rate_ids' => '', 'active' => 1, 'capacity' => null, 'opens_at' => null, 'closes_at' => null, 'mode' => 'in', 'session_ids' => '', 'check_id' => 0, 'min_age' => null, 'note' => '', 'color' => null];
+    $selS = array_map('intval', array_filter(explode(',', (string)$p['session_ids'])));
     $sel = array_map('intval', array_filter(explode(',', (string)$p['rate_ids'])));
     ob_start(); ?>
     <form method="post"><?= csrf_field() ?><input type="hidden" name="ap_id" value="<?= (int)$p['id'] ?>">
@@ -9,6 +10,12 @@ $form = function (?array $a) use ($rates) {
       <div class="field"><label>Tarifs autorisés à ce point</label>
         <?php foreach ($rates as $r): ?><label class="check u-mb6"><input type="checkbox" name="rate_ids[]" value="<?= (int)$r['id'] ?>" <?= in_array((int)$r['id'], $sel, true) ? 'checked' : '' ?>> <?= e($r['name']) ?></label><?php endforeach; ?>
         <small>Aucun coché = tous les tarifs. Exemple : ne coche que « Pass VIP » pour l'espace VIP. Les autres resteront dehors</small></div>
+      <div class="grid2"><div class="field"><label for="m-<?= (int)$p['id'] ?>">Sens</label><select id="m-<?= (int)$p['id'] ?>" name="mode"><?php foreach (['in' => 'Entrées', 'out' => 'Sorties', 'both' => 'Entrées et sorties'] as $k => $l): ?><option value="<?= $k ?>" <?= $p['mode'] === $k ? 'selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select><small>Imposé sur les appareils de ce poste.</small></div>
+        <div class="field"><label for="c-<?= (int)$p['id'] ?>">Couleur du poste</label><input id="c-<?= (int)$p['id'] ?>" type="color" name="color" value="<?= e($p['color'] ?: '#000000') ?>"><small>Rappel visuel à l'écran (bracelet, zone).</small></div></div>
+      <?php if ($sessions): ?><div class="field"><span class="label-like">Dates acceptées</span><?php foreach ($sessions as $x): ?><label class="check u-mb6"><input type="checkbox" name="session_ids[]" value="<?= (int)$x['id'] ?>" <?= in_array((int)$x['id'], $selS, true) ? 'checked' : '' ?>> <?= e(fr_date($x['starts_at'])) ?></label><?php endforeach; ?><small>Aucune cochée = toutes les dates.</small></div><?php endif; ?>
+      <div class="grid2"><label class="check"><input type="checkbox" name="check_id" value="1" <?= $p['check_id'] ? 'checked' : '' ?>> Contrôler la pièce d'identité</label>
+        <div class="field"><label for="a-<?= (int)$p['id'] ?>">Âge minimum</label><input id="a-<?= (int)$p['id'] ?>" type="number" name="min_age" min="0" max="99" value="<?= $p['min_age'] ? (int)$p['min_age'] : '' ?>" placeholder="Ex. : 18"></div></div>
+      <div class="field"><label for="n-<?= (int)$p['id'] ?>">Consigne affichée aux contrôleurs</label><input id="n-<?= (int)$p['id'] ?>" name="note" maxlength="255" value="<?= e((string)$p['note']) ?>" placeholder="Poser le bracelet vert, fouille des sacs…"></div>
       <div class="field"><label>Jauge de la zone <small class="muted">(facultatif)</small></label><input type="number" name="capacity" min="0" value="<?= $p['capacity'] !== null ? (int)$p['capacity'] : '' ?>" placeholder="Ex. : 400"><small>Nombre maximum de personnes en même temps derrière cette porte. Le PC sécurité alerte à 90 % et préviens les contrôleurs.</small></div>
       <div class="grid2"><div class="field"><label>Ouverture automatique</label><input type="datetime-local" name="opens_at" value="<?= e(dt_input($p['opens_at'] ?? null)) ?>"></div>
         <div class="field"><label>Fermeture automatique</label><input type="datetime-local" name="closes_at" value="<?= e(dt_input($p['closes_at'] ?? null)) ?>"></div></div>
@@ -23,7 +30,8 @@ $form = function (?array $a) use ($rates) {
   <div>
     <div class="card">
       <div class="card-head"><h2>Appli de contrôle</h2><a class="btn" href="<?= url('/scan') ?>" target="_blank">Ouvrir le scanner</a></div>
-      <p>Sur chaque téléphone de contrôle, ouvre <b><?= e(abs_url('/scan')) ?></b>, connecte-toi avec un compte <b>Contrôleur</b>, choisis l'événement et la porte. C'est tout.</p>
+      <p>Sur chaque téléphone ou terminal, ouvre <b><?= e(abs_url('/scan')) ?></b> et entre un <b>code opérateur</b> (ou scanne son QR code), choisis la porte : les billets se téléchargent pour toute la soirée, même sans réseau.</p>
+      <div class="row u-mb12"><a class="btn btn-sm" href="<?= url('/pro/evenements/' . $ev['id'] . '/controle/equipe') ?>">Équipe de contrôle et appareils</a><a class="btn btn-sm btn-light" href="<?= url('/pro/evenements/' . $ev['id'] . '/controle/rapport') ?>">Rapport de contrôle</a><span class="muted u-fs14"><?= (int)$ops ?> opérateur(s) actif(s)</span></div>
       <ul class="muted" style="padding-left:18px;margin:0">
         <li>Scan avec la caméra ou une douchette USB/Bluetooth, et saisie manuelle du code.</li>
         <li><b>Mode hors ligne</b> : plus de réseau ? Le scan continue, tout se synchronise au retour de la 4G.</li>

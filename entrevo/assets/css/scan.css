@@ -3,6 +3,7 @@ html,body.scan-app{height:100%;overflow:hidden;overscroll-behavior:none}
 body.scan-app{background:#0c0c0c;-webkit-tap-highlight-color:transparent;user-select:none}
 .screen{position:fixed;inset:0;display:flex;flex-direction:column;background:#0c0c0c;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .screen[hidden]{display:none}
+[hidden]{display:none!important} /* 4.8 : les barres PC et NFC ignoraient « hidden » */
 .screen.overlay{z-index:20}
 .screen-center{margin:auto;max-width:420px;width:100%;padding:24px;text-align:center}
 .scan-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);min-height:56px}
@@ -114,3 +115,30 @@ body.scan-app{background:#0c0c0c;-webkit-tap-highlight-color:transparent;user-se
 .pc-msg.must #pc-msg-ok{font-size:18px;padding:14px 22px}
 .queue-ctl{display:flex;align-items:center;gap:12px;margin:10px 0}.queue-ctl button{width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:transparent;color:inherit;font-size:24px}.queue-ctl b{font-size:28px;min-width:60px;text-align:center}
 .guest-tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.12);margin-left:6px}
+/* 4.8 — contrôle d'accès pro */
+.op-form{display:grid;gap:12px;margin:18px 0 22px}
+.op-form input{font:700 24px var(--mono,monospace);letter-spacing:.18em;text-align:center;text-transform:uppercase;padding:14px;border-radius:14px}
+.op-err{color:#ff6b6b;margin:0;font-weight:600}
+.ready{list-style:none;padding:0;margin:14px 0 10px;display:grid;gap:6px;font-size:14px}
+.ready li{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--surface-2,#1d2130)}
+.ready li::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:#8c94a6}
+.ready li.ok::before{background:#4bd07f}.ready li.ko::before{background:#ff5a5a}.ready li.ko{color:#ffb3b3}
+.ap-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:1px}
+button.net{background:none;border:0;color:inherit;cursor:pointer;padding:6px}
+.net.st-green i{background:#4bd07f}.net.st-orange i{background:#ffb020}.net.st-red i{background:#ff5a5a;animation:netblink 1.2s infinite}
+@keyframes netblink{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.net.st-red i{animation:none}}
+.seg button:disabled{opacity:.35;cursor:not-allowed}
+.screen.lock{background:var(--bg,#0f0f14);z-index:60}
+.pin-dots{font-size:30px;letter-spacing:.4em;min-height:44px;text-align:center;margin:8px 0 18px}
+.pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:320px;margin:0 auto}
+.pin-pad button{height:64px;border-radius:18px;border:1px solid var(--line,#2a3042);background:var(--surface,#171a24);color:inherit;font:600 24px var(--font)}
+.pin-pad button[data-pin=cancel],.pin-pad button[data-pin=del]{font-size:16px}
+.pin-ok{max-width:320px;margin:16px auto 0;display:block}
+/* mode terminal (PDA à gâchette) : caméra masquée, résultat en grand */
+body.terminal .cam{height:auto;min-height:140px;flex:none}
+body.terminal .cam video,body.terminal .cam-frame,body.terminal .torch{display:none}
+body.terminal .result{min-height:42vh;display:flex;flex-direction:column;justify-content:center}
+body.terminal .result-label{font-size:clamp(34px,9vw,60px)}
+body.terminal .result-name{font-size:clamp(22px,6vw,34px)}
+.dl-again{display:block;width:100%;margin:4px 0 0;padding:12px;border-radius:12px;background:transparent;border:1px solid var(--line,#2a3042);color:inherit;font:600 15px var(--font);cursor:pointer}

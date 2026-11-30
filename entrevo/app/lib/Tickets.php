@@ -587,7 +587,7 @@ final class Tickets
         $at = !empty($p['scanned_at']) ? date('Y-m-d H:i:s', min(time(), (int)strtotime((string)$p['scanned_at']))) : now();
 
         $existing = one('SELECT * FROM scans WHERE uuid = ?', [$uuid]);
-        if ($existing) return self::scanResponse($existing, $existing['ticket_id'] ? one('SELECT * FROM tickets WHERE id = ?', [$existing['ticket_id']]) : null, []);
+        if ($existing) return self::scanResponse($existing, $existing['ticket_id'] ? one('SELECT * FROM tickets WHERE id = ?', [$existing['ticket_id']]) : null, []) + ['dup' => true];
 
         db()->beginTransaction();
         try {
@@ -624,6 +624,8 @@ final class Tickets
                 $result = 'not_allowed';
             } elseif ($ap && $zones === null && $ap['rate_ids'] && !in_array((int)$t['rate_id'], array_map('intval', explode(',', $ap['rate_ids'])), true)) {
                 $result = 'not_allowed';
+            } elseif ($ap && !empty($ap['session_ids']) && $t['session_id'] && !in_array((int)$t['session_id'], array_map('intval', explode(',', (string)$ap['session_ids'])), true)) {
+                $result = 'not_allowed'; // 4.8 : poste réservé à certaines dates
             } elseif ($direction === 'out') {
                 if (!$t['inside']) $result = 'not_inside';
                 else { $result = 'exit'; update('tickets', ['inside' => 0, 'last_scan_at' => $at, 'updated_at' => now()], 'id = ?', [$t['id']]); }
@@ -649,15 +651,17 @@ final class Tickets
                 }
             }
             if (in_array($result, ['already', 'not_today', 'max_reached'], true)) {
-                $last = one("SELECT s.scanned_at, a.name AS ap FROM scans s LEFT JOIN access_points a ON a.id = s.access_point_id
+                $last = one("SELECT s.scanned_at, a.name AS ap, COALESCE(d.name, s.device) AS dev FROM scans s LEFT JOIN access_points a ON a.id = s.access_point_id
+                             LEFT JOIN scan_devices d ON d.device = s.device AND d.event_id = s.event_id
                              WHERE s.ticket_id = ? AND s.result = 'ok' AND s.undone = 0 ORDER BY s.scanned_at DESC LIMIT 1", [$t['id']]);
                 $info['last_at'] = $last['scanned_at'] ?? $t['checked_in_at'];
                 $info['last_ap'] = $last['ap'] ?? '';
+                $info['last_device'] = (string)($last['dev'] ?? ''); // 4.8 : « déjà scanné à 21h12 par Entrée A · Téléphone 3 »
             }
             $scan = [
                 'uuid' => $uuid, 'event_id' => $ev['id'], 'ticket_id' => $t['id'] ?? null, 'code' => $code ?: '-',
                 'access_point_id' => $ap['id'] ?? null, 'session_id' => $sessionId, 'direction' => $direction, 'result' => $result,
-                'user_id' => $p['user']['id'] ?? null, 'device' => mb_substr((string)($p['device'] ?? ''), 0, 64),
+                'user_id' => $p['user']['id'] ?? null, 'operator_id' => $p['operator_id'] ?? null, 'device' => mb_substr((string)($p['device'] ?? ''), 0, 64),
                 'offline' => !empty($p['offline']) ? 1 : 0, 'scanned_at' => $at, 'received_at' => now(),
             ];
             $scan['id'] = insert('scans', $scan);

@@ -1,0 +1,10 @@
+<?php /** 4.8 : badges opérateurs à imprimer (code + QR). @var array $ev, $ops, $apName */ $pn = (string)setting('platform_name', 'Entrevo'); ?>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Badges opérateurs · <?= e($ev['name']) ?></title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;margin:24px;color:#1d1d1f}h1{font-size:20px;margin:0 0 4px}p{color:#6e6e73;margin:0 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}.b{border:1px dashed #aaa;border-radius:12px;padding:16px;text-align:center;break-inside:avoid}
+.b b{display:block;font-size:18px;margin-bottom:6px}.b code{display:block;font:700 22px ui-monospace,monospace;letter-spacing:.15em;margin-top:6px}.b small{color:#6e6e73}
+.b svg{width:150px;height:150px}@media print{body{margin:10mm}.np{display:none}}</style></head><body>
+<h1>Badges opérateurs · <?= e($ev['name']) ?></h1><p>Ouvrir <?= e(abs_url('/scan')) ?> et entrer le code, ou scanner le QR code avec l'appareil photo. <button class="np" onclick="print()">Imprimer</button></p>
+<div class="grid"><?php foreach ($ops as $o): $ids = array_filter(explode(',', (string)$o['ap_ids'])); ?><div class="b"><b><?= e($o['name']) ?></b><small><?= $ids ? e(implode(', ', array_map(fn($i) => $apName[(int)$i] ?? '?', $ids))) : 'Tous les postes' ?></small>
+  <?= Qr::svg(abs_url('/scan', ['op' => $o['code']]), 150) ?><code><?= e($o['code']) ?></code><small><?= e($pn) ?> Scan</small></div><?php endforeach; ?></div>
+<?php if (!$ops): ?><p>Aucun opérateur actif.</p><?php endif; ?></body></html>
