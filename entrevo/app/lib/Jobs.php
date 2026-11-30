@@ -24,6 +24,7 @@ final class Jobs
             'expired' => fn() => Tickets::expirePending(),
             'reservations' => fn() => Tickets::remindReservations(),
             'reports' => fn() => class_exists('EventChange') ? EventChange::process(40) : 0,
+            'messages' => fn() => class_exists('Broadcast') ? Broadcast::process(80) : 0,
             'notifications' => fn() => class_exists('AppPush') ? AppPush::flush() + AppPush::daily() : 0,
             'holds' => fn() => q('DELETE h FROM seat_holds h LEFT JOIN orders o ON o.id = h.order_id WHERE h.expires_at < NOW() OR o.id IS NULL OR o.status IN (\'cancelled\',\'refunded\')')->rowCount(),
             'published' => fn() => q("UPDATE events e JOIN organizers o ON o.id = e.organizer_id SET e.status = 'published' WHERE e.status = 'draft' AND e.publish_at IS NOT NULL AND e.publish_at <= NOW() AND o.status = 'active'")->rowCount(),

@@ -112,7 +112,7 @@
     e.preventDefault();
     if (!confirm('Envoyer ce message par e-mail ' + (mf.elements.who.value === 'in' ? 'aux participants déjà entrés' : 'à tous les participants') + ' ?')) return;
     var b = mf.querySelector('button'); b.disabled = true; b.textContent = 'Envoi…';
-    api('/message', new FormData(mf)).then(function (r) { toast(r.ok ? 'Message envoyé' : 'Pas envoyé', r.ok ? r.sent + ' personne(s)' + (r.failed ? ', ' + r.failed + ' échec(s)' : '') : r.error); if (r.ok) mf.reset(); })
+    api('/message', new FormData(mf)).then(function (r) { toast(r.ok ? 'Message envoyé' : 'Pas envoyé', r.ok ? r.sent + ' personne(s)' + (r.pending ? ', ' + r.pending + ' en cours d\'envoi' : '') + (r.failed ? ', ' + r.failed + ' échec(s)' : '') : r.error); if (r.ok) mf.reset(); })
       .finally(function () { b.disabled = false; b.textContent = 'Envoyer'; });
   });
   var sh = $('[data-share]'); if (sh) sh.addEventListener('click', function () {

@@ -79,6 +79,26 @@ Couleurs : **vert** = entre, **orange** = déjà entré / pas entré (sortie), *
 
 ---
 
+## Nouveautés 4.6 — messages aux participants, liste d'attente et revente approfondis
+
+**Messages aux participants** (Communiquer › Messages aux participants)
+- **Envoi par file** : les messages partent par lots en arrière-plan, sans risque de coupure sur un hébergement mutualisé, même pour des milliers de destinataires. Les premiers e-mails partent tout de suite.
+- **Programmer un envoi** à une date et une heure (la veille, le matin même…) ; les destinataires sont calculés au moment de l'envoi, donc les acheteurs de dernière minute le reçoivent aussi. Envoyer maintenant ou annuler à tout moment.
+- **Modèles** prêts à adapter : infos pratiques, rappel la veille, changement d'horaire, merci après l'événement.
+- **Variables** à insérer d'un clic : {prenom}, {nom}, {evenement}, {date}, {lieu}, {lien_billets} ; **aperçu** en direct ; bouton « Voir mes billets » ajouté automatiquement dans l'e-mail.
+- **Nombre de destinataires en direct** selon les filtres, et nouveau public : **les inscrits de la liste d'attente**.
+- **Suivi** de chaque message : envoyés, échecs (avec la raison), restants ; **renvoyer les échecs** ; **réutiliser** un ancien message. Le message express de l'appli organisateur passe aussi par la file.
+
+**Liste d'attente** (Vendre › Attente & revente)
+- Chiffres : personnes et places en attente, offres en cours, **taux de conversion**, places libres.
+- **Proposer une place aux N suivants** en un clic (par date), **relancer** une offre, **remettre en attente** une personne retirée ou dont l'offre a expiré, rang dans la file, lien vers la commande de ceux qui ont acheté.
+- Filtres par statut et par date, **export CSV**, **écrire aux inscrits**.
+
+**Bourse aux billets**
+- Chiffres : billets en vente, revendus, montant revendu, frais de revente.
+- **Retirer une annonce** (le vendeur est prévenu, son billet reste valable) et **relancer le remboursement** d'un vendeur quand il a échoué.
+- Réglages de la liste d'attente et de la bourse directement sur la page.
+
 ## Nouveautés 4.5 — annuler ou reporter un événement
 
 **Annuler ou reporter** (menu Vendre › Annuler ou reporter, ou « ••• » dans la colonne de l'événement)

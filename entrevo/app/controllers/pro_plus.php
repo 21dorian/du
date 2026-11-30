@@ -272,77 +272,92 @@ function waitlist_tab(string $id): string
 {
     require_org();
     $ev = org_event((int)$id);
-    if (is_post()) {
-        $wid = (int)input('waitlist_id');
-        if (input('action') === 'cancel') q("UPDATE waitlist SET status = 'cancelled' WHERE id = ? AND event_id = ?", [$wid, $ev['id']]);
-        if (input('action') === 'offer' && ($w = one("SELECT * FROM waitlist WHERE id = ? AND event_id = ? AND status IN ('waiting','expired')", [$wid, $ev['id']]))) {
-            try { Waitlist::offer($w, $ev); } catch (Throwable $e) { log_line('emails', 'Liste d\'attente : ' . $e->getMessage()); }
-            back(['success' => 'Place proposée à ' . $w['email'] . ' (gardée ' . Waitlist::hours($ev) . ' h).']);
-        }
-        if (input('action') === 'settings') {
-            update('events', ['waitlist_hours' => max(1, min(168, (int)input('waitlist_hours', 24))), 'hold_minutes' => (int)input('hold_minutes') ? max(5, min(60, (int)input('hold_minutes'))) : null], 'id = ?', [$ev['id']]);
-            back(['success' => 'Délais enregistrés.']);
-        }
-        if (input('action') === 'process') { $n = Waitlist::process(); back(['success' => '' . $n . ' offre(s) envoyée(s).']); }
-        back(['success' => 'C\'est fait.']);
+    $sid = (int)input('seance') ?: null;
+    if (input('export') === 'attente') {
+        $rows = [['Rang', 'Prénom', 'Nom', 'E-mail', 'Places', 'Date', 'Statut', 'Inscrit le', 'Proposée le', 'Expire le']]; $st = ['waiting' => 'En attente', 'offered' => 'Place proposée', 'converted' => 'A acheté', 'expired' => 'Offre expirée', 'cancelled' => 'Retiré'];
+        foreach (all('SELECT w.*, s.starts_at s_start FROM waitlist w LEFT JOIN sessions s ON s.id = w.session_id WHERE w.event_id = ? ORDER BY w.id', [$ev['id']]) as $i => $w)
+            $rows[] = [$i + 1, $w['first_name'], $w['last_name'], $w['email'], $w['qty'], $w['s_start'] ? short_date($w['s_start']) : '', $st[$w['status']] ?? $w['status'], $w['created_at'], $w['offered_at'], $w['expires_at']];
+        csv_download('liste-attente-' . $ev['slug'] . '.csv', $rows);
     }
-    $list = all('SELECT w.*, s.starts_at s_start FROM waitlist w LEFT JOIN sessions s ON s.id = w.session_id WHERE w.event_id = ? ORDER BY FIELD(w.status, \'offered\', \'waiting\', \'converted\', \'expired\', \'cancelled\'), w.id', [$ev['id']]);
-    $resales = all("SELECT x.*, t.code, t.first_name, t.last_name, t.rate_name, so.ref seller_ref, bo.ref buyer_ref FROM resales x JOIN tickets t ON t.id = x.ticket_id
-                    JOIN orders so ON so.id = x.seller_order_id LEFT JOIN orders bo ON bo.id = x.buyer_order_id WHERE x.event_id = ? ORDER BY x.id DESC", [$ev['id']]);
-    return ev_page($ev, 'waitlist', 'Liste d\'attente & revente', 'waitlist', compact('list', 'resales'));
+    if (is_post()) {
+        $a = (string)input('action');
+        $wid = (int)input('waitlist_id');
+        try {
+            if ($a === 'cancel') { q("UPDATE waitlist SET status = 'cancelled' WHERE id = ? AND event_id = ?", [$wid, $ev['id']]); back(['success' => 'Retiré de la liste.']); }
+            if ($a === 'restore') { q("UPDATE waitlist SET status = 'waiting', offered_at = NULL, expires_at = NULL WHERE id = ? AND event_id = ? AND status IN ('cancelled','expired')", [$wid, $ev['id']]); back(['success' => 'Remis en attente (à sa place d\'origine dans la file).']); }
+            if (in_array($a, ['offer', 'resend'], true) && ($w = one("SELECT * FROM waitlist WHERE id = ? AND event_id = ? AND status IN ('waiting','expired','offered')", [$wid, $ev['id']]))) {
+                try { Waitlist::offer($w, $ev); } catch (Throwable $e) { log_line('emails', 'Liste d\'attente : ' . $e->getMessage()); }
+                back(['success' => ($a === 'resend' ? 'Offre renvoyée à ' : 'Place proposée à ') . $w['email'] . ' (gardée ' . Waitlist::hours($ev) . ' h).']);
+            }
+            if ($a === 'offer_next') { $n = Waitlist::offerNext($ev, (int)input('n'), (int)input('session_id') ?: null); back([$n ? 'success' : 'warning' => $n ? $n . ' personne(s) ont reçu une offre.' : 'Personne en attente.']); }
+            if ($a === 'settings') {
+                update('events', ['waitlist_hours' => max(1, min(168, (int)input('waitlist_hours', 24))), 'hold_minutes' => (int)input('hold_minutes') ? max(5, min(60, (int)input('hold_minutes'))) : null,
+                    'waitlist_enabled' => checked('waitlist_enabled'), 'resale_enabled' => checked('resale_enabled'), 'resale_fee_percent' => max(0, min(30, (float)str_replace(',', '.', (string)input('resale_fee_percent', '5'))))], 'id = ?', [$ev['id']]);
+                back(['success' => 'Réglages enregistrés.']);
+            }
+            if ($a === 'process') { $n = Waitlist::process(); back(['success' => $n . ' offre(s) envoyée(s).']); }
+            $x = one('SELECT * FROM resales WHERE id = ? AND event_id = ?', [(int)input('resale_id'), $ev['id']]);
+            if ($a === 'resale_withdraw' && $x) { Resale::withdraw($x, mb_substr(trim((string)input('why')), 0, 190)); back(['success' => 'Annonce retirée, le vendeur est prévenu.']); }
+            if ($a === 'resale_retry' && $x) back(['success' => Resale::retryRefund($x)]);
+        } catch (RuntimeException $e) { back(['error' => $e->getMessage()]); }
+        back();
+    }
+    $st = (string)input('statut');
+    $where = ($sid ? ' AND w.session_id = ' . $sid : '') . (in_array($st, ['waiting', 'offered', 'converted', 'expired', 'cancelled'], true) ? ' AND w.status = ' . db()->quote($st) : '');
+    $list = all("SELECT w.*, s.starts_at s_start, o.ref o_ref FROM waitlist w LEFT JOIN sessions s ON s.id = w.session_id LEFT JOIN orders o ON o.id = w.order_id WHERE w.event_id = ?$where ORDER BY FIELD(w.status, 'offered', 'waiting', 'converted', 'expired', 'cancelled'), w.id", [$ev['id']]);
+    $rank = []; $i = 0; foreach (all("SELECT id FROM waitlist WHERE event_id = ? AND status = 'waiting' ORDER BY id", [$ev['id']]) as $r) $rank[(int)$r['id']] = ++$i;
+    $resales = all("SELECT x.*, t.code, t.first_name, t.last_name, t.rate_name, so.ref seller_ref, so.id seller_id, bo.ref buyer_ref, bo.id buyer_id FROM resales x JOIN tickets t ON t.id = x.ticket_id
+                    JOIN orders so ON so.id = x.seller_order_id LEFT JOIN orders bo ON bo.id = x.buyer_order_id WHERE x.event_id = ? ORDER BY FIELD(x.status,'listed','sold','cancelled'), x.id DESC", [$ev['id']]);
+    $wstats = Waitlist::stats($ev); $rstats = Resale::stats((int)$ev['id']);
+    $sessions = Tickets::sessions((int)$ev['id'], false);
+    return ev_page($ev, 'waitlist', 'Liste d\'attente & revente', 'waitlist', compact('list', 'resales', 'wstats', 'rstats', 'sessions', 'rank', 'st', 'sid'));
 }
 
-// ---------- Messages aux participants ----------
+// ---------- Messages aux participants (4.6 : file d'envoi, programmation, suivi) ----------
 function messages_tab(string $id): string
 {
     require_org();
     $ev = org_event((int)$id);
     $rates = all('SELECT id, name FROM rates WHERE event_id = ? ORDER BY sort, id', [$ev['id']]);
     $sessions = Tickets::sessions((int)$ev['id'], false);
+    if (input('compte')) json_out(['n' => count(Broadcast::recipients($ev, Broadcast::filters($_GET)))]);
     if (is_post()) {
-        $subject = trim((string)input('subject'));
-        $body = trim((string)input('body'));
-        if ($subject === '' || $body === '') back(['error' => 'Objet et message obligatoires.']);
-        $f = ['rate' => (int)input('rate'), 'session' => (int)input('session'), 'who' => (string)input('who', 'all')];
-        $emails = message_recipients($ev, $f);
-        if (input('action') === 'test') {
-            try { Mailer::send(user()['email'], '[TEST] ' . $subject, message_html($ev, $body, 'Camille')); back(['success' => 'Test envoyé à ' . user()['email'] . '.']); }
-            catch (Throwable $e) { back(['error' => 'Envoi impossible : ' . $e->getMessage()]); }
-        }
-        if (!$emails) back(['error' => 'Personne ne correspond à ces critères.']);
-        @set_time_limit(600);
-        $sent = 0; $failed = 0;
-        foreach ($emails as $mail => $first) {
-            try { Mailer::send($mail, $subject, message_html($ev, $body, $first)); $sent++; } catch (Throwable $e) { $failed++; log_line('emails', 'Message : ' . $e->getMessage()); }
-        }
-        insert('messages', ['event_id' => $ev['id'], 'subject' => mb_substr($subject, 0, 190), 'body' => $body, 'filters' => json_encode($f), 'recipients' => count($emails),
-            'sent' => $sent, 'failed' => $failed, 'user_id' => user()['id'], 'created_at' => now()]);
-        Audit::log('message.sent', $sent . ' destinataire(s) · ' . mb_substr((string)$subject, 0, 120), (int)$ev['id']);
-        back([$failed ? 'warning' : 'success' => 'Message envoyé à ' . $sent . ' personne(s)' . ($failed ? ', ' . $failed . ' échec(s)' : '') . '.']);
+        $a = (string)input('action');
+        $m = in_array($a, ['cancel', 'now', 'retry'], true) ? one('SELECT * FROM messages WHERE id = ? AND event_id = ?', [(int)input('message_id'), $ev['id']]) : null;
+        try {
+            if ($a === 'cancel' && $m) { Broadcast::cancel($m); back(['success' => 'Envoi annulé.']); }
+            if ($a === 'now' && $m) { Broadcast::sendNow($m); back(['success' => 'Envoi lancé.']); }
+            if ($a === 'retry' && $m) { $n = Broadcast::retryFailed($m); back(['success' => $n . ' destinataire(s) en échec renvoyé(s).']); }
+            if ($a === 'test') {
+                Mailer::send(user()['email'], '[TEST] ' . Broadcast::fill((string)input('subject'), $ev, ['first_name' => 'Camille', 'last_name' => 'Exemple'], null, false),
+                    Broadcast::render($ev, (string)input('body'), ['first_name' => 'Camille', 'last_name' => 'Exemple'], one("SELECT * FROM orders WHERE event_id = ? AND status = 'paid' ORDER BY id LIMIT 1", [$ev['id']])));
+                back(['success' => 'Test envoyé à ' . user()['email'] . '.']);
+            }
+            $at = input('when') === 'later' ? trim(input('send_date') . ' ' . (input('send_time') ?: '09:00')) : null;
+            $msg = Broadcast::queue($ev, (string)input('subject'), (string)input('body'), Broadcast::filters($_POST), $at);
+            back(['success' => $msg['status'] === 'scheduled' ? 'Message programmé le ' . fr_date((string)$msg['scheduled_at']) . '.'
+                : ($msg['status'] === 'sent' ? 'Message envoyé à ' . (int)$msg['sent'] . ' personne(s)' . ($msg['failed'] ? ', ' . (int)$msg['failed'] . ' échec(s)' : '') . '.'
+                : (int)$msg['sent'] . ' e-mail(s) envoyé(s), la suite part en arrière-plan (' . (int)$msg['recipients'] . ' au total).')]);
+        } catch (Throwable $e) { back(['error' => $e instanceof RuntimeException ? $e->getMessage() : 'Envoi impossible : ' . $e->getMessage()]); }
     }
-    $history = all('SELECT m.*, u.name user_name FROM messages m LEFT JOIN users u ON u.id = m.user_id WHERE event_id = ? ORDER BY id DESC', [$ev['id']]);
-    $preview = count(message_recipients($ev, ['rate' => (int)input('rate'), 'session' => (int)input('session'), 'who' => (string)input('who', 'all')]));
-    return ev_page($ev, 'messages', 'Messages aux participants', 'messages', compact('rates', 'sessions', 'history', 'preview'));
+    $history = all('SELECT m.*, u.name user_name FROM messages m LEFT JOIN users u ON u.id = m.user_id WHERE event_id = ? ORDER BY id DESC LIMIT 50', [$ev['id']]);
+    $reuse = input('reprendre') ? one('SELECT * FROM messages WHERE id = ? AND event_id = ?', [(int)input('reprendre'), $ev['id']]) : null;
+    $view = input('voir') ? one('SELECT m.*, u.name user_name FROM messages m LEFT JOIN users u ON u.id = m.user_id WHERE m.id = ? AND m.event_id = ?', [(int)input('voir'), $ev['id']]) : null;
+    $rcpts = $view ? all("SELECT * FROM message_recipients WHERE message_id = ? ORDER BY FIELD(state,'failed','todo','busy','sent','skipped'), id LIMIT 300", [$view['id']]) : [];
+    $f = Broadcast::filters($reuse ? (json_decode((string)$reuse['filters'], true) ?: []) : $_GET);
+    $preview = count(Broadcast::recipients($ev, $f));
+    return ev_page($ev, 'messages', 'Messages aux participants', 'messages', compact('rates', 'sessions', 'history', 'preview', 'reuse', 'view', 'rcpts', 'f'));
 }
 
-/** Destinataires uniques (e-mail => prénom) : acheteurs et participants des billets valides. */
+/** Destinataires uniques (e-mail => prénom) — conservé pour compatibilité. */
 function message_recipients(array $ev, array $f): array
 {
-    $sql = "SELECT o.email, o.first_name FROM tickets t JOIN orders o ON o.id = t.order_id WHERE t.event_id = ? AND t.status = 'valid' AND t.type IN ('ticket','invitation') AND o.email <> ''";
-    $p = [$ev['id']];
-    if (!empty($f['rate'])) { $sql .= ' AND t.rate_id = ?'; $p[] = (int)$f['rate']; }
-    if (!empty($f['session'])) { $sql .= ' AND t.session_id = ?'; $p[] = (int)$f['session']; }
-    if (($f['who'] ?? '') === 'in') $sql .= ' AND t.entries > 0';
-    if (($f['who'] ?? '') === 'out') $sql .= ' AND t.entries = 0';
-    $out = [];
-    foreach (all($sql, $p) as $r) if (is_email((string)$r['email'])) $out[strtolower($r['email'])] = $r['first_name'];
-    return $out;
+    return array_map(fn($r) => $r['first'], Broadcast::recipients($ev, $f));
 }
 
 function message_html(array $ev, string $body, ?string $first): string
 {
-    return '<p>Salut ' . e($first ?: '') . '</p><div style="white-space:pre-line">' . e(str_replace('{prenom}', (string)$first, $body)) . '</div>'
-        . '<p style="color:#777;font-size:13px;margin-top:22px">Message de l\'organisateur de « ' . e($ev['name']) . ' ». Tu le reçois car tu as un billet pour cet événement.</p>';
+    return Broadcast::render($ev, $body, ['first_name' => $first, 'last_name' => ''], null);
 }
 
 // ---------- Statistiques ----------

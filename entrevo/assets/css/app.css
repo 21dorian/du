@@ -2794,3 +2794,19 @@ input,select,textarea{max-width:100%;min-width:0}
 .ch-buyer{max-width:640px;margin:0 auto;text-align:left}.ch-buyer h1,.ch-buyer .state-mark{text-align:center}.ch-buyer .state-mark{margin-left:auto;margin-right:auto}
 .ch-quote{margin:14px 0;padding:4px 0 4px 14px;border-left:3px solid var(--line);color:var(--ink-2)}
 .ch-choices{border:0;padding:0;margin:0;min-width:0}
+/* 4.6 — messages aux participants */
+.msg-tpls,.msg-vars{gap:6px;flex-wrap:wrap}.msg-vars{margin-top:8px}
+.msg-tpls .chip,.msg-vars .chip{font-size:var(--fs-sm);padding:4px 10px;cursor:pointer}
+.msg-vars .chip{font-family:var(--mono,ui-monospace,monospace)}
+.msg-count{margin:0;padding:10px 14px;border-radius:var(--r-md);background:var(--primary-soft);color:var(--ink)}
+.msg-preview summary{cursor:pointer;font-weight:600}
+.msg-body{margin:12px 0;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);line-height:1.5;overflow-wrap:anywhere}
+.msg-subj{margin:0 0 10px;font-weight:600}
+.msg-item .msg-actions{gap:12px;margin-top:6px;font-size:var(--fs-sm)}
+.msg-item .msg-actions form{display:inline-flex;gap:12px}
+.msg-detail{margin-bottom:20px}
+/* 4.6 — liste d'attente et revente */
+.wl-bar{justify-content:space-between;gap:10px;margin:0 0 12px;flex-wrap:wrap}.wl-bar form.row{gap:8px;align-items:center;flex-wrap:wrap}
+.wl-bar input[type=number]{width:80px}
+.wl-filters{gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.wl-actions{justify-content:flex-end}

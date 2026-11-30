@@ -88,14 +88,10 @@ function orga_app_message(): never
     $subject = mb_substr(trim((string)input('subject')), 0, 190); $body = trim((string)input('body'));
     if (!$ev || $subject === '' || $body === '') json_out(['ok' => false, 'error' => 'Écris un objet et un message.'], 422);
     $f = ['rate' => 0, 'session' => 0, 'who' => input('who') === 'in' ? 'in' : 'all'];
-    $emails = message_recipients($ev, $f);
-    if (!$emails) json_out(['ok' => false, 'error' => 'Personne à prévenir pour l\'instant.'], 422);
-    @set_time_limit(600);
-    $sent = 0; $failed = 0;
-    foreach ($emails as $mail => $first) { try { Mailer::send($mail, $subject, message_html($ev, $body, $first)); $sent++; } catch (Throwable $e) { $failed++; log_line('emails', 'Message appli : ' . $e->getMessage()); } }
-    insert('messages', ['event_id' => $ev['id'], 'subject' => $subject, 'body' => $body, 'filters' => json_encode($f), 'recipients' => count($emails), 'sent' => $sent, 'failed' => $failed, 'user_id' => user()['id'], 'created_at' => now()]);
-    Audit::log('message.sent', $sent . ' destinataire(s) (appli) · ' . $subject, (int)$ev['id']);
-    json_out(['ok' => $sent > 0, 'sent' => $sent, 'failed' => $failed, 'error' => $sent ? null : 'Aucun e-mail n\'est parti : vérifie les réglages d\'envoi.']);
+    try { $m = Broadcast::queue($ev, $subject, $body, $f, null, 'appli'); }
+    catch (RuntimeException $e) { json_out(['ok' => false, 'error' => $e->getMessage() === 'Personne ne correspond à ces critères.' ? 'Personne à prévenir pour l\'instant.' : $e->getMessage()], 422); }
+    $sent = (int)$m['sent']; $failed = (int)$m['failed']; $left = (int)$m['recipients'] - $sent - $failed;
+    json_out(['ok' => $sent > 0 || $left > 0, 'sent' => $sent, 'failed' => $failed, 'pending' => $left, 'error' => $sent || $left ? null : 'Aucun e-mail n\'est parti : vérifie les réglages d\'envoi.']);
 }
 
 /** Ouvrir / clôturer les ventes. */

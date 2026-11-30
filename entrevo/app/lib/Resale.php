@@ -63,4 +63,38 @@ final class Resale
                 . '<p>On te rembourse <b>' . e(money($amount)) . '</b> (prix ' . e(money((int)$x['price'])) . ' moins ' . e(money((int)$x['fee'])) . ' de frais de revente) sur ton moyen de paiement d\'origine, sous quelques jours.</p><p>Ton ancien QR code ne marche plus. Bonne continuation</p>');
         } catch (Throwable $e) { log_line('emails', $e->getMessage()); }
     }
+
+    /** 4.6 : l'organisateur retire une annonce (le billet redevient valable pour son détenteur). */
+    public static function withdraw(array $x, string $why = ''): void
+    {
+        if ($x['status'] !== 'listed') throw new RuntimeException('Cette annonce n\'est plus en vente.');
+        update('resales', ['status' => 'cancelled', 'cancelled_by' => 'orga'], 'id = ?', [$x['id']]);
+        update('tickets', ['resale_status' => null, 'updated_at' => now()], 'id = ?', [$x['ticket_id']]);
+        $seller = one('SELECT * FROM orders WHERE id = ?', [$x['seller_order_id']]);
+        $ev = one('SELECT * FROM events WHERE id = ?', [$x['event_id']]);
+        Audit::log('resale.withdrawn', 'Annonce retirée · ' . ($seller['ref'] ?? '') . ($why !== '' ? ' · ' . $why : ''), (int)$x['event_id'], (int)($seller['id'] ?? 0) ?: null);
+        try {
+            if ($seller && is_email((string)$seller['email'])) Mailer::send((string)$seller['email'], 'Ton billet n\'est plus en revente', '<p>L\'organisateur de <b>' . e($ev['name']) . '</b> a retiré ton billet de la bourse aux billets' . ($why !== '' ? ' : ' . e($why) : '') . '.</p><p>Ton billet reste valable, avec le même QR code.</p>');
+        } catch (Throwable $e) { log_line('emails', $e->getMessage()); }
+    }
+
+    /** 4.6 : nouvel essai du remboursement d'un vendeur qui a échoué. */
+    public static function retryRefund(array $x): string
+    {
+        if ($x['status'] !== 'sold' || $x['refund_status'] !== 'failed') throw new RuntimeException('Rien à relancer pour cette revente.');
+        $seller = one('SELECT * FROM orders WHERE id = ?', [$x['seller_order_id']]);
+        $amount = (int)$x['price'] - (int)$x['fee'];
+        try { $msg = Payments::refund($seller, $amount); }
+        catch (Throwable $e) { update('resales', ['refund_info' => mb_substr($e->getMessage(), 0, 500)], 'id = ?', [$x['id']]); throw new RuntimeException('Le remboursement échoue encore : ' . $e->getMessage()); }
+        update('resales', ['refund_status' => 'ok', 'refund_info' => mb_substr($msg, 0, 500)], 'id = ?', [$x['id']]);
+        Audit::log('resale.refund_retry', 'Vendeur ' . $seller['ref'] . ' remboursé ' . money($amount), (int)$x['event_id'], (int)$seller['id']);
+        return 'Vendeur remboursé de ' . money($amount) . '.';
+    }
+
+    public static function stats(int $eventId): array
+    {
+        $r = one("SELECT SUM(status = 'listed') listed, SUM(status = 'sold') sold, SUM(IF(status = 'sold', price, 0)) amount, SUM(IF(status = 'sold', fee, 0)) fees,
+            SUM(status = 'sold' AND refund_status = 'failed') failed FROM resales WHERE event_id = ?", [$eventId]);
+        return array_map('intval', $r ?: []);
+    }
 }

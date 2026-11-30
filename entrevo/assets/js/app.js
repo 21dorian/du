@@ -235,3 +235,25 @@ document.addEventListener('change', function (e) {
   var f = e.target.closest('[data-cancel-form]'); if (!f || e.target.name !== 'mode') return;
   var p = f.querySelector('[data-partial]'); if (p) p.hidden = e.target.value !== 'partial';
 });
+// 4.6 : messages aux participants (modèles, variables, nombre de destinataires en direct, aperçu)
+(function () {
+  var f = document.querySelector('[data-msg-form]'); if (!f) return;
+  var subj = f.querySelector('[name=subject]'), body = f.querySelector('[name=body]'), tpls = {}, sample = {};
+  try { tpls = JSON.parse(f.dataset.templates || '{}'); sample = JSON.parse(f.dataset.sample || '{}'); } catch (e) {}
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var prev = f.querySelector('[data-preview]');
+  var render = function () { if (!prev) return; var t = esc(body.value || ''); Object.keys(sample).forEach(function (k) { t = t.split(esc(k)).join('<b>' + esc(sample[k]) + '</b>'); }); prev.innerHTML = '<p class="msg-subj">' + esc(subj.value || '(sans objet)').replace(/\{[a-z_]+\}/g, function (k) { return sample[k] ? esc(sample[k]) : k; }) + '</p>' + t.replace(/\n/g, '<br>'); };
+  f.querySelectorAll('[data-tpl]').forEach(function (b) { b.addEventListener('click', function () {
+    var t = tpls[b.dataset.tpl]; if (!t) return;
+    if ((subj.value || body.value) && !confirm('Remplacer l\'objet et le message par ce modèle ?')) return;
+    subj.value = t.s; body.value = t.b; render(); body.focus(); }); });
+  f.querySelectorAll('[data-var]').forEach(function (b) { b.addEventListener('click', function () {
+    var v = b.dataset.var, s = body.selectionStart || body.value.length, en = body.selectionEnd || s;
+    body.value = body.value.slice(0, s) + v + body.value.slice(en); body.focus(); body.selectionStart = body.selectionEnd = s + v.length; render(); }); });
+  [subj, body].forEach(function (el) { el.addEventListener('input', render); }); render();
+  var n = f.querySelector('[data-count-n]'), timer;
+  var count = function () { clearTimeout(timer); timer = setTimeout(function () {
+    var q = new URLSearchParams({ compte: 1 }); f.querySelectorAll('[data-count]').forEach(function (s) { q.set(s.name, s.value); });
+    fetch(f.dataset.countUrl + '?' + q.toString(), { headers: { Accept: 'application/json' }, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) { if (n) n.textContent = d.n; }).catch(function () {}); }, 150); };
+  f.querySelectorAll('[data-count]').forEach(function (s) { s.addEventListener('change', count); });
+})();
