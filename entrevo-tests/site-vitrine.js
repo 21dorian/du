@@ -58,4 +58,8 @@ const PAGES = ['/', '/fonctionnalites', '/fonctionnalites/billetterie', '/foncti
   if (prev) sql(`REPLACE INTO settings (k, v) VALUES ('home_mode', '${prev}')`); else sql("DELETE FROM settings WHERE k='home_mode'");
   await p.goto(BASE + '/'); out('Réglage page d\'accueil', `agenda=${ag ? 'agenda' : '?'} · vitrine=${(await p.locator('.vt-hero').count()) ? 'vitrine' : '?'}`);
   out('Catalogue « bientôt »', execSync(`php -r '$_SERVER["HTTP_HOST"]="x";require "${__path.resolve(__dirname, '../entrevo/app/bootstrap.php')}"; echo implode(", ", array_keys(array_filter(Features::all(), fn($f) => $f["status"] === "soon")));'`).toString());
+  // connecté (organisateur) : lien « Mon espace » à la place de « Connexion »
+  await p.goto(BASE + '/connexion'); await p.fill('#email', 'orga@demo.entrevo'); await p.fill('#password', 'demo1234'); await p.click('button.btn-lg'); await p.waitForLoadState();
+  const logged = []; for (const u of ['/', '/tarifs', '/fonctionnalites/cashless']) { const r = await p.goto(BASE + u); logged.push(r.status() + ' ' + u); }
+  out('Connecté', logged.join(', ') + ' · ' + (await p.locator('.vt-nav a:has-text("Mon espace")').count() ? 'Mon espace ok' : 'Mon espace MANQUE'));
   out('JS', JSON.stringify(errs)); await br.close(); })();

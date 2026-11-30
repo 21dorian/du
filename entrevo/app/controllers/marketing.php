@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 /* 4.7 : site vitrine (accueil, fonctionnalités, solutions, tarifs) et plan du site. */
 
+require_once APP . '/controllers/account.php'; // home_for() pour le lien « Mon espace »
+
 function vt_page(string $view, array $vars, string $title, string $description, string $active = ''): string
 {
     return view('layout_vitrine', ['title' => $title, 'description' => $description, 'active' => $active, 'content' => view('vitrine/' . $view, $vars)]);
