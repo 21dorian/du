@@ -29,4 +29,19 @@ const mobile = [['appli-orga', '/pro/app'], ['achat-mobile', '/e/festival-lumier
     await pg.screenshot({ path: path.join(OUT, name + '.jpg'), type: 'jpeg', quality: 78 }); console.log(r.status(), name);
   }
   await br.close();
+  // conversion en WebP allégé (1280 px de large, 600 px pour le mobile) : le site pèse 4 fois moins et les paquets de mise à jour restent sous 2 Mo
+  try {
+    require('child_process').execFileSync('python3', ['-c', `
+import os, sys
+from PIL import Image
+d = sys.argv[1]
+for f in os.listdir(d):
+    if not f.endswith('.jpg') or f == 'partage.jpg': continue
+    im = Image.open(os.path.join(d, f)).convert('RGB'); w = 1280 if im.width > 1000 else 600
+    im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS); im.save(os.path.join(d, f[:-4] + '.webp'), 'WEBP', quality=62, method=6)
+    if f == 'tableau-de-bord.jpg': im.resize((1200, 750)).save(os.path.join(d, 'partage.jpg'), quality=72, optimize=True)
+    os.remove(os.path.join(d, f))
+`, OUT], { stdio: 'inherit' });
+    console.log('Captures converties en WebP.');
+  } catch (e) { console.log('Conversion WebP impossible (python3 + Pillow requis) : les JPEG sont conservés.'); }
 })();

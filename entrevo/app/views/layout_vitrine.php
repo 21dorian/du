@@ -4,7 +4,7 @@ $pname = (string)setting('platform_name', 'Entrevo'); $u = user();
 $signup = setting('signup_open') === '1';
 $desc = $description ?? ($pname . ' : billetterie en ligne, contrôle d\'accès et cashless pour les festivals, salles, associations et salons.');
 $canon = abs_url($canonical ?? route_path());
-$ogImg = $og_image ?? abs_url('/assets/img/vitrine/tableau-de-bord.jpg');
+$ogImg = $og_image ?? abs_url('/assets/img/vitrine/partage.jpg');
 $areas = Vitrine::areas(); $sols = Vitrine::solutions(); $active ??= '';
 $fullTitle = ($title ?? '') !== '' ? $title . ' · ' . $pname : $pname . ' · Billetterie, contrôle d\'accès et cashless';
 ?><!doctype html>

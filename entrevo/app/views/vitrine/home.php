@@ -76,7 +76,7 @@ $p0 = $plans[0] ?? null;
   <div class="vt-wrap">
     <header class="vt-sechead"><p class="vt-eyebrow">Solutions</p><h2 id="vt-for">Pensé pour ton métier</h2></header>
     <div class="vt-cards vt-cards-4">
-      <?php foreach ($sols as $k => $s): ?><a class="vt-card vt-card-img" href="<?= url('/solutions/' . $k) ?>"><img src="<?= e(Vitrine::img($s['img'])) ?>" alt="" loading="lazy" width="1440" height="900"><h3><?= e($s['name']) ?></h3><p><?= e($s['lead']) ?></p><span class="vt-more">Voir la solution</span></a><?php endforeach; ?>
+      <?php foreach ($sols as $k => $s): ?><a class="vt-card vt-card-img" href="<?= url('/solutions/' . $k) ?>"><img src="<?= e(Vitrine::img($s['img'])) ?>" alt="" loading="lazy" width="1280" height="800"><h3><?= e($s['name']) ?></h3><p><?= e($s['lead']) ?></p><span class="vt-more">Voir la solution</span></a><?php endforeach; ?>
     </div>
   </div>
 </section>

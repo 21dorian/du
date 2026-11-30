@@ -7,18 +7,18 @@ declare(strict_types=1);
  */
 final class Vitrine
 {
-    public static function img(string $name): string { return asset('img/vitrine/' . $name . '.jpg'); }
+    public static function img(string $name): string { return asset('img/vitrine/' . $name . (is_file(ROOT . '/assets/img/vitrine/' . $name . '.webp') ? '.webp' : '.jpg')); }
 
     /** Capture dans un cadre de navigateur. */
     public static function shot(string $name, string $alt, bool $eager = false): string
     {
-        return '<figure class="vt-shot"><div class="vt-shot-bar" aria-hidden="true"><i></i><i></i><i></i></div><img src="' . e(self::img($name)) . '" alt="' . e($alt) . '" width="1440" height="900"' . ($eager ? ' fetchpriority="high"' : ' loading="lazy"') . ' decoding="async"></figure>';
+        return '<figure class="vt-shot"><div class="vt-shot-bar" aria-hidden="true"><i></i><i></i><i></i></div><img src="' . e(self::img($name)) . '" alt="' . e($alt) . '" width="1280" height="800"' . ($eager ? ' fetchpriority="high"' : ' loading="lazy"') . ' decoding="async"></figure>';
     }
 
     /** Capture mobile dans un cadre de téléphone. */
     public static function phone(string $name, string $alt, string $cls = ''): string
     {
-        return '<figure class="vt-phone ' . e($cls) . '"><img src="' . e(self::img($name)) . '" alt="' . e($alt) . '" width="390" height="844" loading="lazy" decoding="async"></figure>';
+        return '<figure class="vt-phone ' . e($cls) . '"><img src="' . e(self::img($name)) . '" alt="' . e($alt) . '" width="600" height="1298" loading="lazy" decoding="async"></figure>';
     }
 
     /** Les six grands domaines du produit. */

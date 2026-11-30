@@ -326,6 +326,37 @@ function updates(): string
     $result = null;
     if (is_post()) {
         $a = (string)input('action');
+        // 4.7 : envoi par morceaux (contourne la limite d'envoi de l'hébergement, souvent 2 Mo)
+        if ($a === 'chunk') {
+            $id = (string)input('upload_id'); $i = (int)input('index'); $n = (int)input('total');
+            if (!preg_match('/^[a-f0-9]{16,40}$/', $id) || $i < 0 || $n < 1 || $n > 500 || $i >= $n) json_out(['ok' => false, 'error' => 'Morceau invalide.'], 422);
+            $c = $_FILES['chunk'] ?? null;
+            if (!$c || $c['error'] !== UPLOAD_ERR_OK) json_out(['ok' => false, 'error' => 'Morceau non reçu (limite de l\'hébergement : ' . ini_get('upload_max_filesize') . ').'], 422);
+            $dir = STORAGE . '/tmp'; if (!is_dir($dir)) mkdir($dir, 0700, true);
+            foreach (glob($dir . '/maj-*.part') ?: [] as $old) if (filemtime($old) < time() - 7200) @unlink($old);
+            $part = $dir . '/maj-' . $id . '.part'; $idx = $part . '.idx';
+            $expected = $i === 0 ? 0 : (int)@file_get_contents($idx);
+            if ($i === 0) { @unlink($part); }
+            elseif ($i !== $expected) json_out(['ok' => false, 'error' => 'Morceaux reçus dans le désordre, recommence l\'envoi.'], 409);
+            if (file_put_contents($part, (string)file_get_contents($c['tmp_name']), FILE_APPEND | LOCK_EX) === false) json_out(['ok' => false, 'error' => 'Écriture impossible dans storage/tmp.'], 500);
+            file_put_contents($idx, (string)($i + 1));
+            if (filesize($part) > 200 * 1024 * 1024) { @unlink($part); json_out(['ok' => false, 'error' => 'Fichier trop gros.'], 413); }
+            json_out(['ok' => true, 'done' => $i + 1 === $n]);
+        }
+        if ($a === 'install_chunked') {
+            $id = (string)input('upload_id'); $part = STORAGE . '/tmp/maj-' . $id . '.part';
+            if (!preg_match('/^[a-f0-9]{16,40}$/', $id) || !is_file($part)) redirect('/admin/mises-a-jour', ['error' => 'Fichier de mise à jour introuvable : recommence l\'envoi.']);
+            try {
+                $r = Updater::install($part, checked('force') === 1, (int)$u['id']);
+                @unlink($part); @unlink($part . '.idx');
+                $_SESSION['update_done'] = $r;
+                redirect('/admin/mises-a-jour');
+            } catch (Throwable $e) {
+                @unlink($part); @unlink($part . '.idx');
+                log_line('mises-a-jour', 'Échec : ' . $e->getMessage());
+                redirect('/admin/mises-a-jour', ['error' => '' . $e->getMessage()]);
+            }
+        }
         if ($a === 'install') {
             $f = $_FILES['package'] ?? null;
             if (!$f || $f['error'] !== UPLOAD_ERR_OK) {

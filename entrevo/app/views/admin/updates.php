@@ -13,7 +13,8 @@
 <?php endif; ?>
 <div class="split-3">
   <div>
-    <form class="card" method="post" enctype="multipart/form-data" id="upload-form"><?= csrf_field() ?><input type="hidden" name="action" value="install">
+    <?php $lim = (function (string $v): int { $n = (int)$v; $u = strtolower(substr(trim($v), -1)); return $u === 'g' ? $n << 30 : ($u === 'm' ? $n << 20 : ($u === 'k' ? $n << 10 : $n)); })((string)$limits['upload']); ?>
+    <form class="card" method="post" enctype="multipart/form-data" id="upload-form" data-chunk="<?= max(256 * 1024, min(1024 * 1024, (int)($lim * 0.8))) ?>"><?= csrf_field() ?><input type="hidden" name="action" value="install"><input type="hidden" name="upload_id" value="">
       <div class="card-head"><h2>Installer une mise à jour</h2><span class="badge accent">Version actuelle <?= e(app_version()) ?></span></div>
       <label class="dropzone">
         <input type="file" name="package" accept=".zip,application/zip" hidden>
@@ -25,7 +26,7 @@
         <label class="check"><input type="checkbox" name="force" value="1"> Forcer (réinstaller ou revenir à une version plus ancienne)</label>
         <button class="btn btn-lg" data-confirm="Installer cette mise à jour ? Une sauvegarde est faite automatiquement avant.">Installer</button>
       </div>
-      <p class="muted mt mb0 u-fs14">Avant chaque installation, les fichiers remplacés sont sauvegardés. Tes données (base, billets, images, config.php) ne sont jamais touchées. Taille max. acceptée par l'hébergement : <?= e($limits['upload']) ?>.<?= !$limits['zip'] ? ' <b class="u-red">L\'extension PHP zip est désactivée : active-la dans cPanel.</b>' : '' ?></p>
+      <p class="muted mt mb0 u-fs14">Avant chaque installation, les fichiers remplacés sont sauvegardés. Tes données (base, billets, images, config.php) ne sont jamais touchées. Le fichier est envoyé par morceaux : la limite d'envoi de l'hébergement (<?= e($limits['upload']) ?>) ne bloque plus les grosses mises à jour.<?= !$limits['zip'] ? ' <b class="u-red">L\'extension PHP zip est désactivée : active-la dans cPanel.</b>' : '' ?></p>
     </form>
     <div class="card">
       <h2>Historique</h2>
@@ -57,3 +58,32 @@
     </div>
   </div>
 </div>
+<script>
+/* 4.7 : envoi de la mise à jour par morceaux, puis installation */
+(function () {
+  var f = document.getElementById('upload-form'); if (!f || !window.fetch || !window.Blob || !Blob.prototype.slice) return;
+  f.addEventListener('submit', function (e) {
+    var input = f.querySelector('input[name=package]'), file = input && input.files[0];
+    if (e.defaultPrevented || !file || f.dataset.sending === 'done') return;
+    e.preventDefault(); if (f.dataset.sending) return; f.dataset.sending = '1';
+    var size = parseInt(f.dataset.chunk, 10) || 1048576, total = Math.max(1, Math.ceil(file.size / size)), id = '';
+    var a = new Uint8Array(12); (window.crypto || window.msCrypto).getRandomValues(a); a.forEach(function (b) { id += ('0' + b.toString(16)).slice(-2); });
+    var btn = f.querySelector('button.btn-lg'), label = btn.textContent, csrf = f.querySelector('input[name=_csrf]').value;
+    var send = function (i) {
+      btn.disabled = true; btn.textContent = 'Envoi ' + Math.round(i / total * 100) + ' %';
+      var d = new FormData(); d.append('_csrf', csrf); d.append('action', 'chunk'); d.append('upload_id', id); d.append('index', i); d.append('total', total); d.append('chunk', file.slice(i * size, (i + 1) * size), 'morceau');
+      fetch(f.action || location.href, { method: 'POST', body: d, credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch', Accept: 'application/json' } })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (!j.ok) throw new Error(j.error || 'Envoi interrompu.');
+          if (i + 1 < total) return send(i + 1);
+          btn.textContent = 'Installation…';
+          f.querySelector('input[name=action]').value = 'install_chunked'; f.querySelector('input[name=upload_id]').value = id;
+          input.disabled = true; f.dataset.sending = 'done'; f.submit();
+        })
+        .catch(function (err) { f.dataset.sending = ''; btn.disabled = false; btn.textContent = label; alert('La mise à jour n\'a pas pu être envoyée : ' + err.message); });
+    };
+    send(0);
+  });
+})();
+</script>
