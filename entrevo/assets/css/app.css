@@ -2823,12 +2823,10 @@ input,select,textarea{max-width:100%;min-width:0}
    l'anneau comme signature. Unbounded pour les titres et les chiffres, Geist pour le texte.
    Cette couche surcharge toutes les précédentes (à garder en fin de fichier).
    ===================================================================== */
-@font-face{font-family:"Unbounded";font-weight:500;font-display:swap;src:url(../fonts/unbounded-latin-500-normal.woff2) format("woff2")}
-@font-face{font-family:"Unbounded";font-weight:600 700;font-display:swap;src:url(../fonts/unbounded-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Unbounded";font-weight:500 800;font-display:swap;src:url(../fonts/unbounded-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:"Geist";font-weight:400;font-display:swap;src:url(../fonts/geist-sans-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"Geist";font-weight:500;font-display:swap;src:url(../fonts/geist-sans-latin-500-normal.woff2) format("woff2")}
-@font-face{font-family:"Geist";font-weight:600;font-display:swap;src:url(../fonts/geist-sans-latin-600-normal.woff2) format("woff2")}
-@font-face{font-family:"Geist";font-weight:700 800;font-display:swap;src:url(../fonts/geist-sans-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Geist";font-weight:600 800;font-display:swap;src:url(../fonts/geist-sans-latin-600-normal.woff2) format("woff2")}
 :root,body.pub,body.back,body.pc-body{
   --font:"Geist",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
   --display:"Unbounded","Geist",system-ui,sans-serif;
