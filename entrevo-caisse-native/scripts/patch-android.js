@@ -5,6 +5,11 @@ if (!fs.existsSync(app)) { console.error('Projet Android absent : lance d\'abord
 const pkgDir = path.join(app, 'java', 'fr', 'entrevo', 'caisse');
 fs.mkdirSync(pkgDir, { recursive: true });
 for (const f of fs.readdirSync(path.join(root, 'native', 'android'))) fs.copyFileSync(path.join(root, 'native', 'android', f), path.join(pkgDir, f));
+// icônes Entrevo Caisse (générées par entrevo-outils/icones-android.js ; remplacent l'icône Capacitor par défaut)
+const res = path.join(root, 'native', 'res');
+if (fs.existsSync(res)) for (const d of fs.readdirSync(res)) for (const f of fs.readdirSync(path.join(res, d))) { fs.mkdirSync(path.join(app, 'res', d), { recursive: true }); fs.copyFileSync(path.join(res, d, f), path.join(app, 'res', d, f)); }
+const bg = path.join(app, 'res', 'values', 'ic_launcher_background.xml');
+if (fs.existsSync(bg)) fs.writeFileSync(bg, fs.readFileSync(bg, 'utf8').replace(/<color name="ic_launcher_background">[^<]*<\/color>/, '<color name="ic_launcher_background">#5B3DF5</color>'));
 const mf = path.join(app, 'AndroidManifest.xml');
 let x = fs.readFileSync(mf, 'utf8');
 const add = [

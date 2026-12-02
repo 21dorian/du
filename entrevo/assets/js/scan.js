@@ -483,7 +483,9 @@
     busy = true;
     api('POST', '/api/scan/event/' + data.event.id + '/check', payload, 3000).then(function (r) {
       busy = false;
-      if (r.ticket) { var old = data.tickets[r.ticket.code] || {}; data.tickets[r.ticket.code] = Object.assign(old, { n: r.ticket.name, r: r.ticket.rate_id, v: r.ticket.status === 'valid' ? 1 : 0, i: r.ticket.inside, e: r.ticket.entries,
+      // 4.10 : un billet d'un autre événement n'entre jamais dans la liste hors ligne de celui-ci (sinon le 2e passage était accepté localement)
+      if (r.result === 'wrong_event') { if (r.ticket) delete data.tickets[r.ticket.code]; delete data.tickets[code]; }
+      else if (r.ticket) { var old = data.tickets[r.ticket.code] || {}; data.tickets[r.ticket.code] = Object.assign(old, { n: r.ticket.name, r: r.ticket.rate_id, v: r.ticket.status === 'valid' ? 1 : 0, i: r.ticket.inside, e: r.ticket.entries,
         c: old.c || (r.result === 'ok' ? at : null), s: r.ticket.session_id || 0, m: r.ticket.max || 1, d: r.ticket.per_day || 0, ty: r.ticket.type, st: r.ticket.seat || '', l: r.result === 'ok' ? at : old.l }); }
       if (r.stats) data.stats = r.stats;
       saveData();
@@ -505,6 +507,7 @@
     if (r.ticket && r.ticket.seat) info.push('' + r.ticket.seat);
     if (r.info && r.info.population) info.push('' + r.info.population);
     if (r.info && r.info.left !== undefined) info.push('encore ' + r.info.left + ' entrée(s)');
+    else if (r.result === 'ok' && r.ticket && data.tickets[r.ticket.code] && (data.tickets[r.ticket.code].m || 1) > 1) info.push(data.tickets[r.ticket.code].e + (data.tickets[r.ticket.code].e > 1 ? 'e' : 're') + ' entrée sur ' + data.tickets[r.ticket.code].m);
     if (r.info && r.info.replaced) info.push('ancien code : le billet a été réédité ou donné, demande le nouveau');
     if (r.info && r.info.resold) info.push('billet revendu');
     if (r.result === 'wrong_session' && r.info && r.info.session) info.push('Billet pour le ' + r.info.session);
@@ -534,6 +537,9 @@
     if (/^NFC[0-9A-F]{6,}$/.test(lastCode || '') && (label === 'Code invalide' || label === 'Billet inconnu')) { label = 'Bracelet non associé'; name = 'Associe-le à un billet depuis le menu'; }
     $('r-label').textContent = label;
     $('r-name').textContent = name || '';
+    var ini = level === 'ok' ? initials(name) : (level === 'warn' ? '!' : '');
+    var arc = box.querySelector('.rb-arc'); if (arc) { arc.style.animation = 'none'; void arc.getBoundingClientRect(); arc.style.animation = ''; }
+    $('r-initials').textContent = ini; $('r-badge').className = 'r-badge' + (level === 'ok' && !ini ? ' check' : '') + (level === 'error' ? ' cross' : '');
     $('r-info').textContent = info || '';
     $('r-rule').hidden = !rule;
     if (rule) { $('r-rule-color').style.background = rule.color || 'transparent'; $('r-rule-color').hidden = !rule.color; $('r-rule-text').textContent = rule.note || 'Bracelet de cette couleur'; }
@@ -544,11 +550,17 @@
     clearTimeout(resultTimer);
     resultTimer = setTimeout(function () { if (box.className.indexOf('idle') < 0) box.className = 'result ' + level + ' faded' + (rule ? ' has-rule' : ''); }, rule ? 9000 : 4000);
   }
+  function initials(n) {
+    var w = String(n || '').trim().split(/[\s\-]+/).filter(function (x) { return /^\p{L}/u.test(x); });
+    if (!w.length) return '';
+    return (w[0].charAt(0) + (w.length > 1 ? w[w.length - 1].charAt(0) : '')).toUpperCase();
+  }
   function resetResult() {
     $('result').className = 'result idle';
     $('r-label').textContent = 'Vise un QR code';
     $('r-name').textContent = 'Ou tape le code en dessous';
     $('r-info').textContent = ''; $('r-undo').hidden = true; $('r-rule').hidden = true;
+    $('r-initials').textContent = ''; $('r-badge').className = 'r-badge';
   }
 
   $('r-undo').onclick = function () {

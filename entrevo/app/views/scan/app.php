@@ -80,9 +80,12 @@
     <button type="button" class="dir-pill" id="dir-pill" aria-label="Changer le sens (entrée / sortie)">Entrée</button>
   </div>
   <div class="result idle" id="result">
+    <div class="r-badge" id="r-badge" aria-hidden="true"><svg viewBox="0 0 72 72"><circle class="rb-track" cx="36" cy="36" r="30"/><circle class="rb-arc" cx="36" cy="36" r="30" pathLength="100"/><path class="rb-check" d="M24 37l8 8 16-17"/><path class="rb-cross" d="M27 27l18 18M45 27L27 45"/></svg><span id="r-initials"></span></div>
+    <div class="r-txt">
     <div class="result-label" id="r-label">Vise un QR code</div>
     <div class="result-name" id="r-name">Ou tape le code en dessous</div>
     <div class="result-info" id="r-info"></div>
+    </div>
     <div class="result-rule" id="r-rule" hidden><i id="r-rule-color"></i><b id="r-rule-text"></b></div>
     <button class="linklike result-undo" id="r-undo" hidden>Annuler ce passage</button>
   </div>

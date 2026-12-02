@@ -1,5 +1,5 @@
 /* Entrevo Scan — service worker : garde l'appli de contrôle disponible sans réseau. */
-var CACHE = 'entrevo-scan-v8';
+var CACHE = 'entrevo-scan-v9';
 var scope = self.registration.scope; // ex. https://site.fr/  (dossier d'Entrevo)
 var SHELL = ['scan', 'assets/js/scan.js', 'assets/js/jsQR.js', 'assets/css/app.css', 'assets/css/scan.css',
   'assets/img/icon.svg', 'assets/img/icon-192.png', 'assets/fonts/geist-sans-latin-400-normal.woff2', 'assets/fonts/geist-sans-latin-500-normal.woff2',

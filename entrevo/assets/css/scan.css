@@ -220,3 +220,30 @@ body.scan-app h1{font-family:var(--display)!important;font-weight:600!important}
 .pin-pad button{background:#241B4A;border-color:#3A2E70;color:#fff}
 .dl-again{border-color:#3A2E70}
 .op-form input{background:#241B4A!important;color:#fff!important}
+/* 4.10 — résultat façon C+ : carte claire, anneau d'état autour des initiales */
+.result{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:center}
+.result>.result-rule,.result>.result-undo{grid-column:1/-1}
+.r-badge{position:relative;width:72px;height:72px;flex:none;display:grid;place-items:center}
+.r-badge svg{position:absolute;inset:0;width:100%;height:100%}
+.r-badge circle{fill:none;stroke-width:7}
+.rb-track{stroke:#2D2160}.rb-arc{stroke:transparent;stroke-linecap:round;stroke-dasharray:100 100;stroke-dashoffset:0;transform:rotate(-90deg);transform-origin:center}
+.rb-check,.rb-cross{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke:currentColor;display:none}
+.r-badge.check .rb-check,.r-badge.cross .rb-cross{display:block}
+#r-initials{font:600 22px/1 var(--display);letter-spacing:-.02em}
+.result.idle .r-badge{display:none}.result.idle{grid-template-columns:minmax(0,1fr)}
+.result.ok,.result.warn{background:#fff!important;color:#17112F!important}
+.result.ok::after{content:none!important}
+.result.ok .result-label,.result.ok .result-name{padding-right:0}
+.result.ok .rb-track{stroke:#E3FBF3}.result.ok .rb-arc{stroke:#2EE6A6}
+.result.warn .rb-track{stroke:#FFF1DA}.result.warn .rb-arc{stroke:#F0A020}.result.warn #r-initials{color:#9A5B00;font-size:30px}
+.result.warn .result-label{color:#9A5B00}
+.result.error .rb-track{stroke:rgba(255,255,255,.25)}.result.error .rb-arc{stroke:#fff}
+.result.ok .result-info,.result.warn .result-info{color:#4B4470}
+.result.ok .result-rule,.result.warn .result-rule{background:#F5F3FF;color:#17112F}
+.result.ok .result-rule i,.result.warn .result-rule i{border-color:#fff;box-shadow:0 0 0 1px #D9D3F7}
+.result.ok .rb-arc,.result.warn .rb-arc,.result.error .rb-arc{animation:rb-draw .38s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rb-draw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.rb-arc{animation:none!important}}
+.result.faded{opacity:1}.result.faded .r-txt,.result.faded .r-badge{opacity:.6}
+body.terminal .r-badge{width:110px;height:110px}body.terminal #r-initials{font-size:34px}
+.result>.result-undo{grid-column:2;justify-self:start;margin-top:6px}

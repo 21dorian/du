@@ -8,13 +8,6 @@
    Site public : sombre, style affiche. Espace organisateur : clair et dense.
    Formes : angles droits, filets fins, pas d'ombres ni de dégradés. */
 
-@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(../fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
-@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(../fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
-@font-face{font-family:"Barlow Condensed";font-weight:800;font-display:swap;src:url(../fonts/barlow-condensed-latin-800-normal.woff2) format("woff2")}
-@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(../fonts/barlow-latin-400-normal.woff2) format("woff2")}
-@font-face{font-family:"Barlow";font-weight:500;font-display:swap;src:url(../fonts/barlow-latin-500-normal.woff2) format("woff2")}
-@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(../fonts/barlow-latin-600-normal.woff2) format("woff2")}
-@font-face{font-family:"Barlow";font-weight:700;font-display:swap;src:url(../fonts/barlow-latin-700-normal.woff2) format("woff2")}
 
 :root{
   --primary:#ff5a4e;
@@ -574,17 +567,6 @@ details.menu>summary::-webkit-details-marker{display:none}
    - grotesque moderne (Host Grotesk), accent lavande, bandeaux sombres ponctuels, grandes affiches.
    Cette couche surcharge le style précédent (à garder en fin de fichier).
    ===================================================================== */
-@font-face{font-family:"Host Grotesk";font-weight:400;font-display:swap;src:url(../fonts/host-grotesk-latin-400-normal.woff2) format("woff2")}
-@font-face{font-family:"Host Grotesk";font-weight:500;font-display:swap;src:url(../fonts/host-grotesk-latin-500-normal.woff2) format("woff2")}
-@font-face{font-family:"Host Grotesk";font-weight:600;font-display:swap;src:url(../fonts/host-grotesk-latin-600-normal.woff2) format("woff2")}
-@font-face{font-family:"Host Grotesk";font-weight:700;font-display:swap;src:url(../fonts/host-grotesk-latin-700-normal.woff2) format("woff2")}
-@font-face{font-family:"Host Grotesk";font-weight:800;font-display:swap;src:url(../fonts/host-grotesk-latin-800-normal.woff2) format("woff2")}
-@font-face{font-family:"Inter";font-weight:400;font-display:swap;src:url(../fonts/inter-latin-400-normal.woff2) format("woff2")}
-@font-face{font-family:"Inter";font-weight:500;font-display:swap;src:url(../fonts/inter-latin-500-normal.woff2) format("woff2")}
-@font-face{font-family:"Inter";font-weight:600;font-display:swap;src:url(../fonts/inter-latin-600-normal.woff2) format("woff2")}
-@font-face{font-family:"Inter";font-weight:700;font-display:swap;src:url(../fonts/inter-latin-700-normal.woff2) format("woff2")}
-@font-face{font-family:"Space Mono";font-weight:400;font-display:swap;src:url(../fonts/space-mono-latin-400-normal.woff2) format("woff2")}
-@font-face{font-family:"Space Mono";font-weight:700;font-display:swap;src:url(../fonts/space-mono-latin-700-normal.woff2) format("woff2")}
 
 :root,body.pub,body.back{
   --primary:#0032fa; --primary-dark:#0026c2; --primary-soft:#e6ecff;
@@ -2977,3 +2959,22 @@ body.scan-app .card,body.pc-body .card{background:#241B4A!important;box-shadow:0
 .going-av span{background:var(--primary)}
 .going-av span:nth-child(even){background:var(--night,#17112F)}
 .pill-tabs a.on small,.pills a.on small{color:#E6E1FF!important}
+/* 4.10 — remplissage par tarif (anneaux concentriques, bloc nuit) */
+.card.rate-rings{background:var(--night,#17112F)!important;color:#fff;border:0!important}
+.rate-rings .card-head h2{color:#fff}.rate-rings .card-head a{color:#B9ACFF}.rate-rings .card-head a:hover{color:#fff}
+.rr-body{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;align-items:center}
+.rr-fig{margin:0;display:flex;justify-content:center}.rr-fig .rings{max-width:100%;height:auto}
+.rr-legend{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.rr-legend li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #2D2160}.rr-legend li:first-child{border-top:0}
+.rr-dot{width:10px;height:10px;border-radius:50%;flex:none}.rr-dot.off{border:2px solid #6A6290;width:8px;height:8px}
+.rr-n{flex:1;min-width:0;display:flex;flex-direction:column}.rr-n b{font-weight:600;color:#fff}.rr-n small{color:#B9ACFF;font-size:13px}
+.rr-a{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rr-foot{margin:18px 0 0;padding-top:14px;border-top:1px solid #2D2160;color:#B9ACFF;font-size:14px}.rr-foot b{color:#fff;font-weight:600}
+
+.stat-grid:has(> .stat:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1100px){.stat-grid:has(> .stat:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat-grid:has(> .stat:nth-child(4):last-child) .stat b{font-size:clamp(22px,1.9vw,30px)!important;white-space:nowrap}
+.probar-search{min-width:0;flex:1 1 auto}.probar-actions{flex:none}
+.card.rate-rings{container-type:inline-size}
+@container (max-width:600px){.rr-body{grid-template-columns:1fr;gap:14px}}
+@media (max-width:520px){.stat-grid:has(> .stat:nth-child(4):last-child) .stat b{font-size:22px!important}}

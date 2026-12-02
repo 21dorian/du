@@ -58,6 +58,24 @@ $presence = $stats['sold'] ? round($stats['checked'] / $stats['sold'] * 100) : 0
 </div>
 <div class="split-3">
   <div>
+    <?php $rr = $stats['by_rate']; $ringed = array_values(array_filter($rr, fn($r) => (int)$r['quota'] > 0)); usort($ringed, fn($x, $y) => (int)$y['quota'] <=> (int)$x['quota']); $ringed = array_slice($ringed, 0, 4);
+      if (!$ringed) { $ringed = $rr; usort($ringed, fn($x, $y) => (int)$y['sold'] <=> (int)$x['sold']); $ringed = array_slice($ringed, 0, 4); }
+      $pos = []; foreach ($ringed as $k => $r) $pos[$r['id'] ?? $r['name']] = $k;
+      $ri = array_map(fn($r) => ['pct' => (int)$r['quota'] ? $r['sold'] / (int)$r['quota'] * 100 : ($stats['sold'] ? $r['sold'] / $stats['sold'] * 100 : 0), 'label' => $r['name'] . ' : ' . (int)$r['sold'] . ((int)$r['quota'] ? ' sur ' . (int)$r['quota'] : ' billets')], $ringed); ?>
+    <div class="card rate-rings"><div class="card-head"><h2>Remplissage par tarif</h2><a href="<?= url('/pro/evenements/' . $ev['id'] . '/tarifs') ?>">Gérer</a></div>
+      <div class="rr-body">
+        <figure class="rr-fig"><?= Viz::rings($ri, number_format($stats['sold'], 0, ',', ' '), $cap ? 'sur ' . number_format($cap, 0, ',', ' ') : 'billets', 220) ?></figure>
+        <ul class="rr-legend">
+        <?php foreach ($rr as $r): $k = $pos[$r['id'] ?? $r['name']] ?? null; $q = (int)$r['quota']; ?>
+          <li><i class="rr-dot<?= $k === null ? ' off' : '' ?>"<?= $k !== null ? ' style="background:' . Viz::RINGS_DARK[$k] . '"' : '' ?>></i>
+            <span class="rr-n"><b><?= e($r['name']) ?></b><small><?= (int)$r['sold'] ?><?= $q ? ' / ' . $q : '' ?> vendus<?= (int)$r['checked'] ? ' · ' . (int)$r['checked'] . ' entrés' : '' ?> · <?= (int)$r['price'] ? e(money((int)$r['price'])) : 'gratuit' ?></small></span>
+            <span class="rr-a"><?= e(money((int)$r['revenue'])) ?></span></li>
+        <?php endforeach; ?>
+        </ul>
+      </div>
+      <?php if ($fc && $fc['sold'] > 0): ?><p class="rr-foot">Au rythme actuel : environ <b><?= number_format($fc['forecast'], 0, ',', ' ') ?> billets</b> le jour J<?= $fc['cap'] ? ', soit ' . round($fc['forecast'] / $fc['cap'] * 100) . ' % de la jauge' : '' ?>.<?= $fc['cap'] && $fc['forecast'] >= $fc['cap'] ? ' Ça devrait être complet.' : '' ?></p>
+      <?php elseif (!$stats['sold']): ?><p class="rr-foot">Pas encore de vente : les anneaux se rempliront au fil des commandes.</p><?php endif; ?>
+    </div>
     <?php if ($fc && $fc['sold'] > 0): $fpct = $fc['cap'] ? round($fc['forecast'] / $fc['cap'] * 100) : null; $ok = $fc['cap'] && $fc['forecast'] >= $fc['cap'] * 0.9; ?>
     <div class="card forecast">
       <div class="card-head"><h2>Prévision au jour J</h2><small class="muted"><?= $fc['method'] === 'historique' ? 'd\'après tes éditions passées' : 'd\'après le rythme des 14 derniers jours' ?></small></div>
@@ -81,13 +99,6 @@ $presence = $stats['sold'] ? round($stats['checked'] / $stats['sold'] * 100) : 0
         <?= Viz::chart('area', ['labels' => $cum['labels'], 'xlabel' => 'Jour', 'series' => [['name' => 'Billets vendus (cumul)', 'values' => $cum['values']]], 'ref' => $cap && max($cum['values']) >= $cap * 0.3 ? ['value' => $cap, 'label' => 'Jauge ' . $cap] : null], 'Billets vendus cumulés', 'int', 250) ?>
         <?php if ($cap && max($cum['values']) < $cap * 0.3): ?><p class="muted mb0 u-fs13">Jauge : <?= $cap ?> places (ligne affichée à partir de 30 % de remplissage).</p><?php endif; ?>
       <?php else: ?><p class="muted">Pas encore de vente.</p><?php endif; ?>
-    </div>
-    <div class="card"><div class="card-head"><h2>Par tarif</h2><a href="<?= url('/pro/evenements/' . $ev['id'] . '/tarifs') ?>">Gérer</a></div>
-      <?php foreach ($stats['by_rate'] as $r): $q = (int)$r['quota']; ?>
-        <div class="rate-row"><span class="rate-row-name"><b><?= e($r['name']) ?></b><small><?= (int)$r['price'] ? e(money((int)$r['price'])) : 'Gratuit' ?></small></span>
-          <span class="rate-row-bar"><span class="bar"><i style="width:<?= $q ? min(100, round($r['sold'] / $q * 100)) : ($stats['sold'] ? round($r['sold'] / max(1, $stats['sold']) * 100) : 0) ?>%;background:<?= Viz::SERIES ?>"></i></span><small><?= (int)$r['sold'] ?><?= $q ? ' / ' . $q : '' ?> vendus · <?= (int)$r['checked'] ?> entrés</small></span>
-          <span class="rate-row-amt"><?= e(money((int)$r['revenue'])) ?></span></div>
-      <?php endforeach; ?>
     </div>
     <div class="card"><div class="card-head"><h2>Entonnoir</h2><small>Depuis la mise en vente</small></div><?= view('pro/_funnel', ['fun' => $fun]) ?></div>
   </div>

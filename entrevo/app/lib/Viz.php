@@ -36,6 +36,31 @@ final class Viz
             . '<text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" font-family="Unbounded,Geist,sans-serif" font-weight="600" font-size="' . round($size / 5) . '" fill="#17112F" class="ring-txt">' . e($center ?: ($pct === null ? '∞' : round($p) . '%')) . '</text></svg>';
     }
 
+    /** Couleurs des anneaux concentriques sur fond nuit (ordre fixe, validé daltonisme et contraste). */
+    public const RINGS_DARK = ['#7C63FF', '#14A877', '#B37E1F', '#D6589B'];
+
+    /**
+     * Anneaux concentriques (un par élément, du plus grand au plus petit) sur fond nuit.
+     * $items : [['pct' => 0..100, 'label' => 'Pass 3 jours · 158 / 1500'], ...] (4 max ; la couleur suit la position).
+     */
+    public static function rings(array $items, string $big, string $small, int $size = 220): string
+    {
+        $items = array_slice(array_values($items), 0, 4); $n = count($items); $mid = $size / 2;
+        $sw = $n > 3 ? 12 : 14; $gap = $n > 3 ? 6 : 7;
+        $aria = implode(', ', array_map(fn($i) => $i['label'], $items));
+        $out = '<svg class="rings" viewBox="0 0 ' . $size . ' ' . $size . '" width="' . $size . '" height="' . $size . '" role="img" aria-label="' . e($big . ' ' . $small . ($aria ? ' : ' . $aria : '')) . '">';
+        foreach ($items as $k => $it) {
+            $r = $mid - $sw / 2 - 2 - $k * ($sw + $gap); if ($r < 20) break;
+            $c = 2 * M_PI * $r; $p = max(0, min(100, (float)$it['pct'])); $len = $p > 0 ? max($sw * 0.6, $c * $p / 100) : 0;
+            $out .= '<circle cx="' . $mid . '" cy="' . $mid . '" r="' . round($r, 2) . '" fill="none" stroke="#2D2160" stroke-width="' . $sw . '"/>';
+            if ($len > 0) $out .= '<circle cx="' . $mid . '" cy="' . $mid . '" r="' . round($r, 2) . '" fill="none" stroke="' . self::RINGS_DARK[$k] . '" stroke-width="' . $sw . '" stroke-linecap="round" stroke-dasharray="' . round(min($len, $c), 2) . ' ' . round($c, 2) . '" transform="rotate(-90 ' . $mid . ' ' . $mid . ')"><title>' . e($it['label']) . '</title></circle>';
+        }
+        $fs = $n > 3 ? round($size / 8) : round($size / 6.5);
+        $out .= '<text x="50%" y="' . round($mid - $fs * 0.15) . '" text-anchor="middle" font-family="Unbounded,Geist,sans-serif" font-weight="600" font-size="' . $fs . '" fill="#fff">' . e($big) . '</text>'
+            . '<text x="50%" y="' . round($mid + $fs * 0.75) . '" text-anchor="middle" font-family="Geist,sans-serif" font-size="' . max(11, round($size / 17)) . '" fill="#B9ACFF">' . e($small) . '</text></svg>';
+        return $out;
+    }
+
     /** Variation signée vs la période précédente (vert si c'est mieux, rouge si c'est moins bien), avec flèche (pas la couleur seule). */
     public static function delta(float $cur, float $prev, string $period = 'vs période préc.', bool $upIsGood = true): string
     {
