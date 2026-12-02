@@ -142,3 +142,81 @@ body.terminal .result{min-height:42vh;display:flex;flex-direction:column;justify
 body.terminal .result-label{font-size:clamp(34px,9vw,60px)}
 body.terminal .result-name{font-size:clamp(22px,6vw,34px)}
 .dl-again{display:block;width:100%;margin:4px 0 0;padding:12px;border-radius:12px;background:transparent;border:1px solid var(--line,#2a3042);color:inherit;font:600 15px var(--font);cursor:pointer}
+/* =====================================================================
+   4.9 — Charte « Signal » : nuit violette, menthe = validé, résultat en grande carte arrondie
+   ===================================================================== */
+body.scan-app,.screen{background:#17112F}
+.scan-head{border-bottom:0;padding:10px 14px;gap:8px}
+.scan-head .logo{font-size:22px;color:#fff}
+.head-title{font:600 18px/1.15 var(--display);letter-spacing:-.02em;text-transform:none}
+.head-title small{font:500 13px var(--font);color:#B9ACFF}
+.icon-btn{border:0;background:#241B4A;color:#fff;border-radius:12px;display:inline-grid;place-items:center}
+.icon-btn svg{stroke:#fff}
+.gauge-chip{background:#241B4A;color:#fff;font:600 13px/1 var(--font);padding:8px 11px}
+.gauge-chip.warn{background:#9A5B00}.gauge-chip.full{background:#D62F45}
+.net{font:600 13px var(--font)}.net i{background:#2EE6A6}.net.st-green i{background:#2EE6A6}
+.pick-list{border-top:0;gap:8px}
+.pick{border:0!important;border-radius:16px;background:#241B4A;padding:16px}
+.pick:active,.pick:hover{background:#2D2160!important}
+.pick.on{box-shadow:inset 0 0 0 2px #2EE6A6;background:#241B4A;padding-left:16px}
+body.scan-app .pick b{font:600 18px/1.25 var(--font);color:#fff}
+.pick small{color:#B9ACFF}
+body.scan-app h1{font-family:var(--display)!important;font-weight:600!important}
+.seg{border:0;background:#241B4A;border-radius:14px;padding:4px;gap:4px}
+.seg button{font:600 16px var(--font);text-transform:none;border-radius:11px;color:#E6E1FF}
+.seg button+button{border-left:0}
+.seg button.on{background:#5B3DF5!important;color:#fff!important}
+.dl-box .bar{background:#2D2160;border-radius:4px;overflow:hidden}.dl-box .bar i{background:#2EE6A6}
+.ready li{background:#241B4A}.ready li.ok::before{background:#2EE6A6}
+/* caméra : viseur à coins arrondis */
+.cam{margin:4px 14px 0;border-radius:22px;background:#0F0A22;min-height:150px}
+.cam-off{background:#0F0A22;color:#E6E1FF}
+.cam-frame{border:0;width:min(52vw,220px);box-shadow:0 0 0 2000px rgba(15,10,34,.45);border-radius:22px;
+  background:linear-gradient(#B9ACFF,#B9ACFF) top left/26px 3px,linear-gradient(#B9ACFF,#B9ACFF) top left/3px 26px,linear-gradient(#B9ACFF,#B9ACFF) top right/26px 3px,linear-gradient(#B9ACFF,#B9ACFF) top right/3px 26px,
+    linear-gradient(#B9ACFF,#B9ACFF) bottom left/26px 3px,linear-gradient(#B9ACFF,#B9ACFF) bottom left/3px 26px,linear-gradient(#B9ACFF,#B9ACFF) bottom right/26px 3px,linear-gradient(#B9ACFF,#B9ACFF) bottom right/3px 26px;background-repeat:no-repeat}
+.dir-pill{background:#2EE6A6;color:#052E22;font:600 15px var(--font);text-transform:none;letter-spacing:0}
+.dir-pill.out{background:#FFB547;color:#2B1A00}
+.torch{background:rgba(23,17,47,.7)}
+/* résultat */
+.result{margin:12px 14px 0;border-top:0;border-radius:24px;background:#241B4A;padding:18px 20px;position:relative}
+.result-label{font:600 32px/1.05 var(--display);letter-spacing:-.03em;text-transform:none}
+.result-name{font:600 21px/1.2 var(--font);text-transform:none;margin-top:6px}
+.result-info{font-size:15px}
+.result.idle .result-label{font-size:22px;color:#B9ACFF}
+.result.idle .result-name{color:#B9ACFF}
+.result.ok{background:#2EE6A6;color:#052E22}
+.result.ok::after{content:"";position:absolute;right:16px;top:16px;width:48px;height:48px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='20' fill='none' stroke='%23052E22' stroke-width='5'/%3E%3Cpath d='m15 24.5 6 6 12-13' fill='none' stroke='%23052E22' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.result.ok .result-label,.result.ok .result-name{padding-right:56px}
+.result.warn{background:#FFB547;color:#2B1A00}
+.result.error{background:#D62F45;color:#fff}
+.result.faded{opacity:.75}
+.result-rule{background:rgba(255,255,255,.55);color:#17112F;border-radius:14px}
+.result.error .result-rule,.result.warn .result-rule{background:rgba(0,0,0,.2);color:inherit}
+.result-rule i{border-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.result-rule b{font:600 17px/1.2 var(--font);text-transform:none}
+.flash-screen.ok{background:#2EE6A6}.flash-screen.warn{background:#FFB547}.flash-screen.error{background:#D62F45}
+/* saisie et compteurs */
+.manual{border-top:0;gap:8px;padding:12px 14px 0}
+.manual input{flex:1;min-width:0;background:#241B4A!important;color:#fff!important;border:1px solid #3A2E70!important;border-radius:14px!important;font:500 16px var(--font)!important;text-transform:none;letter-spacing:0;padding:14px!important}
+.manual input::placeholder{color:#B9ACFF}
+.manual .btn{border-radius:14px!important;padding:0 18px;min-width:52px}
+.manual .btn-ghost{padding:0 14px}
+.counters{border-top:0;margin:12px 14px 10px}
+.counters div{border-right:1px solid #2D2160;padding:6px 4px}
+.counters b{font:600 21px/1.1 var(--display);letter-spacing:-.02em}
+.counters small{font:500 12px var(--font);text-transform:none;letter-spacing:0;color:#B9ACFF}
+.search-item{border-bottom-color:#2D2160}
+.search-item b{font:600 17px/1.2 var(--font);text-transform:none}
+.search-item.hist.ok{border-left-color:#2EE6A6}.search-item.hist.warn{border-left-color:#FFB547}.search-item.hist.error{border-left-color:#D62F45}
+.stats-big div{border:0;background:#241B4A;border-radius:16px}
+.stats-big b{font:600 28px/1.1 var(--display)}
+.stats-big small{font:500 12px var(--font);text-transform:none;letter-spacing:0;color:#B9ACFF}
+.stats-bar,.stats-hbar{background:#2D2160}.stats-bar i{background:#2EE6A6}
+.stats-hbar i,.stats-cols i{background:#7C63FF}
+.pc-msg{background:#5B3DF5}.pc-msg.warn{background:#FFB547;color:#2B1A00}.pc-msg.alert{background:#D62F45}
+.pc-msg-tag{font:600 13px var(--font);text-transform:none}
+.pc-msg button{font:600 15px var(--font);border-radius:12px}
+.nfc-bar{background:#5B3DF5}
+.pin-pad button{background:#241B4A;border-color:#3A2E70;color:#fff}
+.dl-again{border-color:#3A2E70}
+.op-form input{background:#241B4A!important;color:#fff!important}

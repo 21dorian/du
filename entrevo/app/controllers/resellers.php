@@ -22,7 +22,7 @@ function admin_resellers(): string
         if ($a === 'send' && $r) {
             $r = one('SELECT * FROM resellers WHERE id = ?', [$r['id']]);
             try { Mailer::send($r['email'], 'Ton portail de vente ' . setting('platform_name'), '<p>Bonjour ' . e(strtok((string)($r['contact_name'] ?: $r['name']), ' ')) . ',</p><p>Voici ton accès pour vendre les billets des organisateurs partenaires. Garde ce lien pour toi : il donne accès à la vente.</p>'
-                . '<p><a href="' . e(abs_url('/revendeur/' . $r['token'])) . '" style="display:inline-block;background:#1d1d1f;color:#fff;padding:12px 22px;border-radius:980px;text-decoration:none">Ouvrir mon portail</a></p><p>Commission : ' . e(rtrim(rtrim(number_format((float)$r['commission_pct'], 2, ',', ''), '0'), ',')) . ' % des ventes, déduite du relevé mensuel.</p>'); }
+                . '<p><a href="' . e(abs_url('/revendeur/' . $r['token'])) . '" style="display:inline-block;background:#17112F;color:#fff;padding:12px 22px;border-radius:980px;text-decoration:none">Ouvrir mon portail</a></p><p>Commission : ' . e(rtrim(rtrim(number_format((float)$r['commission_pct'], 2, ',', ''), '0'), ',')) . ' % des ventes, déduite du relevé mensuel.</p>'); }
             catch (Throwable $e) { $go(['error' => 'Envoi impossible : ' . $e->getMessage()]); }
             $go(['success' => 'Lien envoyé à ' . $r['email'] . '.']);
         }

@@ -30,7 +30,7 @@ body.pay{background:#f4f4f8;display:block}
 .pay-foot .ver{color:#4f4f75;font-size:11px}
 .pay-main{margin-left:264px;padding:26px 34px 60px;min-height:100vh;max-width:1500px}
 .pay-top{display:flex;align-items:flex-end;gap:12px;margin-bottom:22px}
-.pay-top h1{margin:0;font-size:30px;letter-spacing:-.025em;color:var(--pay-ink)}.pay-crumb{color:#8e8ea8;font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+.pay-top h1{margin:0;font-size:30px;letter-spacing:-.025em;color:var(--pay-ink)}.pay-crumb{color:#6A6290;font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
 .pay-livebadge{display:inline-flex;align-items:center;gap:7px;background:#fff;border-radius:980px;padding:7px 14px;font-size:13px;color:#555;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .pay-livebadge i{width:8px;height:8px;border-radius:50%;background:var(--pay-green);animation:paypulse 1.6s infinite}
 .pay .card{border-radius:18px;box-shadow:0 1px 2px rgba(15,15,35,.04),0 4px 18px rgba(15,15,35,.04);border:0}
@@ -46,7 +46,7 @@ body.pay{background:#f4f4f8;display:block}
 /* tuiles KPI */
 .pk{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px}
 .pk>div{background:#fff;border-radius:18px;padding:16px 18px;box-shadow:0 1px 2px rgba(15,15,35,.04),0 4px 18px rgba(15,15,35,.04);display:flex;flex-direction:column;gap:4px;min-width:0}
-.pk span{color:#7b7b93;font-size:13px;font-weight:500}.pk b{font-size:26px;letter-spacing:-.02em;color:var(--pay-ink);white-space:nowrap}.pk small{color:#8e8ea8;font-size:12.5px}
+.pk span{color:#5F5885;font-size:13px;font-weight:500}.pk b{font-size:26px;letter-spacing:-.02em;color:var(--pay-ink);white-space:nowrap}.pk small{color:#6A6290;font-size:12.5px}
 .pk .hero{background:linear-gradient(135deg,#5e5ce6,#8e5cf7);color:#fff;grid-column:span 2}.pk .hero span,.pk .hero small{color:rgba(255,255,255,.8)}.pk .hero b{color:#fff;font-size:38px}
 .pk .good b{color:#1f9d45}.pk .warn b{color:#c77700}
 @media (max-width:620px){.pk .hero{grid-column:auto}}
@@ -57,13 +57,13 @@ body.pay{background:#f4f4f8;display:block}
 .pbars{display:flex;align-items:flex-end;gap:4px;height:170px;padding-top:8px}
 .pbars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;min-width:0}
 .pbars i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#7d7aff,#5e5ce6);min-height:2px;transition:height .4s}
-.pbars small{font-size:10px;color:#9a9ab3;white-space:nowrap}
+.pbars small{font-size:10px;color:#6A6290;white-space:nowrap}
 .pbars div:nth-child(odd) small{visibility:hidden}
 /* liste de points de vente en direct */
 .plive{display:flex;flex-direction:column}
 .plive .row-it{display:grid;grid-template-columns:1fr 90px 110px 110px;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid #eef}
 .plive .row-it:last-child{border:0}
-.plive b{font-size:15px}.plive small{color:#8e8ea8;display:block}
+.plive b{font-size:15px}.plive small{color:#6A6290;display:block}
 .pmeter{height:6px;border-radius:6px;background:#eeeef6;overflow:hidden;margin-top:6px}.pmeter i{display:block;height:100%;background:var(--pay);border-radius:6px}
 .ptag{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;border-radius:980px;padding:3px 9px;background:#f0f0f6;color:#555}
 .ptag.ok{background:rgba(48,209,88,.14);color:#1f7a37}.ptag.warn{background:rgba(255,159,10,.16);color:#a35f00}.ptag.bad{background:rgba(255,69,58,.13);color:#c0281f}.ptag.vio{background:rgba(94,92,230,.13);color:#4a48c9}
@@ -80,8 +80,8 @@ body.pay{background:#f4f4f8;display:block}
 .pactions form{display:flex;flex-direction:column;gap:8px}
 .psearch{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.psearch input[type=search]{flex:1;min-width:220px;font-size:16px;padding:12px 16px;border-radius:14px}
 .pchips{display:flex;gap:6px;flex-wrap:wrap}.pchips a{padding:6px 12px;border-radius:980px;background:#fff;color:#555;text-decoration:none;font-size:13px;box-shadow:0 1px 2px rgba(0,0,0,.05)}.pchips a.on{background:var(--pay-ink);color:#fff}
-.pempty{text-align:center;color:#8e8ea8;padding:30px}
-.pnote{font-size:13px;color:#7b7b93}
+.pempty{text-align:center;color:#6A6290;padding:30px}
+.pnote{font-size:13px;color:#5F5885}
 .pfleet td{white-space:nowrap}.pbat{display:inline-flex;align-items:center;gap:6px}.pbat i{display:inline-block;width:26px;height:12px;border:1.5px solid #888;border-radius:3px;position:relative}
 .pbat i::after{content:"";position:absolute;left:1px;top:1px;bottom:1px;width:var(--b);background:var(--c,#30d158);border-radius:1px}
 /* connexion */
@@ -98,13 +98,29 @@ body.pay{background:#f4f4f8;display:block}
 .pay-op-top{display:flex;align-items:center;gap:14px;margin-bottom:22px}
 /* 3.2 : carte de chaleur */
 .heat{border-collapse:separate;border-spacing:3px;width:100%;font-size:12px}
-.heat th{font-weight:600;color:#7b7b93;padding:4px 6px;text-align:center;white-space:nowrap}.heat tbody th{text-align:left;color:var(--pay-ink)}
+.heat th{font-weight:600;color:#5F5885;padding:4px 6px;text-align:center;white-space:nowrap}.heat tbody th{text-align:left;color:var(--pay-ink)}
 .heat td{background:rgba(94,92,230,calc(.06 + var(--a) * .9));color:#fff;text-align:center;border-radius:6px;padding:8px 4px;min-width:34px;font-weight:600}
 .heat td.empty{background:#f3f3f8}.heat td.lt{color:var(--pay-ink)}
 .heat td.num{background:none;color:var(--pay-ink);text-align:right}
 
 .heatg-wrap{overflow-x:auto}.heatg{display:grid;gap:4px;align-items:center;min-width:max-content;font-size:12.5px}
-.heatg .hh{text-align:center;color:#7b7b93;font-weight:600}.heatg .hb{font-weight:600;color:var(--pay-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.heatg .hh{text-align:center;color:#5F5885;font-weight:600}.heatg .hb{font-weight:600;color:var(--pay-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .heatg i{font-style:normal;text-align:center;border-radius:7px;padding:9px 2px;font-weight:700;color:#fff;background:rgba(94,92,230,calc(.08 + var(--a) * .9))}
 .heatg i.lt{color:var(--pay-ink)}.heatg i.empty{background:#f3f3f8}.heatg .ht{text-align:right}
 .zdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:middle}
+/* =====================================================================
+   4.9 — Charte « Signal » : panneau nuit violette, menthe pour le direct
+   ===================================================================== */
+:root{--pay:#5B3DF5;--pay-2:#7C63FF;--pay-ink:#17112F;--pay-side:#17112F;--pay-side-2:#241B4A;--pay-line:#2D2160;--pay-mute:#B9ACFF;--pay-green:#2EE6A6;--pay-orange:#FFB547;--pay-red:#FF5A6E;--primary:#5B3DF5}
+body.pay{background:#FAF9FE}
+.pay-brand b{font-family:var(--display);font-weight:600;letter-spacing:-.02em}
+.pay-logo rect{fill:#2D2160}
+.pk .hero{background:#17112F}.pk .hero span,.pk .hero small{color:#B9ACFF}.pk .hero b{font-family:var(--display);font-weight:600}
+.pbars i{background:#5B3DF5}
+.pcardv{background:#17112F;box-shadow:0 30px 60px -25px rgba(23,17,47,.6)}
+.pay-auth-art{background:#17112F;position:relative;overflow:hidden}
+.pay-auth-art::before{content:"";position:absolute;width:520px;height:520px;right:-180px;bottom:-200px;border-radius:50%;border:40px solid #241B4A;border-top-color:#5B3DF5;border-right-color:#5B3DF5;pointer-events:none}
+.pay-auth-art>*{position:relative}
+.pay-group{color:#B9ACFF}
+.pay-evlist a.all{color:#B9ACFF}
+.pay-foot .ver{color:#B9ACFF!important}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0c0c0c">
+<meta name="theme-color" content="#17112F">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Scan · <?= e(setting('platform_name')) ?></title>
@@ -12,7 +12,7 @@
 <link rel="icon" href="<?= url('assets/img/icon.svg') ?>" type="image/svg+xml">
 <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
 <link rel="stylesheet" href="<?= asset('css/scan.css') ?>">
-<style>:root{--primary:<?= e(setting('primary_color', '#0071e3')) ?>}</style>
+<style>:root{--primary:<?= e(setting('primary_color', '#5B3DF5')) ?>}</style>
 </head>
 <body class="pub scan-app" data-base="<?= e(base_path()) ?>" data-logged="<?= $u ? '1' : '0' ?>" data-csrf="<?= e(csrf_token()) ?>" data-op="<?= !empty($_SESSION['scan_op']) ? '1' : '0' ?>" data-v="<?= e(app_version()) ?>">
 
@@ -30,7 +30,7 @@
 
 <!-- Choix de l'événement -->
 <section class="screen" id="s-events" hidden>
-  <header class="scan-head"><div class="logo"><?= view('partials/logo') ?><span>Scan</span></div><button class="icon-btn" data-go="menu" aria-label="Menu"></button></header>
+  <header class="scan-head"><div class="logo"><?= view('partials/logo') ?><span>Scan</span></div><button class="icon-btn" data-go="menu" aria-label="Menu"><?= ui_icon('menu', 20) ?></button></header>
   <div class="scan-pad">
     <p class="muted mb0" id="hello"></p>
     <h1>Quel événement ?</h1>
@@ -63,7 +63,7 @@
     <div class="head-title"><b id="scan-ev"></b><small id="scan-ap"></small></div>
     <span class="gauge-chip" id="gauge" hidden title="Jauge : personnes sur place / capacité"></span>
     <button type="button" class="net" id="net" title="Réseau" data-go="menu"><i></i><em id="pending"></em></button>
-    <button class="icon-btn" data-go="menu" aria-label="Menu"></button>
+    <button class="icon-btn" data-go="menu" aria-label="Menu"><?= ui_icon('menu', 20) ?></button>
   </header>
   <div class="pc-msg" id="pc-msg" hidden role="alert"><span class="pc-msg-tag">PC <small id="pc-msg-at"></small></span><span class="pc-msg-text" id="pc-msg-text"></span><button type="button" id="pc-msg-ok">OK</button></div>
   <div class="nfc-bar" id="nfc-bar" hidden role="status"><span id="nfc-text"></span><button type="button" id="nfc-stop">Arrêter</button></div>
@@ -76,7 +76,7 @@
       <button class="btn" id="cam-start">Activer la caméra</button>
       <small class="muted" id="cam-msg"></small>
     </div>
-    <button class="icon-btn torch" id="torch" hidden aria-label="Lampe"></button>
+    <button class="icon-btn torch" id="torch" hidden aria-label="Lampe"><?= ui_icon('flash', 20) ?></button>
     <button type="button" class="dir-pill" id="dir-pill" aria-label="Changer le sens (entrée / sortie)">Entrée</button>
   </div>
   <div class="result idle" id="result">
@@ -89,7 +89,7 @@
   <form class="manual" id="manual" autocomplete="off">
     <input id="manual-input" placeholder="Code billet ou douchette" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
     <button class="btn" type="submit">OK</button>
-    <button class="btn btn-ghost" type="button" id="search-btn" aria-label="Chercher par nom"></button>
+    <button class="btn btn-ghost" type="button" id="search-btn" aria-label="Chercher par nom"><?= ui_icon('search', 20) ?></button>
   </form>
   <div class="counters">
     <div><b id="c-checked">0</b><small>entrés</small></div>

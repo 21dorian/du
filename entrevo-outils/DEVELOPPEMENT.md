@@ -11,10 +11,11 @@ Application PHP 8.1+ / MySQL sans framework ni Composer (bibliothèques copiées
 - `maj-secours.php` : retour arrière autonome (protégé : jamais modifié par une mise à jour).
 
 ## Ton & design
-- Depuis 1.2 : thème clair inspiré de Weezevent + Shotgun. Bleu `#0032fa` (principal), lavande `#b388ff` et turquoise `#2dd2be` en accents, fond `#f0f5fa`, encre `#0f0f14`. Polices : Host Grotesk (texte, boutons), Barlow Condensed (grands titres), Space Mono (étiquettes). Cartes et boutons arrondis (10–24 px), quelques blocs sombres pour le relief. La couche « THÈME 1.2 » est à la fin de `assets/css/app.css`.
-- Appli de scan : reste sombre (`body.scan-app`).
-- Graphiques : `assets/js/charts.js` (bleu `#0032fa` / gris `#7d8699`), règles dataviz en tête du fichier.
-- Textes : tutoiement, ton décalé et drôle (« façon Burger King »), émojis bienvenus, mais toujours clairs sur prix, paiements, erreurs.
+- Depuis 4.9 : charte « Signal ». Violet `#5B3DF5` (réglage `primary_color`, la marque blanche reste possible), menthe `#2EE6A6` réservée au « en direct / validé », nuit `#17112F` (encre et blocs sombres), fond `#FAF9FE`, texte secondaire `#6A6290`. Polices auto-hébergées (`assets/fonts/`, licence OFL) : Unbounded (titres et grands chiffres), Geist (tout le reste). Signature : l'anneau (logo `partials/logo.php`, jauges `Viz::ring`, appli de scan). Chaque feuille (`app.css`, `vitrine.css`, `scan.css`, `caisse/app.css`, `pay*.css`) se termine par sa couche « 4.9 Signal » : la modifier là plutôt que dans les couches plus anciennes.
+- Appli de scan, caisse, PC sécurité : fond nuit.
+- Graphiques : `assets/js/charts.js` (violet / gris), règles dataviz en tête du fichier.
+- Contraste vérifié WCAG AA (4,5:1 texte, 3:1 grands textes).
+- Textes : tutoiement, ton direct, sans émojis, toujours clairs sur prix, paiements, erreurs.
 
 ## Tester en local
 ```

@@ -3,16 +3,38 @@
 $pname = (string)setting('platform_name', 'Entrevo');
 $p0 = $plans[0] ?? null;
 ?>
-<section class="vt-hero">
-  <div class="vt-wrap vt-hero-in">
-    <p class="vt-eyebrow">Billetterie · Contrôle d'accès · Cashless</p>
-    <h1>Ton événement, de la première vente au dernier verre.</h1>
-    <p class="vt-lead">Vends tes billets, fais entrer ton public et encaisse aux bars avec un seul outil. Pensé pour les festivals, les salles, les associations et les salons.</p>
-    <div class="vt-cta">
-      <?php if ($signup): ?><a class="vt-btn vt-btn-lg" href="<?= url('/inscription') ?>">Créer ma billetterie</a><?php endif; ?>
-      <a class="vt-btn vt-btn-lg <?= $signup ? 'vt-btn-ghost' : '' ?>" href="<?= url('/demo') ?>">Demander une démo</a>
+<section class="vt-hero vt-hero-signal">
+  <svg class="vt-hero-rings" viewBox="0 0 900 900" aria-hidden="true" focusable="false">
+    <circle cx="450" cy="450" r="400" class="hr-line"/><circle cx="450" cy="450" r="330" class="hr-line"/>
+    <circle cx="450" cy="450" r="365" class="hr-track"/>
+    <circle cx="450" cy="450" r="365" class="hr-arc" stroke-dasharray="955 2293" transform="rotate(-90 450 450)"/>
+    <circle cx="450" cy="450" r="400" class="hr-ticks" stroke-dasharray="1.5 19.4" transform="rotate(-90 450 450)"/>
+  </svg>
+  <div class="vt-wrap vt-hero-grid">
+    <div class="vt-hero-txt">
+      <a class="vt-news" href="<?= url('/fonctionnalites/jour-j') ?>"><span>Nouveau</span>Contrôle d'accès hors ligne pour toute la soirée</a>
+      <h1>Ton public, en temps réel.</h1>
+      <p class="vt-lead">Billetterie, entrées et bars dans un seul outil. Chaque vente, chaque bip, chaque verre remonte à la seconde, même quand le réseau tombe.</p>
+      <div class="vt-cta">
+        <?php if ($signup): ?><a class="vt-btn vt-btn-lg" href="<?= url('/inscription') ?>">Créer ma billetterie</a><?php endif; ?>
+        <a class="vt-btn vt-btn-lg <?= $signup ? 'vt-btn-ghost' : '' ?>" href="<?= url('/demo') ?>">Voir une démo de 20 min</a>
+      </div>
+      <p class="vt-proofline">Billets gratuits à 0 €. Sans engagement. Prêt en 5 minutes.</p>
     </div>
-    <ul class="vt-proof"><li><?= ui_icon('check', 16) ?>Billets gratuits à 0 €</li><li><?= ui_icon('check', 16) ?>Sans engagement</li><li><?= ui_icon('check', 16) ?>Scan hors ligne</li><li><?= ui_icon('check', 16) ?>Prêt en 5 minutes</li></ul>
+    <div class="vt-hero-live" role="img" aria-label="Exemple de suivi en direct : 1 248 personnes sur place sur 3 000, et un billet validé hors ligne">
+      <div class="vt-livecard">
+        <span class="vt-live"><i></i>En direct, Entrée A</span>
+        <b>1 248</b><small>personnes sur place sur 3 000</small>
+        <span class="vt-livebar"><i style="width:42%"></i></span>
+        <span class="vt-livefoot"><span>18 entrées par minute</span><span>attente 3 min</span></span>
+      </div>
+      <div class="vt-okcard"><span class="vt-okring">LM</span><span><b>Léa Moreau</b><small>Pass 3 jours, validé hors ligne</small></span></div>
+    </div>
+  </div>
+  <div class="vt-wrap vt-hero-strip">
+    <div><b>Billetterie</b><span>En ligne, sur ton site et au guichet.</span></div>
+    <div><b>Contrôle d'accès</b><span>Tous les billets de la soirée sur chaque téléphone.</span></div>
+    <div><b>Cashless</b><span>Bars, recharges et stocks reliés aux billets.</span></div>
   </div>
   <div class="vt-wrap vt-hero-visual">
     <?= Vitrine::shot('tableau-de-bord', 'Tableau de bord organisateur : recettes, billets vendus, conversion et graphique des ventes', true) ?>

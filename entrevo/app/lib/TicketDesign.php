@@ -19,23 +19,23 @@ final class TicketDesign
     /** Modèles de départ. */
     public static function presets(array $ev): array
     {
-        $c = (string)($ev['ticket_color'] ?: setting('primary_color', '#0071e3'));
+        $c = (string)($ev['ticket_color'] ?: setting('primary_color', '#5B3DF5'));
         return [
             'classique' => ['name' => 'Classique', 'w' => 180, 'h' => 90, 'bg' => '#ffffff', 'elements' => [
                 ['type' => 'rect', 'x' => 0, 'y' => 0, 'w' => 180, 'h' => 16, 'bg' => $c],
                 ['type' => 'text', 'x' => 6, 'y' => 3, 'w' => 120, 'h' => 10, 'text' => '{evenement}', 'size' => 15, 'bold' => 1, 'color' => '#ffffff'],
                 ['type' => 'text', 'x' => 120, 'y' => 4, 'w' => 54, 'h' => 8, 'text' => '{type}', 'size' => 9, 'bold' => 1, 'color' => '#ffffff', 'align' => 'R'],
-                ['type' => 'text', 'x' => 6, 'y' => 22, 'w' => 120, 'h' => 8, 'text' => '{date} · {heure}', 'size' => 12, 'bold' => 1, 'color' => '#1d1d1f'],
+                ['type' => 'text', 'x' => 6, 'y' => 22, 'w' => 120, 'h' => 8, 'text' => '{date} · {heure}', 'size' => 12, 'bold' => 1, 'color' => '#17112F'],
                 ['type' => 'text', 'x' => 6, 'y' => 31, 'w' => 120, 'h' => 7, 'text' => '{lieu}', 'size' => 10, 'color' => '#55555f'],
                 ['type' => 'line', 'x' => 6, 'y' => 42, 'w' => 120, 'h' => 0.4, 'bg' => '#e5e5ea'],
                 ['type' => 'text', 'x' => 6, 'y' => 46, 'w' => 120, 'h' => 6, 'text' => 'PARTICIPANT', 'size' => 7, 'bold' => 1, 'color' => '#8e8e93'],
-                ['type' => 'text', 'x' => 6, 'y' => 52, 'w' => 120, 'h' => 9, 'text' => '{nom}', 'size' => 16, 'bold' => 1, 'color' => '#1d1d1f'],
+                ['type' => 'text', 'x' => 6, 'y' => 52, 'w' => 120, 'h' => 9, 'text' => '{nom}', 'size' => 16, 'bold' => 1, 'color' => '#17112F'],
                 ['type' => 'text', 'x' => 6, 'y' => 64, 'w' => 60, 'h' => 6, 'text' => 'TARIF', 'size' => 7, 'bold' => 1, 'color' => '#8e8e93'],
-                ['type' => 'text', 'x' => 6, 'y' => 70, 'w' => 60, 'h' => 7, 'text' => '{tarif}', 'size' => 11, 'bold' => 1, 'color' => '#1d1d1f'],
+                ['type' => 'text', 'x' => 6, 'y' => 70, 'w' => 60, 'h' => 7, 'text' => '{tarif}', 'size' => 11, 'bold' => 1, 'color' => '#17112F'],
                 ['type' => 'text', 'x' => 70, 'y' => 64, 'w' => 56, 'h' => 6, 'text' => 'PLACE', 'size' => 7, 'bold' => 1, 'color' => '#8e8e93'],
-                ['type' => 'text', 'x' => 70, 'y' => 70, 'w' => 56, 'h' => 7, 'text' => '{siege}', 'size' => 11, 'bold' => 1, 'color' => '#1d1d1f'],
+                ['type' => 'text', 'x' => 70, 'y' => 70, 'w' => 56, 'h' => 7, 'text' => '{siege}', 'size' => 11, 'bold' => 1, 'color' => '#17112F'],
                 ['type' => 'qr', 'x' => 136, 'y' => 24, 'w' => 38, 'h' => 38],
-                ['type' => 'text', 'x' => 132, 'y' => 64, 'w' => 46, 'h' => 6, 'text' => '{code}', 'size' => 9, 'bold' => 1, 'color' => '#1d1d1f', 'align' => 'C', 'mono' => 1],
+                ['type' => 'text', 'x' => 132, 'y' => 64, 'w' => 46, 'h' => 6, 'text' => '{code}', 'size' => 9, 'bold' => 1, 'color' => '#17112F', 'align' => 'C', 'mono' => 1],
                 ['type' => 'text', 'x' => 6, 'y' => 82, 'w' => 168, 'h' => 5, 'text' => 'Commande {ref} · {organisateur}', 'size' => 7, 'color' => '#8e8e93'],
             ]],
             'affiche' => ['name' => 'Affiche', 'w' => 180, 'h' => 100, 'bg' => '#0f0f14', 'elements' => [
@@ -51,12 +51,12 @@ final class TicketDesign
                 ['type' => 'text', 'x' => 76, 'y' => 90, 'w' => 60, 'h' => 5, 'text' => '{type} · {ref}', 'size' => 7, 'color' => '#8e8e93'],
             ]],
             'minimal' => ['name' => 'Minimal', 'w' => 180, 'h' => 70, 'bg' => '#ffffff', 'elements' => [
-                ['type' => 'text', 'x' => 8, 'y' => 8, 'w' => 120, 'h' => 10, 'text' => '{evenement}', 'size' => 16, 'bold' => 1, 'color' => '#1d1d1f'],
+                ['type' => 'text', 'x' => 8, 'y' => 8, 'w' => 120, 'h' => 10, 'text' => '{evenement}', 'size' => 16, 'bold' => 1, 'color' => '#17112F'],
                 ['type' => 'text', 'x' => 8, 'y' => 20, 'w' => 120, 'h' => 7, 'text' => '{date} à {heure} · {lieu}', 'size' => 10, 'color' => '#55555f'],
                 ['type' => 'text', 'x' => 8, 'y' => 36, 'w' => 120, 'h' => 9, 'text' => '{nom}', 'size' => 14, 'bold' => 1, 'color' => $c],
                 ['type' => 'text', 'x' => 8, 'y' => 46, 'w' => 120, 'h' => 7, 'text' => '{tarif}', 'size' => 10, 'color' => '#55555f'],
                 ['type' => 'qr', 'x' => 140, 'y' => 8, 'w' => 34, 'h' => 34],
-                ['type' => 'text', 'x' => 134, 'y' => 44, 'w' => 46, 'h' => 6, 'text' => '{code}', 'size' => 8, 'bold' => 1, 'color' => '#1d1d1f', 'align' => 'C', 'mono' => 1],
+                ['type' => 'text', 'x' => 134, 'y' => 44, 'w' => 46, 'h' => 6, 'text' => '{code}', 'size' => 8, 'bold' => 1, 'color' => '#17112F', 'align' => 'C', 'mono' => 1],
                 ['type' => 'line', 'x' => 8, 'y' => 58, 'w' => 164, 'h' => 0.3, 'bg' => '#d2d2d7'],
                 ['type' => 'text', 'x' => 8, 'y' => 61, 'w' => 164, 'h' => 5, 'text' => '{organisateur} · commande {ref}', 'size' => 7, 'color' => '#8e8e93'],
             ]],
@@ -74,7 +74,7 @@ final class TicketDesign
             $el = ['type' => $t, 'x' => round(max(0, min($w, (float)($e['x'] ?? 0))), 1), 'y' => round(max(0, min($h, (float)($e['y'] ?? 0))), 1),
                 'w' => round(max(0.3, min($w, (float)($e['w'] ?? 20))), 1), 'h' => round(max(0.2, min($h, (float)($e['h'] ?? 10))), 1)];
             if ($t === 'text') $el += ['text' => mb_substr((string)($e['text'] ?? ''), 0, 300), 'size' => max(5, min(48, (float)($e['size'] ?? 10))), 'bold' => !empty($e['bold']) ? 1 : 0, 'mono' => !empty($e['mono']) ? 1 : 0,
-                'color' => self::color($e['color'] ?? '#1d1d1f', '#1d1d1f'), 'align' => in_array($e['align'] ?? 'L', ['L', 'C', 'R'], true) ? ($e['align'] ?? 'L') : 'L'];
+                'color' => self::color($e['color'] ?? '#17112F', '#17112F'), 'align' => in_array($e['align'] ?? 'L', ['L', 'C', 'R'], true) ? ($e['align'] ?? 'L') : 'L'];
             if (in_array($t, ['rect', 'line'], true)) $el += ['bg' => self::color($e['bg'] ?? '#e5e5ea', '#e5e5ea'), 'radius' => max(0, min(20, (float)($e['radius'] ?? 0)))];
             $out['elements'][] = $el;
         }

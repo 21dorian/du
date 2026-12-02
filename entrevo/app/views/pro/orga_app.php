@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f5f5f7">
+<meta name="theme-color" content="#FAF9FE">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="<?= e($pn) ?> Pro">
@@ -14,7 +14,7 @@
 <link rel="icon" href="<?= url('assets/img/icon.svg') ?>" type="image/svg+xml">
 <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
 <link rel="stylesheet" href="<?= asset('css/orga-app.css') ?>">
-<style>:root{--primary:<?= e(setting('primary_color', '#0071e3')) ?>}</style>
+<style>:root{--primary:<?= e(setting('primary_color', '#5B3DF5')) ?>}</style>
 </head>
 <body class="oa" data-base="<?= e(url('/pro/app')) ?>" data-csrf="<?= e(csrf_token()) ?>" data-ev="<?= (int)($ev['id'] ?? 0) ?>" data-sw="<?= e(url('/pro/app/sw.js')) ?>">
 <a class="skip-link" href="#contenu">Aller au contenu</a>

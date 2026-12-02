@@ -162,7 +162,7 @@ function setting_defaults(): array
         'cgv' => '',
         'legal' => '',
         'signup_open' => '1',
-        'primary_color' => '#0071e3',
+        'primary_color' => '#5B3DF5',
     ];
 }
 
@@ -441,6 +441,13 @@ function ui_icon(string $name, int $size = 20): string
 {
     static $p = [
         'plus' => '<path d="M12 5v14M5 12h14"/>',
+        'menu' => '<path d="M4 7h16M4 12h16M4 17h16"/>',
+        'external' => '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+        'copy' => '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+        'pencil' => '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+        'trash' => '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+        'search' => '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
+        'flash' => '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>',
         'ticket' => '<path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/>',
         'store' => '<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9v10h16V9"/><path d="M4 9h16"/><path d="M10 19v-5h4v5"/>',
         'gift' => '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12"/><path d="M12 8S10.5 4 8 4a2 2 0 0 0 0 4zM12 8s1.5-4 4-4a2 2 0 0 1 0 4z"/>',

@@ -53,7 +53,7 @@ function admin_contents(): string
 function email_sample(): string
 {
     return '<p>Bonjour Camille,</p><p>Merci pour ta commande ! Tes <b>2 billets</b> pour <b>Festival Lumières d\'Été</b> sont en pièce jointe.</p>'
-        . '<p style="margin:22px 0"><a href="#" style="display:inline-block;background:#1d1d1f;color:#fff;padding:12px 22px;border-radius:980px;text-decoration:none">Voir ma commande</a></p>'
+        . '<p style="margin:22px 0"><a href="#" style="display:inline-block;background:#17112F;color:#fff;padding:12px 22px;border-radius:980px;text-decoration:none">Voir ma commande</a></p>'
         . '<p style="color:#86868b;font-size:13px">Présente le QR code à l\'entrée, sur ton téléphone ou imprimé.</p>';
 }
 

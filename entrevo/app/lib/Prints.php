@@ -12,7 +12,7 @@ final class Prints
 {
     private static function t(?string $s): string { return PdfDoc::t($s); }
     private static function rgb(string $hex): array { $h = ltrim($hex, '#'); return strlen($h) === 6 ? [hexdec(substr($h, 0, 2)), hexdec(substr($h, 2, 2)), hexdec(substr($h, 4, 2))] : [0, 113, 227]; }
-    private static function accent(array $ev): array { return self::rgb((string)(($ev['ticket_color'] ?? '') ?: setting('primary_color', '#0071e3'))); }
+    private static function accent(array $ev): array { return self::rgb((string)(($ev['ticket_color'] ?? '') ?: setting('primary_color', '#5B3DF5'))); }
     private static function start(array $t, array $ev): string { return !empty($t['session_id']) ? ((string)val('SELECT starts_at FROM sessions WHERE id = ?', [$t['session_id']]) ?: $ev['starts_at']) : $ev['starts_at']; }
 
     /** Billets thermiques 152 × 54 mm (Boca, FGL…) : corps du billet + talon de contrôle. */
@@ -82,7 +82,7 @@ final class Prints
     {
         $pdf = $a4 ? new PdfDoc('P', 'mm', 'A4') : new PdfDoc('L', 'mm', [53.98, 85.6]);
         $pdf->SetAutoPageBreak(false); $pdf->SetMargins(0, 0, 0);
-        $acc = self::rgb((string)(($org['brand_color'] ?? '') ?: setting('primary_color', '#0071e3')));
+        $acc = self::rgb((string)(($org['brand_color'] ?? '') ?: setting('primary_color', '#5B3DF5')));
         $logo = !empty($org['logo']) && preg_match('~\.(jpe?g|png)$~i', (string)$org['logo']) && is_file(ROOT . '/' . $org['logo']) ? ROOT . '/' . $org['logo'] : null;
         foreach (array_values($cards) as $i => $c) {
             if (!$a4) { $pdf->AddPage(); $x = 0; $y = 0; }

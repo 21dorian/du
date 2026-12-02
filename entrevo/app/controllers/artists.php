@@ -32,7 +32,7 @@ function artists_tab(string $id): string
         if ($a === 'send' && $art) {
             if (!is_email((string)$art['email'])) back(['error' => 'Ajoute d\'abord l\'e-mail de l\'artiste (ou de son tourneur).']);
             try { Mailer::send((string)$art['email'], 'Ta feuille de route · ' . $ev['name'], '<p>Bonjour,</p><p>Voici toutes les infos pour <b>' . e($art['name']) . '</b> à <b>' . e($ev['name']) . '</b> : horaires d\'arrivée, de balance et de passage, accès, accueil.</p>'
-                . '<p><a href="' . e(abs_url('/artiste/' . $art['token'])) . '" style="display:inline-block;background:#1d1d1f;color:#fff;padding:12px 22px;border-radius:980px;text-decoration:none">Ouvrir ma feuille de route</a></p><p>Elle se met à jour toute seule si un horaire change.</p>', [], $org['email'] ?? null); }
+                . '<p><a href="' . e(abs_url('/artiste/' . $art['token'])) . '" style="display:inline-block;background:#17112F;color:#fff;padding:12px 22px;border-radius:980px;text-decoration:none">Ouvrir ma feuille de route</a></p><p>Elle se met à jour toute seule si un horaire change.</p>', [], $org['email'] ?? null); }
             catch (Throwable $e) { back(['error' => 'Envoi impossible : ' . $e->getMessage()]); }
             back(['success' => 'Feuille de route envoyée à ' . $art['email'] . '.']);
         }

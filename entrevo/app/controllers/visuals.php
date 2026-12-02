@@ -17,7 +17,7 @@ function visuals_tab(string $id): string
         'price' => $min === null ? '' : ((int)$min === 0 ? 'Gratuit' : 'Dès ' . money((int)$min)), 'image' => $ev['image'] ? url($ev['image']) : '',
         'url' => preg_replace('~^https?://~', '', abs_url('/e/' . $ev['slug'])), 'org' => (string)current_org()['name'],
         'fill' => $cap ? round($sold / $cap * 100) : null, 'left' => $cap ? max(0, $cap - $sold) : null,
-        'qr' => 'data:image/svg+xml;base64,' . base64_encode(Qr::svg($url, 600)), 'accent' => (string)(current_org()['accent'] ?? '') ?: '#1d1d1f'];
+        'qr' => 'data:image/svg+xml;base64,' . base64_encode(Qr::svg($url, 600)), 'accent' => (string)(current_org()['accent'] ?? '') ?: '#17112F'];
     return ev_page($ev, 'visuals', 'Visuels réseaux sociaux', 'visuals', ['data' => $data]);
 }
 

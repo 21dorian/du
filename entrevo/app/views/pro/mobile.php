@@ -1,9 +1,9 @@
 <?php /** @var array $org, $today, $yday, $events, $last */ $delta = (int)$today['t'] - (int)$yday['t']; ?>
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title><?= e($org['name']) ?> · Pro</title>
-<meta name="theme-color" content="#1d1d1f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#17112F"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="<?= url('/pro/manifest.webmanifest') ?>"><link rel="apple-touch-icon" href="<?= url('/caisse/icon-192.png') ?>">
 <style>
-:root{--bg:#f5f5f7;--card:#fff;--t:#1d1d1f;--m:#6e6e73;--l:#e5e5ea;--a:#0071e3;--g:#34c759}
+:root{--bg:#f5f5f7;--card:#fff;--t:#17112F;--m:#6e6e73;--l:#e5e5ea;--a:#5B3DF5;--g:#34c759}
 @media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--t:#f5f5f7;--m:#98989d;--l:#2c2c2e;--a:#0a84ff;--g:#30d158}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 header{padding:20px 16px 6px;display:flex;justify-content:space-between;align-items:flex-end}header h1{margin:0;font-size:28px;letter-spacing:-.02em}header a{color:var(--a);text-decoration:none;font-size:15px}

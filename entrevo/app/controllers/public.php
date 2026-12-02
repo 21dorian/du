@@ -577,7 +577,7 @@ function find_tickets(): string
                 $list = '';
                 foreach ($orders as $o) $list .= '<li style="margin-bottom:8px"><a href="' . e(abs_url('/commande/' . $o['ref'], ['t' => $o['token']])) . '">' . e($o['ev_name']) . '</a> — ' . e(fr_date($o['starts_at'], false)) . ' (commande ' . e($o['ref']) . ')</li>';
                 try { Mailer::send($email, 'Ton espace billets ' . setting('platform_name'), '<p>Salut</p><p>Voici ton accès à <b>tous tes billets</b> au même endroit (lien valable 30 minutes) :</p>'
-                    . '<p><a href="' . e(abs_url('/acheteur/' . $tok, ['r' => '/mes-billets'])) . '" style="display:inline-block;background:' . e(setting('primary_color', '#0071e3')) . ';color:#fff;padding:12px 18px;border-radius:12px;text-decoration:none;font-weight:bold">Ouvrir mon espace</a></p>'
+                    . '<p><a href="' . e(abs_url('/acheteur/' . $tok, ['r' => '/mes-billets'])) . '" style="display:inline-block;background:' . e(setting('primary_color', '#5B3DF5')) . ';color:#fff;padding:12px 18px;border-radius:12px;text-decoration:none;font-weight:bold">Ouvrir mon espace</a></p>'
                     . ($list ? '<p>Ou directement :</p><ul>' . $list . '</ul>' : '') . '<p style="color:#777;font-size:13px">Pas toi ? Ignore cet e-mail.</p>'); }
                 catch (Throwable $e) { log_line('emails', 'Mes billets : ' . $e->getMessage()); }
             }
@@ -838,6 +838,6 @@ function reservation_mail(array $o, array $ev, array $org): void
     try { Mailer::send((string)$o['email'], 'Ta réservation pour ' . $ev['name'], '<p>Bonjour ' . e((string)$o['first_name']) . ',</p><p>Tes places pour <b>' . e($ev['name']) . '</b> (' . e(fr_date($ev['starts_at'])) . ') sont réservées jusqu\'au <b>' . e(fr_date((string)$o['expires_at'])) . '</b>.</p>'
         . '<p style="font-size:18px">Montant à régler : <b>' . e(money((int)$o['total'])) . '</b> · référence <b>' . e($o['ref']) . '</b></p>'
         . (!empty($ev['reservation_text']) ? '<p style="padding:12px 14px;background:#f5f5f7;border-radius:10px">' . nl2br(e((string)$ev['reservation_text'])) . '</p>' : '')
-        . '<p><a href="' . e($pay) . '" style="display:inline-block;background:#0071e3;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:600">Payer en ligne maintenant</a></p>'
+        . '<p><a href="' . e($pay) . '" style="display:inline-block;background:#5B3DF5;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:600">Payer en ligne maintenant</a></p>'
         . '<p style="color:#86868b">Sans paiement à cette date, la réservation est annulée et les places remises en vente. Tes billets arrivent dès le règlement. ' . e($org['name']) . '</p>', [], $org['email'] ?? null); } catch (Throwable $e) { log_line('emails', $e->getMessage()); }
 }

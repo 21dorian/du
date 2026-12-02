@@ -7,7 +7,7 @@ $self = url('/widget/achat/' . $ev['slug']);
 ?><!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($ev['name']) ?> · Billetterie</title>
 <style>
-:root{--c:<?= e($ws['color']) ?>;--r:<?= (int)$ws['radius'] ?>px;--bg:<?= $dark ? '#16161a' : '#fff' ?>;--bg2:<?= $dark ? '#222228' : '#f5f5f7' ?>;--t:<?= $dark ? '#f5f5f7' : '#1d1d1f' ?>;--m:<?= $dark ? '#a1a1aa' : '#6e6e73' ?>;--l:<?= $dark ? '#303038' : '#e5e5ea' ?>}
+:root{--c:<?= e($ws['color']) ?>;--r:<?= (int)$ws['radius'] ?>px;--bg:<?= $dark ? '#16161a' : '#fff' ?>;--bg2:<?= $dark ? '#222228' : '#f5f5f7' ?>;--t:<?= $dark ? '#f5f5f7' : '#17112F' ?>;--m:<?= $dark ? '#a1a1aa' : '#6e6e73' ?>;--l:<?= $dark ? '#303038' : '#e5e5ea' ?>}
 *{box-sizing:border-box}html,body{margin:0;background:<?= $popup ? 'var(--bg)' : 'transparent' ?>;color:var(--t);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 .w{background:var(--bg);border:<?= $popup ? '0' : '1px solid var(--l)' ?>;border-radius:var(--r);overflow:hidden;max-width:640px;margin:0 auto}
 .hd{display:flex;gap:14px;align-items:center;padding:16px 18px;border-bottom:1px solid var(--l)}.hd img{width:64px;height:64px;object-fit:cover;border-radius:calc(var(--r) * .6)}

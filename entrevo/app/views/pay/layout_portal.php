@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f0f23">
+<meta name="theme-color" content="#17112F">
 <title><?= e($title) ?> · Entrevo Pay</title>
 <link rel="icon" href="<?= asset('img/pay.svg') ?>" type="image/svg+xml">
 <link rel="stylesheet" href="<?= asset('css/pay-portal.css') ?>">

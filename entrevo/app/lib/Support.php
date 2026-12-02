@@ -58,7 +58,7 @@ final class Support
         $url = abs_url('/support/' . $t['token']);
         try {
             Mailer::send($t['email'], '[' . setting('platform_name', 'Entrevo') . ' ' . $t['ref'] . '] ' . $subject, $html
-                . '<p style="margin-top:24px"><a href="' . e($url) . '" style="display:inline-block;background:#1d1d1f;color:#fff;padding:11px 20px;border-radius:980px;text-decoration:none">Voir la conversation et répondre</a></p>'
+                . '<p style="margin-top:24px"><a href="' . e($url) . '" style="display:inline-block;background:#17112F;color:#fff;padding:11px 20px;border-radius:980px;text-decoration:none">Voir la conversation et répondre</a></p>'
                 . '<p style="color:#86868b;font-size:13px">Référence ' . e($t['ref']) . '. Merci de répondre depuis ce lien plutôt que par e-mail.</p>');
         } catch (Throwable $e) { log_line('emails', 'Support ' . $t['ref'] . ' : ' . $e->getMessage()); }
     }

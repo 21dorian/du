@@ -19,7 +19,7 @@ function widget_frame_headers(): void
 function widget_settings(array $ev): array
 {
     $j = json_decode((string)($ev['widget_json'] ?? ''), true);
-    return (is_array($j) ? $j : []) + ['color' => (string)setting('primary_color', '#0071e3'), 'button' => 'Réserver mes billets', 'radius' => 18, 'theme' => 'light', 'show_image' => 1, 'show_desc' => 0, 'products' => 1, 'promo' => 1];
+    return (is_array($j) ? $j : []) + ['color' => (string)setting('primary_color', '#5B3DF5'), 'button' => 'Réserver mes billets', 'radius' => 18, 'theme' => 'light', 'show_image' => 1, 'show_desc' => 0, 'products' => 1, 'promo' => 1];
 }
 
 function widget_full(string $slug): string
@@ -118,7 +118,7 @@ function widget_script(): never
     x.onclick = close; o.addEventListener('click', function(e){ if (e.target === o) close(); }); document.addEventListener('keydown', esc); }
   function init(){ document.querySelectorAll('[data-entrevo-event]').forEach(function(el){ if (el.dataset.entrevoReady) return; el.dataset.entrevoReady = 1; var slug = el.getAttribute('data-entrevo-event');
       if ((el.getAttribute('data-mode') || 'inline') === 'button') { var b = document.createElement('button'); b.type = 'button'; b.textContent = el.getAttribute('data-label') || 'Réserver mes billets';
-        var c = el.getAttribute('data-color') || '#0071e3'; b.style.cssText = 'background:' + c + ';color:#fff;border:0;border-radius:999px;padding:14px 26px;font:600 16px -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer;box-shadow:0 8px 24px ' + c + '55';
+        var c = el.getAttribute('data-color') || '#5B3DF5'; b.style.cssText = 'background:' + c + ';color:#fff;border:0;border-radius:999px;padding:14px 26px;font:600 16px -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer;box-shadow:0 8px 24px ' + c + '55';
         b.onclick = function(){ overlay(slug); }; el.appendChild(b); }
       else { var f = frame(slug); f.setAttribute('data-entrevo', ''); el.appendChild(f); } }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
@@ -134,7 +134,7 @@ function widget_admin(string $id): string
     require_org();
     $ev = org_event((int)$id);
     if (is_post()) {
-        $ws = ['color' => preg_match('~^#[0-9a-f]{6}$~i', (string)input('color')) ? (string)input('color') : '#0071e3', 'button' => mb_substr(trim((string)input('button')), 0, 40) ?: 'Réserver mes billets',
+        $ws = ['color' => preg_match('~^#[0-9a-f]{6}$~i', (string)input('color')) ? (string)input('color') : '#5B3DF5', 'button' => mb_substr(trim((string)input('button')), 0, 40) ?: 'Réserver mes billets',
             'radius' => max(0, min(28, (int)input('radius'))), 'theme' => input('theme') === 'dark' ? 'dark' : 'light', 'show_image' => checked('show_image'), 'show_desc' => checked('show_desc'), 'products' => checked('products'), 'promo' => checked('promo')];
         update('events', ['widget_json' => json_encode($ws, JSON_UNESCAPED_UNICODE)], 'id = ?', [$ev['id']]);
         redirect('/pro/evenements/' . $ev['id'] . '/widget', ['success' => 'Widget enregistré : les changements s\'appliquent tout de suite sur ton site.']);

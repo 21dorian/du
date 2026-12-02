@@ -92,7 +92,7 @@ final class Gdpr
         $r = one('SELECT * FROM gdpr_requests WHERE id = ?', [$id]);
         try {
             Mailer::send($r['email'], 'Confirme ta demande sur tes données personnelles', '<p>Bonjour,</p><p>Nous avons reçu une demande « ' . e(self::KINDS[$kind]) . ' » pour cette adresse. Pour être sûrs qu\'elle vient bien de toi, confirme-la :</p>'
-                . '<p><a href="' . e(abs_url('/donnees-personnelles/confirmer/' . $r['token'])) . '" style="display:inline-block;background:#1d1d1f;color:#fff;padding:11px 20px;border-radius:980px;text-decoration:none">Confirmer ma demande</a></p><p style="color:#86868b;font-size:13px">Tu n\'as rien demandé ? Ignore cet e-mail : rien ne sera fait.</p>');
+                . '<p><a href="' . e(abs_url('/donnees-personnelles/confirmer/' . $r['token'])) . '" style="display:inline-block;background:#17112F;color:#fff;padding:11px 20px;border-radius:980px;text-decoration:none">Confirmer ma demande</a></p><p style="color:#86868b;font-size:13px">Tu n\'as rien demandé ? Ignore cet e-mail : rien ne sera fait.</p>');
         } catch (Throwable $ex) { log_line('emails', 'RGPD : ' . $ex->getMessage()); }
         return $r;
     }

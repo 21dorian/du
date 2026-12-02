@@ -2,10 +2,10 @@
 $base = '/pro/evenements/' . $ev['id'];
 $first = null; foreach ($sessions as $x) if (strtotime((string)($x['ends_at'] ?: $x['starts_at'])) >= time() - 6 * 3600) { $first = $x; break; } if (!$first && $sessions) $first = $sessions[0]; ?>
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Guichet · <?= e($ev['name']) ?></title>
-<link rel="stylesheet" href="<?= asset('css/app.css') ?>"><style>:root{--primary:<?= e(setting('primary_color', '#0071e3')) ?>}</style>
+<link rel="stylesheet" href="<?= asset('css/app.css') ?>"><style>:root{--primary:<?= e(setting('primary_color', '#5B3DF5')) ?>}</style>
 <style>
-body.box{margin:0;background:#eef0f4;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;color:#1d1d1f}
-.bx-top{display:flex;align-items:center;gap:14px;padding:10px 16px;background:#1d1d1f;color:#fff}.bx-top a{color:#fff;text-decoration:none;opacity:.75;font-size:14px}.bx-top a:hover{opacity:1}
+body.box{margin:0;background:#eef0f4;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;color:#17112F}
+.bx-top{display:flex;align-items:center;gap:14px;padding:10px 16px;background:#17112F;color:#fff}.bx-top a{color:#fff;text-decoration:none;opacity:.75;font-size:14px}.bx-top a:hover{opacity:1}
 .bx-top b{font-size:16px}.bx-top .sp{flex:1}.bx-cap{font-size:13px;opacity:.85}.bx-cap i{display:inline-block;width:120px;height:6px;border-radius:6px;background:rgba(255,255,255,.2);vertical-align:middle;margin-left:6px;overflow:hidden}.bx-cap i u{display:block;height:100%;background:#34c759}
 .bx{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:14px;padding:14px;min-height:calc(100vh - 48px)}
 .bx-panel{background:#fff;border-radius:20px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.05)}

@@ -3,11 +3,11 @@ declare(strict_types=1);
 
 /**
  * Petits éléments de visualisation rendus côté serveur (sans JS) : mini-courbe, anneau de remplissage, variation.
- * Couleurs : série = bleu #0071e3 (contraste ≥ 3:1 sur fond clair), atténué = gris neutre.
+ * Couleurs : série = bleu #5B3DF5 (contraste ≥ 3:1 sur fond clair), atténué = gris neutre.
  */
 final class Viz
 {
-    public const SERIES = '#0071e3';
+    public const SERIES = '#5B3DF5';
     public const MUTED = '#7d8699';
 
     /** Mini-courbe (12+ points) : la courbe en gris, le dernier point en accent. */
@@ -31,9 +31,9 @@ final class Viz
         $r = ($size - 12) / 2; $c = 2 * M_PI * $r; $p = $pct === null ? 0 : max(0, min(100, $pct));
         $color = $p >= 95 ? '#d92d3a' : self::SERIES;
         return '<svg class="ring" viewBox="0 0 ' . $size . ' ' . $size . '" width="' . $size . '" height="' . $size . '" role="img" aria-label="' . e($center ?: round($p) . ' %') . '">'
-            . '<circle cx="' . $size / 2 . '" cy="' . $size / 2 . '" r="' . $r . '" fill="none" stroke="#e1e8ff" stroke-width="8"/>'
-            . '<circle cx="' . $size / 2 . '" cy="' . $size / 2 . '" r="' . $r . '" fill="none" stroke="' . $color . '" stroke-width="8" stroke-linecap="round" stroke-dasharray="' . round($c * $p / 100, 2) . ' ' . round($c, 2) . '" transform="rotate(-90 ' . $size / 2 . ' ' . $size / 2 . ')"/>'
-            . '<text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="' . round($size / 4.2) . '" fill="#0f0f14">' . e($center ?: ($pct === null ? '∞' : round($p) . '%')) . '</text></svg>';
+            . '<circle cx="' . $size / 2 . '" cy="' . $size / 2 . '" r="' . $r . '" fill="none" stroke="#EEEBFB" stroke-width="8" class="ring-track"/>'
+            . '<circle cx="' . $size / 2 . '" cy="' . $size / 2 . '" r="' . $r . '" fill="none" stroke="' . $color . '" stroke-width="8" stroke-linecap="round" class="ring-arc" stroke-dasharray="' . round($c * $p / 100, 2) . ' ' . round($c, 2) . '" transform="rotate(-90 ' . $size / 2 . ' ' . $size / 2 . ')"/>'
+            . '<text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" font-family="Unbounded,Geist,sans-serif" font-weight="600" font-size="' . round($size / 5) . '" fill="#17112F" class="ring-txt">' . e($center ?: ($pct === null ? '∞' : round($p) . '%')) . '</text></svg>';
     }
 
     /** Variation signée vs la période précédente (vert si c'est mieux, rouge si c'est moins bien), avec flèche (pas la couleur seule). */

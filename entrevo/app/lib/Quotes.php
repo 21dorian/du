@@ -96,7 +96,7 @@ final class Quotes
             '<p>Bonjour ' . e(strtok($q['contact_name'], ' ')) . ',</p><p>Voici ton devis pour <b>' . e($t['tickets']) . ' places</b> à <b>' . e($ev['name']) . '</b> (' . e(fr_date($ev['starts_at'])) . ') : <b>' . e(money($t['total'])) . '</b>'
             . ((float)$q['discount_pct'] > 0 ? ', remise de groupe de ' . e(rtrim(rtrim(number_format((float)$q['discount_pct'], 2, ',', ''), '0'), ',')) . ' % comprise' : '') . '.</p>'
             . '<p>Il est valable jusqu\'au <b>' . e(date('d/m/Y', strtotime((string)$q['valid_until']))) . '</b>. Tu peux l\'accepter et payer en ligne en un clic :</p>'
-            . '<p><a href="' . e(abs_url('/devis/' . $q['token'])) . '" style="display:inline-block;background:#1d1d1f;color:#fff;padding:12px 22px;border-radius:980px;text-decoration:none">Voir et accepter le devis</a></p>',
+            . '<p><a href="' . e(abs_url('/devis/' . $q['token'])) . '" style="display:inline-block;background:#17112F;color:#fff;padding:12px 22px;border-radius:980px;text-decoration:none">Voir et accepter le devis</a></p>',
             [['data' => self::pdf($q), 'name' => 'devis-' . $q['ref'] . '.pdf']], $org['email'] ?? null);
         update('quotes', ['status' => 'sent', 'sent_at' => now()], 'id = ?', [$q['id']]);
     }

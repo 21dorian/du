@@ -27,8 +27,8 @@ $expiring = count(array_filter($docs, fn($d) => $d['expires_at'] && $d['expires_
             <?php if ($exp): ?><span class="doc-exp"><?= $state === 'expired' ? 'Expiré le ' : ($state === 'soon' ? 'Échéance le ' : 'Valable jusqu\'au ') ?><?= e(date('d/m/Y', strtotime($exp))) ?></span><?php endif; ?>
             <?php if ($d['note']): ?><small><?= e($d['note']) ?></small><?php endif; ?>
           </div>
-          <div class="doc-actions"><a class="icon-act" href="<?= url('/pro/documents/' . $d['id'], ['dl' => 1]) ?>" title="Télécharger" aria-label="Télécharger"></a>
-            <form method="post" class="inline-form"><?= csrf_field() ?><input type="hidden" name="doc_id" value="<?= (int)$d['id'] ?>"><button class="icon-act" name="action" value="delete" title="Supprimer" aria-label="Supprimer" data-confirm="Supprimer « <?= e($d['title']) ?> » ?"></button></form></div>
+          <div class="doc-actions"><a class="icon-act" href="<?= url('/pro/documents/' . $d['id'], ['dl' => 1]) ?>" title="Télécharger" aria-label="Télécharger"><?= ui_icon('download', 18) ?></a>
+            <form method="post" class="inline-form"><?= csrf_field() ?><input type="hidden" name="doc_id" value="<?= (int)$d['id'] ?>"><button class="icon-act" name="action" value="delete" title="Supprimer" aria-label="Supprimer" data-confirm="Supprimer « <?= e($d['title']) ?> » ?"><?= ui_icon('trash', 18) ?></button></form></div>
         </article>
       <?php endforeach; ?>
       <?php if (!$docs): ?><p class="muted">Aucun document ici. Contrats, assurances, autorisations… tout au même endroit, accessible à ton équipe.</p><?php endif; ?>

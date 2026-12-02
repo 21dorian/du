@@ -41,3 +41,13 @@ input:focus{outline:2px solid var(--brand);border-color:transparent}
 details.pp-card summary{list-style:none;cursor:pointer;font-weight:700;font-size:17px;display:flex;justify-content:space-between}details.pp-card summary::-webkit-details-marker{display:none}
 details.pp-card summary::after{content:"+";color:var(--mute)}details.pp-card[open] summary::after{content:"−"}
 details.pp-card[open] summary{margin-bottom:12px}
+/* 4.9 — charte « Signal » */
+@font-face{font-family:"Geist";font-weight:400 500;font-display:swap;src:url(../fonts/geist-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Geist";font-weight:600 800;font-display:swap;src:url(../fonts/geist-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Unbounded";font-weight:500 700;font-display:swap;src:url(../fonts/unbounded-latin-600-normal.woff2) format("woff2")}
+:root{--brand:#5B3DF5;--ink:#17112F;--mute:#6A6290;--line:#EEEBFB;--bg:#FAF9FE}
+body{font-family:"Geist",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+.pp-top{background:#17112F}
+.pp-brand{font-family:"Unbounded","Geist",sans-serif;font-weight:600}
+.pp-brand rect{fill:#2D2160}
+h1,h2{font-family:"Unbounded","Geist",sans-serif;font-weight:600;letter-spacing:-.03em}

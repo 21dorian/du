@@ -9,7 +9,7 @@ for (const f of fs.readdirSync(path.join(root, 'native', 'android'))) fs.copyFil
 const res = path.join(root, 'native', 'res');
 if (fs.existsSync(res)) for (const d of fs.readdirSync(res)) for (const f of fs.readdirSync(path.join(res, d))) { fs.mkdirSync(path.join(app, 'res', d), { recursive: true }); fs.copyFileSync(path.join(res, d, f), path.join(app, 'res', d, f)); }
 const bg = path.join(app, 'res', 'values', 'ic_launcher_background.xml');
-if (fs.existsSync(bg)) fs.writeFileSync(bg, fs.readFileSync(bg, 'utf8').replace(/<color name="ic_launcher_background">[^<]*<\/color>/, '<color name="ic_launcher_background">#1D1D1F</color>'));
+if (fs.existsSync(bg)) fs.writeFileSync(bg, fs.readFileSync(bg, 'utf8').replace(/<color name="ic_launcher_background">[^<]*<\/color>/, '<color name="ic_launcher_background">#17112F</color>'));
 const mf = path.join(app, 'AndroidManifest.xml');
 let x = fs.readFileSync(mf, 'utf8');
 const add = [

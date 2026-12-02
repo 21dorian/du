@@ -145,7 +145,7 @@ function orga_app_manifest(): never
 {
     header('Content-Type: application/manifest+json');
     echo json_encode(['name' => setting('platform_name', 'Entrevo') . ' Pro', 'short_name' => 'Entrevo Pro', 'start_url' => url('/pro/app'), 'scope' => url('/pro/app'),
-        'display' => 'standalone', 'background_color' => '#f5f5f7', 'theme_color' => '#1d1d1f', 'lang' => 'fr',
+        'display' => 'standalone', 'background_color' => '#FAF9FE', 'theme_color' => '#17112F', 'lang' => 'fr',
         'icons' => [['src' => url('assets/img/icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png'], ['src' => url('assets/img/icon-512.png'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any maskable']]], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     exit;
 }

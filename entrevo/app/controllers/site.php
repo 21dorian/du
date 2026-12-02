@@ -124,7 +124,7 @@ function site_contact(string $slug): string
         if (checked('newsletter') && $s['newsletter']) Site::subscribe((int)$org['id'], $d['email'], $d['name'], 'contact');
         $to = $s['contact_email'] ?: (string)($org['email'] ?? '');
         if (is_email($to)) {
-            try { Mailer::send($to, 'Nouveau message : ' . ($d['subject'] ?: 'depuis ton site'), '<p><b>' . e($d['name']) . '</b> (' . e($d['email']) . ') t\'a écrit depuis ton mini-site :</p><blockquote style="border-left:3px solid #d2d2d7;margin:0;padding:4px 14px;color:#1d1d1f">' . nl2br(e($d['body'])) . '</blockquote><p>Réponds simplement à cet e-mail.</p>', [], $d['email']); }
+            try { Mailer::send($to, 'Nouveau message : ' . ($d['subject'] ?: 'depuis ton site'), '<p><b>' . e($d['name']) . '</b> (' . e($d['email']) . ') t\'a écrit depuis ton mini-site :</p><blockquote style="border-left:3px solid #d2d2d7;margin:0;padding:4px 14px;color:#17112F">' . nl2br(e($d['body'])) . '</blockquote><p>Réponds simplement à cet e-mail.</p>', [], $d['email']); }
             catch (Throwable $e) { log_line('mail', 'Contact mini-site : ' . $e->getMessage()); }
         }
         redirect('/o/' . $slug . '/contact', ['success' => 'Merci, ton message est bien parti. Réponse par e-mail.']);

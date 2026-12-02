@@ -89,6 +89,7 @@ const out = (k, v) => console.log(k.padEnd(28), String(v).replace(/\s+/g, ' ').s
   out('B billets sur l\'appareil', idbLeft);
 
   // effacement à distance de A depuis l'espace pro
+  for (let i = 0; i < 45 && sql(`SELECT COUNT(*) FROM scan_devices WHERE event_id=${ev}`) === '0'; i++) await A.waitForTimeout(1000); // le signal de vie part toutes les 30 s
   await pro.goto(team); await pro.locator('tr', { hasText: 'Porte A' }).last().locator('button[value=wipe]').click().catch(async () => { await pro.locator('button[value=wipe]').first().click(); });
   await pro.waitForLoadState();
   await A.reload(); await A.waitForTimeout(4000);

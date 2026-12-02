@@ -44,11 +44,11 @@ $cap = fn($ev) => (int)$ev['capacity'] ?: (int)$ev['sess_cap'];
       </div>
       <div class="evg-actions">
         <a class="btn btn-sm" href="<?= url('/pro/evenements/' . $ev['id']) ?>">Gérer</a>
-        <a class="icon-act" href="<?= e($link) ?>" target="_blank" title="Voir la page publique" aria-label="Voir la page publique"></a>
-        <button type="button" class="icon-act" data-copy="<?= e($link) ?>" title="Copier le lien" aria-label="Copier le lien"></button>
-        <a class="icon-act" href="<?= url('/pro/evenements/' . $ev['id'] . '/guichet') ?>" title="Guichet" aria-label="Guichet"></a>
-        <a class="icon-act" href="<?= url('/pro/evenements/' . $ev['id'] . '/stats') ?>" title="Statistiques" aria-label="Statistiques"></a>
-        <form method="post" action="<?= url('/pro/evenements/' . $ev['id'] . '/dupliquer') ?>" class="inline-form"><?= csrf_field() ?><button class="icon-act" title="Dupliquer" aria-label="Dupliquer" data-confirm="Dupliquer « <?= e($ev['name']) ?> » (tarifs, formulaire et accès compris) ?"></button></form>
+        <a class="icon-act" href="<?= e($link) ?>" target="_blank" title="Voir la page publique" aria-label="Voir la page publique"><?= ui_icon('external', 18) ?></a>
+        <button type="button" class="icon-act" data-copy="<?= e($link) ?>" title="Copier le lien" aria-label="Copier le lien"><?= ui_icon('link', 18) ?></button>
+        <a class="icon-act" href="<?= url('/pro/evenements/' . $ev['id'] . '/guichet') ?>" title="Guichet" aria-label="Guichet"><?= ui_icon('store', 18) ?></a>
+        <a class="icon-act" href="<?= url('/pro/evenements/' . $ev['id'] . '/stats') ?>" title="Statistiques" aria-label="Statistiques"><?= ui_icon('chart', 18) ?></a>
+        <form method="post" action="<?= url('/pro/evenements/' . $ev['id'] . '/dupliquer') ?>" class="inline-form"><?= csrf_field() ?><button class="icon-act" title="Dupliquer" aria-label="Dupliquer" data-confirm="Dupliquer « <?= e($ev['name']) ?> » (tarifs, formulaire et accès compris) ?"><?= ui_icon('copy', 18) ?></button></form>
       </div>
     </article>
   <?php endforeach; ?>

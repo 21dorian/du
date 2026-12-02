@@ -21,7 +21,7 @@ $fullTitle = ($title ?? '') !== '' ? $title . ' · ' . $pname : $pname . ' · Bi
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="<?= asset('img/icon.svg') ?>" type="image/svg+xml">
 <link rel="stylesheet" href="<?= asset('css/vitrine.css') ?>">
-<style>:root{--vt-accent:<?= e(setting('primary_color', '#0071e3')) ?>}</style>
+<style>:root{--vt-accent:<?= e(setting('primary_color', '#5B3DF5')) ?>}</style>
 <script type="application/ld+json"><?= json_encode(['@context' => 'https://schema.org', '@type' => 'SoftwareApplication', 'name' => $pname, 'applicationCategory' => 'BusinessApplication', 'operatingSystem' => 'Web, Android',
   'description' => $desc, 'url' => abs_url('/'), 'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'EUR', 'description' => 'Billets gratuits sans frais']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
 <?= I18n::js() ?>

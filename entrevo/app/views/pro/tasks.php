@@ -9,7 +9,7 @@ $card = function (array $t) use ($today, $base, $ev) {
     $soon = $t['status'] !== 'done' && $t['due_date'] && !$lateT && $t['due_date'] <= date('Y-m-d', strtotime('+7 days'));
     ob_start(); ?>
     <article class="task<?= $lateT ? ' late' : '' ?><?= $t['priority'] ? ' prio' : '' ?>" draggable="true" data-task="<?= (int)$t['id'] ?>">
-      <div class="task-top"><b><?= $t['priority'] ? '' : '' ?><?= e($t['title']) ?></b><a class="task-edit" href="<?= url($base, ['modifier' => $t['id']]) ?>#tache" aria-label="Modifier"></a></div>
+      <div class="task-top"><b><?= $t['priority'] ? '' : '' ?><?= e($t['title']) ?></b><a class="task-edit" href="<?= url($base, ['modifier' => $t['id']]) ?>#tache" aria-label="Modifier"><?= ui_icon('pencil', 16) ?></a></div>
       <?php if ($t['description']): ?><p><?= e(mb_strimwidth($t['description'], 0, 140, '…')) ?></p><?php endif; ?>
       <div class="task-meta">
         <?php if ($t['due_date']): ?><span class="task-due<?= $lateT ? ' late' : ($soon ? ' soon' : '') ?>"><?= e(date('d/m', strtotime($t['due_date']))) ?><?= $lateT ? ' · en retard' : '' ?></span><?php endif; ?>
