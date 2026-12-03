@@ -199,6 +199,13 @@ function parse_money($v): int
     return max(0, (int)round((float)$v * 100));
 }
 
+/** 4.11 : vrai si la saisie est vide ou un montant lisible (« 12 », « 12,50 », « 12.5 € »), faux pour « abc » ou « 12,5x ». */
+function money_ok($v): bool
+{
+    $v = str_replace([' ', "\u{00A0}", "\u{202F}", '€'], '', (string)$v);
+    return $v === '' || (is_numeric(str_replace(',', '.', $v)) && (float)str_replace(',', '.', $v) >= 0);
+}
+
 function money_input(?int $cents): string { return number_format(($cents ?? 0) / 100, 2, ',', ''); }
 
 function now(): string { return date('Y-m-d H:i:s'); }
@@ -263,7 +270,13 @@ function badge(string $status): string
 
 function method_label(string $m): string { return ['online' => 'En ligne', 'guichet' => 'Guichet', 'invitation' => 'Invitation', 'partner' => 'Partenaire', 'gratuit' => 'Gratuit', 'free' => 'Gratuit', 'import' => 'Import', 'accred' => 'Accréditation', 'resale' => 'Revente'][$m] ?? $m; }
 function role_label(string $r): string { return ['superadmin' => 'Super-admin', 'owner' => 'Responsable', 'manager' => 'Gestionnaire', 'scanner' => 'Contrôleur', 'cashless' => 'Équipe cashless', 'operator' => 'Exploitant'][$r] ?? $r; }
-function provider_label(?string $p): string { return ['stripe' => 'Stripe', 'paypal' => 'PayPal', 'sumup' => 'SumUp', 'mollie' => 'Mollie', 'demo' => 'Démo', 'free' => 'Gratuit'][$p ?? ''] ?? (string)$p; }
+function provider_label(?string $p): string { return ['stripe' => 'Stripe', 'paypal' => 'PayPal', 'sumup' => 'SumUp', 'mollie' => 'Mollie', 'alma' => 'Alma', 'demo' => 'Démo', 'free' => 'Gratuit',
+    // 4.11 : moyens de paiement du guichet et de l'appli (plus de « cb » brut dans les fiches et les exports)
+    'cb' => 'Carte bancaire', 'especes' => 'Espèces', 'cheque' => 'Chèque', 'virement' => 'Virement', 'mixte' => 'Mixte', 'pass' => 'Pass Culture / chèque-vacances', 'offert' => 'Offert', 'autre' => 'Autre',
+    'online' => 'En ligne', 'guichet' => 'Guichet', 'invitation' => 'Invitation'][$p ?? ''] ?? (string)$p; }
+/** 4.11 : canal de vente lisible. */
+function channel_label(?string $c): string { return ['web' => 'Site', 'online' => 'En ligne', 'guichet' => 'Guichet', 'appli' => 'Appli organisateur', 'widget' => 'Widget', 'reservation' => 'Réservation', 'stock' => 'Billets imprimés',
+    'complement' => 'Complément de commande', 'invitation' => 'Invitation', 'partenaire' => 'Partenaire', 'partner' => 'Partenaire', 'revente' => 'Revente', 'groupe' => 'Groupe', 'import' => 'Import', 'caisse' => 'Caisse', 'card' => 'Carte'][$c ?? ''] ?? (string)$c; }
 
 function csv_download(string $filename, array $rows): never
 {
@@ -524,6 +537,18 @@ function rich_text(string $src): string
     }
     $flush(); if ($list) $out[] = '</ul>';
     return implode("\n", $out);
+}
+
+/** 4.11 : SIRET (14 chiffres, clé de Luhn ; exception La Poste) ou numéro RNA d'association (W + 9 chiffres). */
+function siret_ok(?string $v): bool
+{
+    $v = strtoupper(preg_replace('~[\s.-]+~', '', (string)$v));
+    if (preg_match('~^W\d{9}$~', $v)) return true;
+    if (!preg_match('~^\d{14}$~', $v)) return false;
+    if (str_starts_with($v, '356000000')) return array_sum(str_split($v)) % 5 === 0;
+    $sum = 0;
+    foreach (str_split(strrev($v)) as $i => $c) { $d = (int)$c * ($i % 2 ? 2 : 1); $sum += $d > 9 ? $d - 9 : $d; }
+    return $sum % 10 === 0;
 }
 
 function iban_valid(?string $iban): bool

@@ -23,7 +23,7 @@ $valid = array_filter($tickets, fn($t) => $t['status'] === 'valid');
   <div>
     <div class="card">
       <div class="card-head"><h2>Billets</h2><span class="muted"><?= count($valid) ?> valide<?= count($valid) > 1 ? 's' : '' ?> sur <?= count($tickets) ?></span></div>
-      <div class="table-wrap"><table class="table">
+      <div class="table-wrap"><table class="table tk-table">
         <thead><tr><th>Participant</th><th>Tarif</th><th>Code</th><th>Entrée</th><th></th></tr></thead>
         <tbody>
         <?php foreach ($tickets as $t): $ta = json_decode((string)$t['answers'], true) ?: []; ?>

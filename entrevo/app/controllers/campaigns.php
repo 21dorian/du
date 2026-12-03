@@ -17,7 +17,7 @@ function campaigns_index(): string
     $sentList = array_filter($list, fn($c) => $c['stats'] && $c['stats']['sent']);
     $tot = ['sent' => array_sum(array_map(fn($c) => $c['stats']['sent'], $sentList)), 'opened' => array_sum(array_map(fn($c) => $c['stats']['opened'], $sentList)),
         'clicked' => array_sum(array_map(fn($c) => $c['stats']['clicked'], $sentList)), 'revenue' => array_sum(array_map(fn($c) => $c['stats']['revenue'], $sentList))];
-    $upcoming = all("SELECT id, name FROM events WHERE organizer_id = ? AND starts_at >= NOW() ORDER BY starts_at LIMIT 10", [$oid]);
+    $upcoming = all("SELECT id, name FROM events WHERE organizer_id = ? AND status = 'published' AND starts_at >= NOW() ORDER BY starts_at LIMIT 10", [$oid]);
     $templates = Campaigns::templates($upcoming);
     $auto = ['org' => current_org(), 'recovery' => Buyers::recoveryStats($oid),
         'reminders' => (int)val('SELECT COUNT(*) FROM orders WHERE organizer_id = ? AND reminder_sent_at >= NOW() - INTERVAL 90 DAY', [$oid]),
@@ -31,7 +31,7 @@ function campaign_new(): never
 {
     require_module('campagnes');
     $org = require_org();
-    $upcoming = all("SELECT id, name FROM events WHERE organizer_id = ? AND starts_at >= NOW() ORDER BY starts_at LIMIT 10", [$org['id']]);
+    $upcoming = all("SELECT id, name FROM events WHERE organizer_id = ? AND status = 'published' AND starts_at >= NOW() ORDER BY starts_at LIMIT 10", [$org['id']]);
     $tpl = Campaigns::templates($upcoming)[(string)input('modele')] ?? Campaigns::templates($upcoming)['vide'];
     $aud = ['source' => input('source') === 'customers' ? 'customers' : 'optin', 'events' => array_filter([(int)input('ev')]), 'not_event' => 0,
         'segment' => array_key_exists((string)input('seg'), Campaigns::SEGMENTS) ? (string)input('seg') : ''];
@@ -109,7 +109,7 @@ function campaign_edit(string $id): string
         }
         back();
     }
-    $events = all('SELECT id, name, starts_at, image FROM events WHERE organizer_id = ? ORDER BY starts_at DESC', [$org['id']]);
+    $events = all('SELECT id, name, starts_at, image, status FROM events WHERE organizer_id = ? ORDER BY starts_at DESC', [$org['id']]);
     $counts = Campaigns::counts((int)$org['id']);
     $audienceCount = count(Campaigns::recipients((int)$org['id'], Campaigns::audience($c)));
     $stats = in_array($c['status'], ['sending', 'sent', 'cancelled'], true) ? Campaigns::stats($c) : null;

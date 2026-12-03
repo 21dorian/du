@@ -16,7 +16,7 @@ $active = count($qs);
 <div class="page-head-row">
   <div class="kpi-mini"><span>Commandes</span><b><?= number_format($total, 0, ',', ' ') ?></b></div>
   <div class="kpi-mini"><span>Billets payés</span><b><?= number_format((int)$sum['tickets'], 0, ',', ' ') ?></b></div>
-  <div class="kpi-mini"><span>Encaissé net</span><b><?= e(money((int)$sum['revenue'])) ?></b></div>
+  <div class="kpi-mini"><span title="Montants payés par les acheteurs (frais de service compris), remboursements déduits">Encaissé, remb. déduits</span><b><?= e(money((int)$sum['revenue'])) ?></b></div>
   <?php if ($counts['refund_request']): ?><a class="kpi-mini warn" href="<?= url('/pro/commandes', ['st' => 'refund_request']) ?>"><span>Remboursements demandés</span><b><?= (int)$counts['refund_request'] ?></b></a><?php endif; ?>
 </div>
 

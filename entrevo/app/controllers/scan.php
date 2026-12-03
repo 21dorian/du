@@ -234,7 +234,7 @@ function api_sync(string $id): never
         if (!is_array($s) || empty($s['uuid'])) continue;
         $r = Tickets::scan(['event' => $ev, 'code' => scan_resolve($ev, (string)($s['code'] ?? '')), 'access_point_id' => $s['ap'] ?? null, 'session_id' => $s['session'] ?? null,
             'direction' => $s['direction'] ?? 'in', 'user' => user(), 'operator_id' => scan_op_id(), 'uuid' => (string)$s['uuid'], 'device' => (string)($s['device'] ?? ''),
-            'scanned_at' => $s['at'] ?? null, 'offline' => true]);
+            'scanned_at' => $s['ts'] ?? $s['at'] ?? null, 'offline' => true]); // 4.11 : ts = heure ISO avec fuseau (téléphone mal réglé)
         $row = ['uuid' => $s['uuid'], 'result' => $r['result'], 'local' => $s['local'] ?? null];
         // 4.8 : entré grâce à la vérification locale, mais déjà entré sur un autre appareil → doublon signalé
         if (($s['local'] ?? '') === 'ok' && in_array($r['result'], ['already', 'max_reached', 'not_today'], true) && empty($r['dup'])) {
@@ -253,7 +253,7 @@ function scan_conflict(array $ev, array $r, array $s): array
     $ap = !empty($s['ap']) ? (string)val('SELECT name FROM access_points WHERE id = ?', [(int)$s['ap']]) : '';
     $c = ['event_id' => $ev['id'], 'ticket_id' => $t ? (int)val('SELECT id FROM tickets WHERE code = ? AND event_id = ?', [$t['code'], $ev['id']]) : null, 'code' => mb_substr((string)($t['code'] ?? $s['code'] ?? ''), 0, 64),
         'holder' => $t['name'] ?? null, 'rate_name' => $t['rate'] ?? null, 'device' => mb_substr((string)($s['device'] ?? ''), 0, 64), 'device_name' => $devName ?: null, 'ap_name' => $ap ?: null,
-        'scanned_at' => !empty($s['at']) ? date('Y-m-d H:i:s', strtotime((string)$s['at'])) : now(),
+        'scanned_at' => !empty($s['ts'] ?? $s['at'] ?? null) ? date('Y-m-d H:i:s', min(time(), (int)strtotime((string)($s['ts'] ?? $s['at'])))) : now(),
         'first_device' => mb_substr((string)($r['info']['last_device'] ?? ''), 0, 60) ?: null, 'first_ap' => ($r['info']['last_ap'] ?? '') ?: null,
         'first_at' => !empty($r['info']['last_at']) ? $r['info']['last_at'] : null, 'created_at' => now()];
     insert('scan_conflicts', $c);

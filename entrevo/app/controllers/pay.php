@@ -415,7 +415,7 @@ function pay_s_portail(array $m, array $ev, string $base, string $label): string
         $s['max_balance'] = max(1000, parse_money((string)input('max_balance')));
         $s['topups'] = implode(',', array_filter(array_map(fn($v) => (string)parse_money(trim($v)), explode(',', (string)input('topups'))), fn($v) => (int)$v > 0));
         $s['message'] = mb_substr(trim((string)input('message')), 0, 600);
-        $s['brand_color'] = preg_match('~^#[0-9a-f]{6}$~i', (string)input('brand_color')) ? (string)input('brand_color') : '#5e5ce6';
+        $s['brand_color'] = preg_match('~^#[0-9a-f]{6}$~i', (string)input('brand_color')) ? (string)input('brand_color') : '#5B3DF5';
         update('events', ['pay_json' => json_encode($s, JSON_UNESCAPED_UNICODE), 'cashless_enabled' => checked('cashless_enabled'), 'cashless_min_topup' => max(100, parse_money((string)input('cashless_min_topup'))), 'cashless_refund_until' => input('cashless_refund_until') ?: null], 'id = ?', [$ev['id']]);
         back(['success' => 'Réglages enregistrés.']);
     }

@@ -20,7 +20,7 @@ final class Insights
     /** Totaux d'une fenêtre (filtre SQL sur o.organizer_id ou o.event_id). */
     public static function totals(string $where, array $params, string $from, string $to): array
     {
-        $r = one("SELECT COUNT(*) n, COALESCE(SUM(o.total),0) total, COALESCE(SUM(CASE WHEN o.method IN ('online','partner') THEN o.organizer_amount ELSE o.total END),0) net
+        $r = one("SELECT COUNT(*) n, COALESCE(SUM(o.total - o.refunded_amount),0) total, COALESCE(SUM(CASE WHEN o.method IN ('online','partner') THEN o.organizer_amount ELSE o.total - o.refunded_amount END),0) net
                   FROM orders o WHERE $where AND " . self::REAL . ' AND o.paid_at BETWEEN ? AND ?', array_merge($params, [$from, $to]));
         $t = (int)val("SELECT COUNT(*) FROM tickets t JOIN orders o ON o.id = t.order_id WHERE $where AND " . self::REAL . " AND t.type IN ('ticket','invitation') AND t.status = 'valid' AND o.paid_at BETWEEN ? AND ?",
             array_merge($params, [$from, $to]));
@@ -32,7 +32,7 @@ final class Insights
     {
         $monthly = (strtotime($to) - strtotime($from)) / 86400 > 120;
         $fmt = $monthly ? '%Y-%m' : '%Y-%m-%d';
-        $rows = all("SELECT DATE_FORMAT(o.paid_at, '$fmt') k, COUNT(*) n, SUM(o.total) t
+        $rows = all("SELECT DATE_FORMAT(o.paid_at, '$fmt') k, COUNT(*) n, SUM(o.total - o.refunded_amount) t
                      FROM orders o WHERE $where AND " . self::REAL . " AND o.paid_at BETWEEN ? AND ? GROUP BY k", array_merge($params, [$from, $to]));
         $map = [];
         foreach ($rows as $r) $map[$r['k']] = $r;
@@ -105,8 +105,9 @@ final class Insights
             foreach (all("SELECT p.name, p.stock, p.event_id, (SELECT COALESCE(SUM(i.qty),0) FROM order_items i JOIN orders o ON o.id = i.order_id WHERE i.product_id = p.id AND o.status = 'paid') sold
                           FROM products p JOIN events e ON e.id = p.event_id WHERE e.organizer_id = ? AND p.active = 1 AND p.stock > 0", [$id]) as $p)
                 if ($p['stock'] - $p['sold'] <= max(3, $p['stock'] * 0.1)) $n[] = ['level' => 'warn', 'title' => 'Stock bas : ' . $p['name'], 'sub' => 'reste ' . max(0, $p['stock'] - $p['sold']), 'url' => url('/pro/evenements/' . $p['event_id'] . '/options')];
-            $w = (int)val("SELECT COUNT(*) FROM waitlist w JOIN events e ON e.id = w.event_id WHERE e.organizer_id = ? AND w.status = 'waiting'", [$id]);
-            if ($w) $n[] = ['level' => '', 'title' => '' . $w . ' personne(s) en liste d\'attente', 'sub' => 'Augmente la jauge ou libère des places', 'url' => url('/pro/evenements')];
+            $wl = one("SELECT COUNT(*) n, MIN(w.event_id) ev, COUNT(DISTINCT w.event_id) evs FROM waitlist w JOIN events e ON e.id = w.event_id WHERE e.organizer_id = ? AND w.status = 'waiting'", [$id]);
+            $w = (int)$wl['n']; // 4.11 : lien direct vers la liste d'attente quand elle ne concerne qu'un événement
+            if ($w) $n[] = ['level' => '', 'title' => '' . $w . ' personne(s) en liste d\'attente', 'sub' => 'Augmente la jauge ou libère des places', 'url' => url((int)$wl['evs'] === 1 ? '/pro/evenements/' . (int)$wl['ev'] . '/attente' : '/pro/evenements')];
             foreach (all("SELECT id, name FROM events WHERE organizer_id = ? AND status = 'draft' AND starts_at BETWEEN NOW() AND NOW() + INTERVAL 30 DAY AND publish_at IS NULL", [$id]) as $e)
                 $n[] = ['level' => '', 'title' => 'Pas encore publié : ' . $e['name'], 'sub' => 'L\'événement approche', 'url' => url('/pro/evenements/' . $e['id'])];
             if (!$org['iban'] && val("SELECT id FROM orders WHERE organizer_id = ? AND status = 'paid' AND method = 'online' AND total > 0 LIMIT 1", [$id]))

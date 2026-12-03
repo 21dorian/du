@@ -1,7 +1,7 @@
 <?php
 /** @var array $c, $org, $events, $counts */
 $aud = Campaigns::audience($c);
-$evOpts = array_map(fn($e) => ['id' => (int)$e['id'], 'name' => $e['name'], 'date' => short_date($e['starts_at'])], $events);
+$evOpts = array_map(fn($e) => ['id' => (int)$e['id'], 'name' => $e['name'], 'date' => short_date($e['starts_at'])], array_values(array_filter($events, fn($e) => ($e['status'] ?? 'published') === 'published'))); // 4.11 : le bloc « événement » ne propose que les événements publiés (un brouillon mènerait à une page introuvable)
 ?>
 <form method="post" id="camp-form" class="camp-layout" data-preview="<?= url('/pro/campagnes/' . $c['id'] . '/apercu') ?>"
   data-blocks="<?= e(json_encode(Campaigns::blocks($c), JSON_UNESCAPED_UNICODE)) ?>" data-events="<?= e(json_encode($evOpts, JSON_UNESCAPED_UNICODE)) ?>">

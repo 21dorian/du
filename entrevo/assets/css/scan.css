@@ -107,7 +107,7 @@ body.scan-app{background:#0c0c0c;-webkit-tap-highlight-color:transparent;user-se
 .stats-cols small{color:var(--muted);font-size:12px}
 .stats-cols b{font-size:13px}
 /* 4.3 — contrôle d'accès pro */
-.gauge-chip{font:700 12px/1 inherit;padding:6px 9px;border-radius:999px;background:rgba(255,255,255,.1);color:#fff;white-space:nowrap}
+.gauge-chip{font:700 12px/1 Geist,system-ui,sans-serif;padding:6px 9px;border-radius:999px;background:rgba(255,255,255,.1);color:#fff;white-space:nowrap}
 .gauge-chip.warn{background:#c77700}.gauge-chip.full{background:#d70015}
 .nfc-bar{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:8px 12px 0;padding:10px 12px;border-radius:12px;background:#0a84ff;color:#fff;font-weight:600}
 .nfc-bar button{border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-weight:600}
@@ -247,3 +247,12 @@ body.scan-app h1{font-family:var(--display)!important;font-weight:600!important}
 .result.faded{opacity:1}.result.faded .r-txt,.result.faded .r-badge{opacity:.6}
 body.terminal .r-badge{width:110px;height:110px}body.terminal #r-initials{font-size:34px}
 .result>.result-undo{grid-column:2;justify-self:start;margin-top:6px}
+/* 4.11 — lisible à distance : la carte entière prend la couleur du verdict (menthe = entrée, ambre = déjà entré, rouge = refus) */
+.result.ok{background:#2EE6A6!important;color:#17112F!important}
+.result.warn{background:#FFB547!important;color:#17112F!important}
+.result.ok .rb-track,.result.warn .rb-track{stroke:rgba(23,17,47,.16)}
+.result.ok .rb-arc,.result.warn .rb-arc{stroke:#17112F}
+.result.warn #r-initials,.result.warn .result-label{color:#17112F}
+.result.ok .result-info,.result.warn .result-info{color:rgba(23,17,47,.78)}
+.result.ok .result-rule,.result.warn .result-rule{background:rgba(255,255,255,.55)}
+.result.ok a,.result.warn a,.result.ok .result-undo,.result.warn .result-undo{color:#17112F}

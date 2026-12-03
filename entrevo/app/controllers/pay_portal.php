@@ -7,7 +7,8 @@ require_once APP . '/controllers/pos.php';
 
 function portal_view(string $view, array $vars, string $title, ?array $ev = null): string
 {
-    $color = $ev ? (string)Pay::settings($ev)['brand_color'] : '#5e5ce6';
+    $color = $ev ? (string)Pay::settings($ev)['brand_color'] : '#5B3DF5';
+    if (strtolower($color) === '#5e5ce6') $color = '#5B3DF5'; // 4.11 : ancienne couleur par défaut (charte Apple) jamais personnalisée
     return view('pay/layout_portal', ['title' => $title, 'content' => view('pay/' . $view, $vars), 'color' => $color, 'ev' => $ev]);
 }
 

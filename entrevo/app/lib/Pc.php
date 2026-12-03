@@ -39,7 +39,7 @@ final class Pc
             'total' => $t + ['capacity' => $cap ?: null, 'pct' => $cap ? round($t['inside'] / $cap * 100) : null, 'remaining' => $remaining],
             'rate' => round($rate, 1), 'eta' => $rate > 0 && $remaining ? (int)ceil($remaining / $rate) : null,
             'zones' => $zones, 'flux' => $flux,
-            'refusals' => array_map(fn($r) => ['at' => substr($r['scanned_at'], 11, 5), 'label' => Tickets::LABELS[$r['result']] ?? $r['result'], 'who' => trim(($r['first_name'] ?? '') . ' ' . ($r['last_name'] ?? '')) ?: $r['code'], 'ap' => $r['ap'] ?: '—'], $refusals),
+            'refusals' => array_map(fn($r) => ['at' => (substr($r['scanned_at'], 0, 10) === date('Y-m-d') ? '' : date('d/m ', strtotime($r['scanned_at']))) . substr($r['scanned_at'], 11, 5), 'label' => Tickets::LABELS[$r['result']] ?? $r['result'], 'who' => trim(($r['first_name'] ?? '') . ' ' . ($r['last_name'] ?? '')) ?: $r['code'], 'ap' => $r['ap'] ?: '—'], $refusals),
             'devices' => array_map(fn($d) => ['name' => $d['name'] ?: 'Contrôleur', 'ap' => $d['ap_name'] ?: '?', 'dir' => $d['direction'], 'battery' => $d['battery'] !== null ? (int)$d['battery'] : null, 'pending' => (int)$d['pending'], 'online' => strtotime($d['last_seen']) > time() - 90], $devices),
         ];
     }

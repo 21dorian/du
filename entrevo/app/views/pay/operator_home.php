@@ -9,7 +9,7 @@
 <body class="pay">
 <div class="pay-op">
   <div class="pay-op-top">
-    <span class="pay-logo"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9"/><path d="M9 22V10h7.5a4.5 4.5 0 0 1 0 9H13"/></svg></span>
+    <span class="pay-logo"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9"/><g transform="translate(6.2 6.2) scale(.7)"><circle class="lg-track" cx="14" cy="14" r="10.5"/><path class="lg-arc" d="M14 3.5a10.5 10.5 0 0 1 10.2 13"/><circle class="lg-dot" cx="24.2" cy="16.5" r="2.5"/></g></svg></span>
     <div class="grow"><small class="pay-crumb">Espace exploitant · <?= e($m['org']['name']) ?></small><h1 style="margin:0;font-size:28px"><?= e($op['name']) ?></h1></div>
     <?php if ($m['role'] !== 'operator'): ?><a class="btn btn-sm btn-light" href="<?= Pay::url('/pro/exploitants') ?>">← Retour</a><?php endif; ?>
     <form method="post" action="<?= Pay::url('/deconnexion') ?>"><?= csrf_field() ?><button class="btn btn-sm btn-light">Déconnexion</button></form>

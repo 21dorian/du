@@ -22,7 +22,7 @@ $presence = $stats['sold'] ? round($stats['checked'] / $stats['sold'] * 100) : 0
       <?php if ((int)$chan['other']): ?><div><span>Accréditations & imports</span><b><?= (int)$chan['other'] ?></b></div><?php endif; ?>
       <?php if ((int)$chan['held']): ?><div class="muted"><span>Paniers en cours</span><b>+ <?= (int)$chan['held'] ?></b></div><?php endif; ?>
     </div>
-    <p class="wz-trend <?= $tr['level'] ?>"><?= $tr['level'] === 'down' ? 'Forte baisse sur les 7 derniers jours' : ($tr['level'] === 'up' ? 'Forte hausse sur les 7 derniers jours' : 'Ventes stables sur les 7 derniers jours') ?> <small>(<?= (int)$tr['cur'] ?> billets contre <?= (int)$tr['prev'] ?>)</small></p>
+    <p class="wz-trend <?= $tr['level'] ?>"><?= $tr['level'] === 'down' ? 'Ventes en baisse sur les 7 derniers jours' : ($tr['level'] === 'up' ? 'Ventes en hausse sur les 7 derniers jours' : 'Ventes stables sur les 7 derniers jours') ?> <small>(<?= (int)$tr['cur'] ?> billets contre <?= (int)$tr['prev'] ?>)</small></p>
     <a class="wz-link" href="<?= url($base . '/participants') ?>">Gérer les participants</a>
   </div>
   <div class="card wz-card">
@@ -112,7 +112,7 @@ $presence = $stats['sold'] ? round($stats['checked'] / $stats['sold'] * 100) : 0
     <div class="card"><h2>Canaux</h2>
       <?php $labels = ['web' => 'Site', 'widget' => 'Widget', 'guichet' => 'Guichet', 'invitation' => 'Invitations', 'partenaire' => 'Partenaires', 'revente' => 'Revente', 'api' => 'API', 'partner' => 'Partenaires'];
       $mx = max(1, max(array_map(fn($c) => (int)$c['n'], $channels ?: [['n' => 1]]))); foreach ($channels as $c): ?>
-        <div class="hbar"><span class="hbar-l"><?= e($labels[$c['c']] ?? $c['c']) ?></span><span class="hbar-b"><i style="width:<?= round($c['n'] / $mx * 100) ?>%;background:<?= Viz::SERIES ?>"></i></span><span class="hbar-v"><?= (int)$c['n'] ?> · <?= e(money((int)$c['t'])) ?></span></div>
+        <div class="hbar"><span class="hbar-l"><?= e($labels[$c['c']] ?? channel_label($c['c'])) ?></span><span class="hbar-b"><i style="width:<?= round($c['n'] / $mx * 100) ?>%;background:<?= Viz::SERIES ?>"></i></span><span class="hbar-v"><?= (int)$c['n'] ?> · <?= e(money((int)$c['t'])) ?></span></div>
       <?php endforeach; ?><?php if (!$channels): ?><p class="muted mb0">—</p><?php endif; ?>
     </div>
     <div class="card">

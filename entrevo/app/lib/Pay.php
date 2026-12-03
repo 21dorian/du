@@ -20,7 +20,7 @@ final class Pay
         'operator' => ['Exploitant', []],
     ];
     public const PROFILES = ['public' => 'Public', 'staff' => 'Staff & bénévoles', 'vip' => 'VIP', 'artist' => 'Artiste', 'press' => 'Presse', 'crew' => 'Technique'];
-    public const SETTINGS = ['transfer' => 1, 'virtual' => 1, 'self_block' => 1, 'refund_fee' => 0, 'topups' => '1000,2000,3000,5000', 'max_balance' => 50000, 'message' => '', 'brand_color' => '#5e5ce6'];
+    public const SETTINGS = ['transfer' => 1, 'virtual' => 1, 'self_block' => 1, 'refund_fee' => 0, 'topups' => '1000,2000,3000,5000', 'max_balance' => 50000, 'message' => '', 'brand_color' => '#5B3DF5'];
     public const TX = ['topup' => 'Recharge en ligne', 'cash' => 'Recharge espèces', 'card' => 'Recharge carte', 'sale' => 'Achat', 'refund' => 'Remboursement', 'undo' => 'Annulation',
         'deposit' => 'Retour de consigne', 'rembours' => 'Remboursement d\'achat', 'adjust' => 'Correction', 'gift' => 'Crédit offert', 'xfer_out' => 'Transfert envoyé', 'xfer_in' => 'Transfert reçu', 'move' => 'Report de bracelet'];
 

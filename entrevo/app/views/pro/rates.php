@@ -1,6 +1,6 @@
 <?php
 $form = function (?array $r) use ($org, $sessions, $seatCats, $rates, $groups) {
-    $p = $r ?? ['id' => 0, 'name' => '', 'description' => '', 'price' => 0, 'quota' => 0, 'max_per_order' => 0, 'sale_start' => null, 'sale_end' => null, 'hidden' => 0, 'active' => 1, 'sort' => 0,
+    $p = ($r ?? []) + ['id' => 0, 'name' => '', 'description' => '', 'price' => 0, 'quota' => 0, 'max_per_order' => 0, 'sale_start' => null, 'sale_end' => null, 'hidden' => 0, 'active' => 1, 'sort' => 0,
         'price_mode' => 'fixed', 'pack_size' => 1, 'max_entries' => 1, 'per_day' => 0, 'session_ids' => '', 'seat_category' => '', 'scan_note' => '', 'scan_color' => '', 'vat_rate' => null, 'after_rate_id' => null, 'min_age' => null, 'dyn_json' => null, 'companion' => 0,
         'visible_from' => null, 'visible_until' => null, 'soldout_mode' => 'show', 'show_left' => 0, 'badge' => null, 'min_per_order' => 0, 'proof' => null, 'quota_group_id' => null, 'session_prices' => null];
     $selS = array_map('intval', array_filter(explode(',', (string)$p['session_ids'])));
@@ -8,7 +8,7 @@ $form = function (?array $r) use ($org, $sessions, $seatCats, $rates, $groups) {
     <form method="post" enctype="multipart/form-data"><?= csrf_field() ?><input type="hidden" name="rate_id" value="<?= (int)$p['id'] ?>">
       <div class="grid3">
         <div class="field u-span2"><label>Nom du tarif *</label><input name="name" value="<?= e($p['name']) ?>" required placeholder="Plein tarif, Réduit, VIP…"></div>
-        <div class="field"><label>Prix <?= '' ?></label><div class="input-suffix"><input name="price" value="<?= e(money_input((int)$p['price'])) ?>" inputmode="decimal"><span>€</span></div><small>Prix libre : c'est le minimum.</small></div>
+        <div class="field"><label>Prix <?= '' ?></label><div class="input-suffix"><input name="price" value="<?= e(isset($p['_price_raw']) ? $p['_price_raw'] : money_input((int)$p['price'])) ?>" inputmode="decimal"><span>€</span></div><small>Prix libre : c'est le minimum.</small></div>
       </div>
       <div class="grid4">
         <div class="field"><label>Type de prix</label><select name="price_mode"><option value="fixed" <?= $p['price_mode'] !== 'free' ? 'selected' : '' ?>>Prix fixe</option><option value="free" <?= $p['price_mode'] === 'free' ? 'selected' : '' ?>>Prix libre</option></select></div>
@@ -88,6 +88,10 @@ $form = function (?array $r) use ($org, $sessions, $seatCats, $rates, $groups) {
 [$pct, $fixed] = Tickets::feeRates($org);
 $editId = (string)input('edit');
 $editing = $editId === 'new' ? null : (array_values(array_filter($rates, fn($r) => (string)$r['id'] === $editId))[0] ?? false);
+// 4.11 : après une saisie refusée, on rouvre l'éditeur avec ce qui avait été tapé
+$draft = null;
+if (($dr = $_SESSION['rate_draft'] ?? null) && (string)$dr['id'] === $editId && $editing !== false) $draft = $dr['data'] + ($editing ?: ['id' => 0]);
+unset($_SESSION['rate_draft']);
 $tot = ['sold' => array_sum(array_column($rates, 'sold')), 'revenue' => array_sum(array_column($rates, 'revenue')), 'sold7' => array_sum(array_column($rates, 'sold7'))];
 $quotaSum = array_sum(array_map(fn($r) => (int)$r['quota'] * max(1, (int)$r['pack_size']), array_filter($rates, fn($r) => $r['active'])));
 $unlimited = (bool)array_filter($rates, fn($r) => $r['active'] && !(int)$r['quota']);
@@ -116,7 +120,7 @@ $base = '/pro/evenements/' . $ev['id'] . '/tarifs';
 <?php if ($editing !== false && ($editing || $editId === 'new')): ?>
 <div class="card" id="editeur">
   <div class="card-head"><h2><?= $editing ? 'Modifier « ' . e($editing['name']) . ' »' : 'Nouveau tarif' ?></h2><a class="btn btn-sm btn-ghost" href="<?= url($base) ?>">Fermer</a></div>
-  <?= $form($editing ?: null) ?>
+  <?= $form($draft ?? ($editing ?: null)) ?>
 </div>
 <?php endif; ?>
 
@@ -158,8 +162,9 @@ $base = '/pro/evenements/' . $ev['id'] . '/tarifs';
         <td class="num"><?= (int)$r['revenue'] ? e(money((int)$r['revenue'])) : '<span class="muted">—</span>' ?></td>
         <td class="right nowrap">
           <form method="post" class="inline-form"><?= csrf_field() ?><input type="hidden" name="rate_id" value="<?= (int)$r['id'] ?>">
-            <button class="btn btn-sm btn-light" name="action" value="toggle"><?= $r['active'] ? 'Mettre en pause' : 'Remettre en vente' ?></button>
-            <button class="btn btn-sm btn-ghost" name="action" value="duplicate" title="Dupliquer">Dupliquer</button>
+            <button class="btn btn-sm btn-light" name="action" value="toggle"><?= $r['active'] ? 'Pause' : 'Reprendre' ?></button>
+            <a class="btn btn-sm btn-ghost btn-icon" href="<?= url('/pro/evenements/' . $ev['id'] . '/tarifs', ['edit' => $r['id']]) ?>#editeur" title="Modifier" aria-label="Modifier <?= e($r['name']) ?>"><?= ui_icon('pencil', 16) ?></a>
+            <button class="btn btn-sm btn-ghost btn-icon" name="action" value="duplicate" title="Dupliquer" aria-label="Dupliquer <?= e($r['name']) ?>"><?= ui_icon('copy', 16) ?></button>
           </form>
         </td>
       </tr>

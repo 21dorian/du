@@ -9,7 +9,7 @@
 <style>:root{--brand:<?= e($color) ?>}</style>
 </head>
 <body>
-<header class="pp-top"><a href="<?= Pay::url('') ?>" class="pp-brand"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9"/><path d="M9 22V10h7.5a4.5 4.5 0 0 1 0 9H13"/></svg><span>Entrevo Pay</span></a><?php if ($ev): ?><span class="pp-ev"><?= e($ev['name']) ?></span><?php endif; ?></header>
+<header class="pp-top"><a href="<?= Pay::url('') ?>" class="pp-brand"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9"/><g transform="translate(6.2 6.2) scale(.7)"><circle class="lg-track" cx="14" cy="14" r="10.5"/><path class="lg-arc" d="M14 3.5a10.5 10.5 0 0 1 10.2 13"/><circle class="lg-dot" cx="24.2" cy="16.5" r="2.5"/></g></svg><span>Entrevo Pay</span></a><?php if ($ev): ?><span class="pp-ev"><?= e($ev['name']) ?></span><?php endif; ?></header>
 <main class="pp-main" id="contenu">
   <div class="pp-flash"><?= render_flash() ?></div>
   <?= $content ?>

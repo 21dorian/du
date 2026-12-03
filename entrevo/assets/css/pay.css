@@ -124,3 +124,6 @@ body.pay{background:#FAF9FE}
 .pay-group{color:#B9ACFF}
 .pay-evlist a.all{color:#B9ACFF}
 .pay-foot .ver{color:#B9ACFF!important}
+
+/* 4.11 : logo anneau (comme le reste d'Entrevo) à la place du « P » */
+.lg-track{fill:none!important;stroke:rgba(255,255,255,.18)!important;stroke-width:5!important}.lg-arc{fill:none!important;stroke:#9C8BFF!important;stroke-width:5!important;stroke-linecap:round}.lg-dot{fill:#2EE6A6;stroke:none!important}

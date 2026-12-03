@@ -75,7 +75,7 @@ $fromPrice = $onSalePrices ? min($onSalePrices) : null;
     <?php if ($pbl = PageBlocks::get($ev)): ?><div class="pb-wrap"><?= view('public/_blocks', ['ev' => $ev, 'blocks' => $pbl]) ?></div><?php endif; // 4.1 : page par blocs ?>
     <?php if ($prog): ?>
       <section class="ev-section"><h2>Programme</h2>
-        <ol class="timeline"><?php foreach ($prog as $p): ?><li><span class="tl-time"><?= e($p['when'] ?? '') ?></span><div><b><?= e($p['title'] ?? '') ?></b><?php if (!empty($p['text'])): ?><p><?= e($p['text']) ?></p><?php endif; ?></div></li><?php endforeach; ?></ol>
+        <ol class="timeline prog"><?php foreach ($prog as $p): ?><li><span class="tl-time"><?= e($p['when'] ?? '') ?></span><div><b><?= e($p['title'] ?? '') ?></b><?php if (!empty($p['text'])): ?><p><?= e($p['text']) ?></p><?php endif; ?></div></li><?php endforeach; ?></ol>
       </section>
     <?php endif; ?>
     <?php $pracLabels = ['acces' => ['pin', 'Venir'], 'parking' => ['cart', 'Stationnement'], 'pmr' => ['users', 'Accessibilité'], 'regles' => ['shield', 'À savoir'], 'food' => ['store', 'Bar & restauration'], 'contact' => ['mail', 'Contact']]; $pracShown = array_filter($pracLabels, fn($k) => trim((string)($prac[$k] ?? '')) !== '', ARRAY_FILTER_USE_KEY); ?>

@@ -54,6 +54,7 @@
     }
     var max = 0; series.forEach(function (s) { s.values.forEach(function (v) { max = Math.max(max, +v || 0); }); });
     if (d.ref) max = Math.max(max, d.ref.value);
+    if (max <= 0 && f === 'money') max = 10000; // 4.11 : série vide, axe 0 → 100 € plutôt que « 0 € » répété
     max = niceMax(max * 1.05);
     // petits entiers : une ligne par unité (évite « 0, 1, 1, 2, 2 »)
     var ticks = (f === 'int' && max <= 4) ? Math.max(1, Math.ceil(max)) : 4;

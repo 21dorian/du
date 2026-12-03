@@ -470,7 +470,7 @@
 
     var offline = function () {
       applyLocal(code, local.result);
-      queue.push({ uuid: id, code: code, ap: cfg.apId, session: cfg.sessionId || null, direction: cfg.dir, at: at, device: DEVICE, local: local.result });
+      queue.push({ uuid: id, code: code, ap: cfg.apId, session: cfg.sessionId || null, direction: cfg.dir, at: at, ts: new Date().toISOString(), device: DEVICE, local: local.result });
       saveQueue();
       finish({ result: local.result, ticket: local.t ? { name: local.t.n, rate: data.rates[local.t.r] || local.t.rn || '', rate_id: local.t.r, code: code, seat: local.t.st } : null,
         info: { last_at: local.t && (local.t.l || local.t.c), population: local.t && local.t.p && data.pops[local.t.p] ? data.pops[local.t.p].name : undefined } }, id, !online);

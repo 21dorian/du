@@ -3,44 +3,11 @@ $base = '/pro/evenements/' . $ev['id'];
 $first = null; foreach ($sessions as $x) if (strtotime((string)($x['ends_at'] ?: $x['starts_at'])) >= time() - 6 * 3600) { $first = $x; break; } if (!$first && $sessions) $first = $sessions[0]; ?>
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Guichet · <?= e($ev['name']) ?></title>
 <link rel="stylesheet" href="<?= asset('css/app.css') ?>"><style>:root{--primary:<?= e(setting('primary_color', '#5B3DF5')) ?>}</style>
-<style>
-body.box{margin:0;background:#eef0f4;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;color:#17112F}
-.bx-top{display:flex;align-items:center;gap:14px;padding:10px 16px;background:#17112F;color:#fff}.bx-top a{color:#fff;text-decoration:none;opacity:.75;font-size:14px}.bx-top a:hover{opacity:1}
-.bx-top b{font-size:16px}.bx-top .sp{flex:1}.bx-cap{font-size:13px;opacity:.85}.bx-cap i{display:inline-block;width:120px;height:6px;border-radius:6px;background:rgba(255,255,255,.2);vertical-align:middle;margin-left:6px;overflow:hidden}.bx-cap i u{display:block;height:100%;background:#34c759}
-.bx{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:14px;padding:14px;min-height:calc(100vh - 48px)}
-.bx-panel{background:#fff;border-radius:20px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
-.bx-dates{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;padding-bottom:4px}.bx-dates button{flex:0 0 auto;border:1.5px solid #e5e5ea;background:#fff;border-radius:14px;padding:8px 12px;text-align:left;cursor:pointer;font:inherit}
-.bx-dates button.on{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 8%,#fff)}.bx-dates b{display:block;font-size:14px}.bx-dates small{color:#6e6e73;font-size:12px}
-.bx-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
-.bx-tile{position:relative;border:0;border-radius:16px;padding:14px;min-height:104px;text-align:left;background:#f5f5f7;cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:4px;transition:transform .08s,background .15s}
-.bx-tile:hover{background:#ececf1}.bx-tile:active{transform:scale(.97)}.bx-tile b{font-size:15px;line-height:1.2}.bx-tile .pr{font:800 20px/1 var(--display,inherit);margin-top:auto}.bx-tile small{color:#6e6e73;font-size:12px}
-.bx-tile .stripe{position:absolute;left:0;top:12px;bottom:12px;width:4px;border-radius:0 4px 4px 0}.bx-tile.out{opacity:.4;pointer-events:none}.bx-tile.off{opacity:.7}.bx-tile .n{position:absolute;top:10px;right:10px;background:var(--primary);color:#fff;border-radius:999px;min-width:26px;height:26px;display:grid;place-items:center;font-weight:800;font-size:13px}
-.bx-sec{margin:16px 0 8px;font:700 13px var(--font,inherit);color:#6e6e73;text-transform:uppercase;letter-spacing:.06em}
-.bx-cart{display:flex;flex-direction:column;gap:10px;position:sticky;top:14px;max-height:calc(100vh - 76px);overflow:auto}
-.bx-kind{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#f2f2f5;border-radius:14px;padding:4px}.bx-kind button{border:0;background:transparent;border-radius:11px;padding:9px 6px;font:600 14px inherit;cursor:pointer}.bx-kind button.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12)}
-.bx-lines{min-height:60px}.bx-line{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #f0f0f3}.bx-line .q{display:flex;gap:4px;align-items:center}
-.bx-line .q button{width:30px;height:30px;border-radius:50%;border:1px solid #e5e5ea;background:#fff;cursor:pointer;font-size:16px}.bx-line input.seats{grid-column:1/-1;font-size:13px;padding:6px 10px}
-.bx-tot{display:flex;justify-content:space-between;align-items:baseline;font-size:15px}.bx-tot b{font:800 34px/1 var(--display,inherit)}
-.bx-pay{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.bx-pay button{border:1.5px solid #e5e5ea;background:#fff;border-radius:12px;padding:10px 4px;font:600 13px inherit;cursor:pointer}.bx-pay button.on{border-color:var(--primary);color:var(--primary)}
-.bx-bills{display:flex;flex-wrap:wrap;gap:6px}.bx-bills button{border:0;background:#f2f2f5;border-radius:10px;padding:8px 10px;font:600 13px inherit;cursor:pointer}
-.bx-change{display:flex;justify-content:space-between;font-size:15px;padding:8px 12px;border-radius:12px;background:#e3f9e9;color:#1a7f37}.bx-change.bad{background:#ffe9e7;color:#b3261e}
-.bx-go{border:0;border-radius:16px;padding:18px;background:var(--primary);color:#fff;font:700 18px inherit;cursor:pointer}.bx-go:disabled{opacity:.4;cursor:not-allowed}
-.bx-cl{position:relative}.bx-sug{position:absolute;left:0;right:0;top:100%;z-index:5;background:#fff;border:1px solid #e5e5ea;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.12);overflow:hidden}.bx-sug button{display:block;width:100%;text-align:left;border:0;background:#fff;padding:9px 12px;cursor:pointer;font:inherit}.bx-sug button:hover{background:#f5f5f7}
-.bx-side h3{margin:0 0 6px;font-size:15px}.bx-row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #f0f0f3;font-size:14px;align-items:center}
-.bx-modal{position:fixed;inset:0;background:rgba(10,10,15,.5);display:grid;place-items:center;z-index:50;padding:16px}.bx-modal[hidden]{display:none}.bx-modal .box{background:#fff;border-radius:22px;padding:24px;max-width:420px;width:100%;text-align:center}
-.bx-modal .ic{width:64px;height:64px;border-radius:50%;background:#e3f9e9;color:#1a7f37;display:grid;place-items:center;margin:0 auto 10px;font-size:30px}
-.bx-modal .acts{display:grid;gap:8px;margin-top:16px}
-.bx-err{background:#ffe9e7;color:#b3261e;border-radius:12px;padding:10px 12px;font-size:14px}.bx-err[hidden]{display:none}
-.bx-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bx input,.bx select{width:100%;padding:10px 12px;border:1.5px solid #e5e5ea;border-radius:12px;font:inherit;background:#fff}
-.bx-cart>*{flex-shrink:0}.bx input[type=checkbox]{width:auto;padding:0}.bx .check{display:flex;gap:8px;align-items:center}
-.bx-bottom{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
-kbd{font-size:11px;background:#f2f2f5;border-radius:5px;padding:1px 5px;color:#6e6e73}
-@media (max-width:1000px){.bx{grid-template-columns:1fr}.bx-cart{position:static;max-height:none}.bx-bottom{grid-template-columns:1fr}}
-</style></head>
+<link rel="stylesheet" href="<?= asset('css/box.css') ?>"></head>
 <body class="box">
 <div class="bx-top"><a href="<?= url($base) ?>">← Retour</a><b>Guichet · <?= e($ev['name']) ?></b><span class="sp"></span><span class="bx-cap" id="cap"></span><a href="<?= url($base . '/caisse') ?>">Journal & clôture</a><a href="<?= url('/scan') ?>" target="_blank">Scan</a></div>
 <div class="bx">
-  <div>
+  <div class="bx-main">
     <div class="bx-panel">
       <?php if ($sessions): ?><div class="bx-dates" id="dates"><?php foreach ($sessions as $x): ?><button type="button" data-sid="<?= (int)$x['id'] ?>" class="<?= $first && (int)$first['id'] === (int)$x['id'] ? 'on' : '' ?>"><b><?= e(date('d/m H\hi', strtotime($x['starts_at']))) ?></b><small><?= e($x['label'] ?: fr_date($x['starts_at'], false)) ?></small></button><?php endforeach; ?></div><?php endif; ?>
       <div class="bx-tiles" id="tiles"><p class="muted">Chargement…</p></div>

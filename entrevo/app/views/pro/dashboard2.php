@@ -5,7 +5,7 @@ $avg = fn($t) => $t['orders'] ? intdiv($t['revenue'], $t['orders']) : 0;
 $done = count(array_filter($checklist, fn($c) => $c[1]));
 $rateCur = $fun['rate']; $ratePrev = $funPrev['rate'];
 ?>
-<p class="lead">Salut <?= e($first) ?> Voici ce qui s'est passé sur les <b><?= e(mb_strtolower(Insights::PERIODS[$per['days']])) ?></b>.</p>
+<p class="lead">Salut <?= e($first) ?>. Voici ce qui s'est passé sur les <b><?= e(mb_strtolower(Insights::PERIODS[$per['days']])) ?></b>.</p>
 
 <?php $nextEv = $upcoming[0]['id'] ?? null; $evPath = fn($p) => $nextEv ? '/pro/evenements/' . $nextEv . $p : '/pro/evenements'; ?>
 <div class="quick-actions">
@@ -16,17 +16,18 @@ $rateCur = $fun['rate']; $ratePrev = $funPrev['rate'];
   <a class="qa" href="<?= url('/scan') ?>"><span><?= ui_icon('scan') ?></span>Ouvrir le scanner</a>
   <a class="qa" href="<?= url('/pro/commandes', ['csv' => 1]) ?>"><span><?= ui_icon('download') ?></span>Exporter les ventes</a>
   <a class="qa" href="<?= url('/pro/campagnes') ?>"><span><?= ui_icon('megaphone') ?></span>Lancer une campagne</a>
-  <a class="qa qa-soon" href="<?= url('/pro/bientot/saison') ?>"><span><?= ui_icon('calendar') ?></span>Préparer la saison <i class="soon-pill dev">dév</i></a>
+  <a class="qa" href="<?= url($evPath('/saison')) ?>"><span><?= ui_icon('calendar') ?></span>Préparer la saison</a>
   <a class="qa" href="<?= url('/pro/budget') ?>"><span><?= ui_icon('euro') ?></span>Mon budget</a>
   <a class="qa" href="<?= url('/pro/taches') ?>"><span><?= ui_icon('sparkles') ?></span>Mes tâches</a>
-  <a class="qa qa-soon" href="<?= url('/pro/bientot/app-orga') ?>"><span><?= ui_icon('sparkles') ?></span>Appli mobile <i class="soon-pill dev">dév</i></a>
+  <a class="qa" href="<?= url('/pro/app') ?>"><span><?= ui_icon('sparkles') ?></span>Appli mobile</a>
 </div>
 
 <div class="today card">
   <div class="today-title"><span class="live-dot">live</span><b>Aujourd'hui</b><small class="muted"><?= e(fr_date(date('Y-m-d H:i:s'), false)) ?></small></div>
-  <?php foreach ([['', 'Recettes', money((int)$today['revenue']), (int)$today['revenue'], (int)$yday['revenue']], ['', 'Billets', (string)(int)$today['tickets'], (int)$today['tickets'], (int)$yday['tickets']],
-      ['', 'Visiteurs', (string)$today['visitors'], $today['visitors'], $yday['visitors']], ['', 'Entrées scannées', (string)$today['scans'], $today['scans'], $yday['scans']]] as [$ic, $l, $v, $c, $p]): ?>
-    <div class="today-item"><small><?= $ic ?> <?= $l ?></small><b><?= e($v) ?></b><span class="muted"><?= Viz::delta((float)$c, (float)$p, 'vs hier') ?></span></div>
+  <?php foreach ([['', 'Recettes', money((int)$today['revenue']), money((int)$yday['revenue'])], ['', 'Billets', (string)(int)$today['tickets'], (string)(int)$yday['tickets']],
+      ['', 'Visiteurs', (string)$today['visitors'], (string)$yday['visitors']], ['', 'Entrées scannées', (string)$today['scans'], (string)$yday['scans']]] as [$ic, $l, $v, $p]): ?>
+    <?php /* 4.11 : la journée est en cours, un pourcentage contre la journée entière d'hier serait trompeur (« −100 % » à 9 h) : on affiche simplement la valeur d'hier. */ ?>
+    <div class="today-item"><small><?= $ic ?> <?= $l ?></small><b><?= e($v) ?></b><span class="muted"><small>Hier : <?= e($p) ?></small></span></div>
   <?php endforeach; ?>
 </div>
 
@@ -51,7 +52,8 @@ $rateCur = $fun['rate']; $ratePrev = $funPrev['rate'];
     <div class="card card-dark">
       <small>À te reverser</small>
       <b class="big"><?= e(money($balance['balance'])) ?></b>
-      <p>Encaissé en ligne : <?= e(money($balance['collected'])) ?> · commission <?= e(money($balance['commission'])) ?></p>
+      <?php if ((int)$balance['collected'] > 0): ?><p>Encaissé en ligne : <?= e(money($balance['collected'])) ?> · commission <?= e(money($balance['commission'])) ?></p>
+      <?php else: ?><p>Rien à reverser pour l'instant : seules les ventes en ligne passent par Entrevo. Le guichet et les invitations n'apparaissent pas ici.</p><?php endif; ?>
       <a class="btn btn-sm btn-accent" href="<?= url('/pro/finances') ?>">Voir les finances →</a>
     </div>
     <?php if ($done < count($checklist)): ?>

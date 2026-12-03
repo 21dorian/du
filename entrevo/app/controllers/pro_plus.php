@@ -371,6 +371,11 @@ function stats_tab(string $id): string
     $paid = "event_id = ? AND status = 'paid' AND (channel IS NULL OR channel <> 'systeme')$ss";
     $byDay = all("SELECT DATE(paid_at) d, COUNT(*) n, SUM(total) t, (SELECT COUNT(*) FROM tickets tt WHERE tt.order_id IN (SELECT id FROM orders o2 WHERE DATE(o2.paid_at) = DATE(o.paid_at) AND o2.event_id = o.event_id AND o2.status = 'paid')) q
                   FROM orders o WHERE $paid GROUP BY DATE(paid_at) ORDER BY d", [$ev['id']]);
+    if ($byDay && !input('csv')) { // 4.11 : les jours sans vente apparaissent (barre vide) pour que le graphique respecte le temps
+        $m = array_column($byDay, null, 'd'); $full = [];
+        for ($t = strtotime($byDay[0]['d']), $end = strtotime(end($byDay)['d']), $i = 0; $t <= $end && $i < 400; $t += 86400, $i++) { $k = date('Y-m-d', $t); $full[] = $m[$k] ?? ['d' => $k, 'n' => 0, 't' => 0, 'q' => 0]; }
+        $byDay = $full;
+    }
     $byHour = all("SELECT HOUR(paid_at) h, COUNT(*) n FROM orders WHERE $paid GROUP BY HOUR(paid_at)", [$ev['id']]);
     $byWeekday = all("SELECT DAYOFWEEK(paid_at) d, COUNT(*) n FROM orders WHERE $paid GROUP BY DAYOFWEEK(paid_at)", [$ev['id']]);
     $byChannel = all("SELECT CASE WHEN COALESCE(NULLIF(channel,''), method) IN ('online','web') THEN 'web' ELSE COALESCE(NULLIF(channel,''), method) END c, COUNT(*) n, SUM(total) t FROM orders WHERE $paid GROUP BY c ORDER BY n DESC", [$ev['id']]);
@@ -384,7 +389,7 @@ function stats_tab(string $id): string
                                   FROM sessions s LEFT JOIN tickets t ON t.session_id = s.id WHERE s.event_id = ? GROUP BY s.id ORDER BY s.starts_at", [$ev['id']]) : [];
     $avg = $st['orders'] ? intdiv($st['revenue'], $st['orders']) : 0;
     $donations = (int)val("SELECT COALESCE(SUM(donation),0) FROM orders WHERE $paid", [$ev['id']]);
-    $refunds = one("SELECT COUNT(*) n, COALESCE(SUM(total),0) t FROM orders WHERE event_id = ? AND status = 'refunded'$ss", [$ev['id']]);
+    $refunds = one("SELECT COUNT(*) n, COALESCE(SUM(CASE WHEN status = 'refunded' THEN GREATEST(total, refunded_amount) ELSE refunded_amount END),0) t FROM orders WHERE event_id = ? AND (status = 'refunded' OR (status = 'paid' AND refunded_amount > 0))$ss", [$ev['id']]); // 4.11 : remboursements partiels compris
     $cap = Tickets::capacity($ev, $sid ? one('SELECT * FROM sessions WHERE id = ?', [$sid]) : null);
     if (input('csv')) {
         $rows = [['Date', 'Commandes', 'Billets', 'Montant']];

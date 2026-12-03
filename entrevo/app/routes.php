@@ -200,7 +200,7 @@ return [
     ['GET|POST', '/pro/evenements/{id}/formulaire', 'pro@form_fields'],
     ['GET|POST', '/pro/evenements/{id}/promos', 'pro@promos'],
     ['GET|POST', '/pro/evenements/{id}/acces', 'pro@access_points'],
-    ['GET', '/pro/evenements/{id}/participants', 'pro@attendees'],
+    ['GET|POST', '/pro/evenements/{id}/participants', 'pro@attendees'],
     ['GET|POST', '/pro/billets/{id}', 'tickets_admin@ticket_page'],
     ['GET|POST', '/pro/evenements/{id}/stock', 'tickets_admin@stock_page'],
     ['GET|POST', '/pro/evenements/{id}/annuler-reporter', 'event_changes@event_change_page'],

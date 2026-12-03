@@ -10,7 +10,7 @@ const B = BASE, C = CAPT;
   await p.goto(B + '/connexion'); await p.fill('#email', 'orga@demo.entrevo'); await p.fill('#password', 'demo1234'); await p.click('button.btn-lg'); await p.waitForLoadState();
   await p.goto(B + '/pro/evenements/1/guichet'); await p.waitForSelector('[data-rate]');
   await p.click('[data-rate] >> nth=0'); await p.click('[data-rate] >> nth=0'); await p.click('[data-rate] >> nth=3');
-  await p.fill('#disc', '10'); await p.click('[data-bill="100"]');
+  await p.fill('#disc', '10'); await p.fill('#given', '200'); // 4.11 : 100 € ne couvrait plus le total (144 €), l'encaissement était refusé
   console.log('total :', await p.textContent('#tot'), '| rendu :', (await p.textContent('#chg')).replace(/\s+/g, ' '));
   await p.fill('#fn', 'Hugo'); await p.fill('#ln', 'Guichet'); await p.screenshot({ path: C + 'guichet-1.png' });
   await p.click('#go'); await p.waitForSelector('#done:not([hidden])'); console.log('vente :', (await p.textContent('#dd')).trim());

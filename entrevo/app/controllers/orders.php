@@ -67,7 +67,7 @@ function orders_index(): string
     }
 
     $sum = one("SELECT COUNT(*) n, COALESCE(SUM(CASE WHEN o.status = 'paid' THEN o.total - o.refunded_amount END),0) revenue,
-                COALESCE(SUM(CASE WHEN o.status = 'paid' THEN (SELECT SUM(qty) FROM order_items i WHERE i.order_id = o.id) END),0) tickets $base", $p);
+                COALESCE(SUM(CASE WHEN o.status = 'paid' THEN (SELECT COUNT(*) FROM tickets t WHERE t.order_id = o.id AND t.status = 'valid' AND t.type IN ('ticket','invitation')) END),0) tickets $base", $p);
     $total = (int)$sum['n'];
     $pages = max(1, (int)ceil($total / ORDER_PER_PAGE));
     $page = max(1, min($pages, (int)input('page', 1)));
@@ -89,7 +89,7 @@ function orders_csv(array $list): never
         implode(' + ', array_map(fn($i) => $i['qty'] . ' × ' . $i['name'], all('SELECT qty, name FROM order_items WHERE order_id = ?', [$o['id']]))),
         money_input((int)$o['subtotal']), money_input((int)$o['discount']), (string)$o['promo_code'], money_input((int)($o['group_discount'] ?? 0)), money_input((int)$o['fees']), money_input((int)$o['total']), money_input((int)$o['refunded_amount']),
         money_input($o['method'] === 'online' ? (int)$o['organizer_amount'] : (int)$o['total'] - (int)$o['refunded_amount']), method_label($o['method']),
-        provider_label($o['provider'] ?: $o['pay_method']), strip_tags(badge($o['status'])), (string)$o['channel'] . (!empty($o['recovered_from']) ? ' (relance)' : ''), (string)$o['utm_source'],
+        provider_label($o['provider'] ?: $o['pay_method']), strip_tags(badge($o['status'])), channel_label((string)$o['channel']) . (!empty($o['recovered_from']) ? ' (relance)' : ''), (string)$o['utm_source'],
         !empty($o['referrer_order_id']) ? (string)val('SELECT ref FROM orders WHERE id = ?', [$o['referrer_order_id']]) : '', (string)$o['tags'], (string)$o['internal_note']];
     csv_download('commandes-' . date('Ymd') . '.csv', $rows);
 }

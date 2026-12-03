@@ -725,7 +725,7 @@ final class Tickets
                 SUM(t.status = 'valid' AND t.inside = 1) AS inside
             FROM rates r LEFT JOIN tickets t ON t.rate_id = r.id AND t.type IN ('ticket','invitation')$ss
             WHERE r.event_id = ? GROUP BY r.id ORDER BY r.sort, r.id", [$eventId]);
-        $o = one("SELECT COUNT(*) n, COALESCE(SUM(total),0) total, COALESCE(SUM(organizer_amount),0) org, COALESCE(SUM(commission),0) com
+        $o = one("SELECT COUNT(*) n, COALESCE(SUM(total - refunded_amount),0) total, COALESCE(SUM(organizer_amount),0) org, COALESCE(SUM(commission),0) com
                   FROM orders WHERE event_id = ? AND status = 'paid' AND (channel IS NULL OR channel <> 'systeme')$os", [$eventId]);
         $sold = array_sum(array_map(fn($r) => (int)$r['sold'], $byRate));
         return [

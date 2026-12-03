@@ -144,6 +144,7 @@ function event_form(?string $id = null): string
         }
         try { $logo = upload_image('ticket_logo'); if ($logo) $data['ticket_logo'] = $logo; } catch (RuntimeException $e) { $errors[] = $e->getMessage(); }
         if ($data['name'] === '') $errors[] = 'Il manque le nom de l\'événement.';
+        if (!$ev && !money_ok(input('first_price'))) $errors[] = 'Le prix du premier tarif n\'est pas un montant (exemple : 12,50).'; // 4.11
         if (!$data['starts_at']) $errors[] = 'Il manque la date de début.';
         if ($data['ends_at'] && $data['starts_at'] && $data['ends_at'] < $data['starts_at']) $errors[] = 'La fin avant le début ? Même Doc Brown n\'oserait pas';
         try { $img = upload_image('image'); if ($img) $data['image'] = $img; } catch (RuntimeException $e) { $errors[] = $e->getMessage(); }
@@ -192,9 +193,11 @@ function ev_dash_extra(array $ev): array
         COUNT(CASE WHEN o.method IN ('invitation','partner') THEN 1 END) inv, COUNT(CASE WHEN o.method IN ('import','accreditation') OR t.type IN ('accreditation','external') THEN 1 END) other
         FROM tickets t JOIN orders o ON o.id = t.order_id WHERE t.event_id = ? AND t.status = 'valid'", [$ev['id']]);
     $chan['held'] = (int)val("SELECT COALESCE(SUM(i.qty), 0) FROM order_items i JOIN orders o ON o.id = i.order_id WHERE o.event_id = ? AND o.status = 'pending' AND i.kind = 'rate' AND (o.expires_at IS NULL OR o.expires_at > NOW())", [$ev['id']]);
-    $w7 = (int)val("SELECT COUNT(*) FROM tickets t JOIN orders o ON o.id = t.order_id WHERE t.event_id = ? AND t.status = 'valid' AND o.paid_at >= NOW() - INTERVAL 7 DAY", [$ev['id']]);
-    $p7 = (int)val("SELECT COUNT(*) FROM tickets t JOIN orders o ON o.id = t.order_id WHERE t.event_id = ? AND t.status = 'valid' AND o.paid_at >= NOW() - INTERVAL 14 DAY AND o.paid_at < NOW() - INTERVAL 7 DAY", [$ev['id']]);
-    $trend = ['cur' => $w7, 'prev' => $p7, 'level' => $p7 >= 5 && $w7 < $p7 * 0.6 ? 'down' : ($w7 >= 5 && $w7 > max(1, $p7) * 1.4 ? 'up' : 'flat')];
+    // 4.11 : même calcul que les indicateurs « 7 j » (Insights::totals, jours calendaires, billets et invitations) pour ne plus afficher deux chiffres différents
+    $per = Insights::period(7);
+    $w7 = Insights::totals('o.event_id = ?', [$ev['id']], $per['from'], $per['to'])['tickets'];
+    $p7 = Insights::totals('o.event_id = ?', [$ev['id']], $per['pFrom'], $per['pTo'])['tickets'];
+    $trend = ['cur' => $w7, 'prev' => $p7, 'level' => $p7 >= 3 && $w7 < $p7 * 0.8 ? 'down' : ($w7 >= 3 && $w7 > max(1, $p7) * 1.2 ? 'up' : 'flat')];
     $money = one("SELECT COALESCE(SUM(CASE WHEN method = 'online' THEN total - refunded_amount END), 0) online, COALESCE(SUM(CASE WHEN method IN ('guichet','card') THEN total - refunded_amount END), 0) box,
         COALESCE(SUM(CASE WHEN method = 'online' AND provider IN ('stripe','paypal','sumup','mollie','alma') THEN organizer_amount END), 0) due FROM orders WHERE event_id = ? AND status = 'paid'", [$ev['id']]);
     $bal = Tickets::balance((int)$ev['organizer_id']);
@@ -282,7 +285,16 @@ function event_delete(string $id): never
     require_org();
     $ev = org_event((int)$id);
     if (val('SELECT id FROM orders WHERE event_id = ? LIMIT 1', [$ev['id']])) back(['error' => 'Cet événement a des commandes : impossible de le supprimer. Clôture-le plutôt.']);
-    foreach (['rates', 'promos', 'form_fields', 'access_points', 'scans'] as $t) q("DELETE FROM $t WHERE event_id = ?", [$ev['id']]);
+    // 4.11 : billets importés ou ventes de caisse sans commande bloquent aussi la suppression (données d'argent ou de contrôle).
+    foreach (['tickets' => 'des billets', 'pos_sales' => 'des ventes en caisse', 'wallet_tx' => 'des opérations cashless'] as $t => $what) {
+        try { if (val("SELECT 1 FROM $t WHERE event_id = ? LIMIT 1", [$ev['id']])) back(['error' => "Cet événement a $what : impossible de le supprimer. Clôture-le plutôt."]); } catch (Throwable $e) {}
+    }
+    // 4.11 : on nettoie aussi la configuration propre à l'événement (avant, ces lignes restaient orphelines).
+    foreach (['rates', 'rate_prices', 'promos', 'form_fields', 'access_points', 'scans', 'sessions', 'quota_groups', 'tasks', 'budget_lines', 'tracking_links', 'share_links',
+        'waitlist', 'sale_alerts', 'event_traffic', 'auto_codes', 'presale_access', 'ticket_stocks', 'place_holds', 'seat_holds', 'queue_entries', 'scan_messages',
+        'scan_operators', 'scan_devices', 'scan_conflicts', 'populations', 'performances', 'staff_shifts', 'carpools', 'products'] as $t) {
+        try { q("DELETE FROM $t WHERE event_id = ?", [$ev['id']]); } catch (Throwable $e) {}
+    }
     q('DELETE FROM events WHERE id = ?', [$ev['id']]);
     Audit::log('event.deleted', $ev['name']);
     redirect('/pro/evenements', ['success' => 'Événement supprimé.']);
@@ -388,7 +400,19 @@ function rates(string $id): string
             'session_prices' => ($sp = array_filter(array_map(fn($v) => trim((string)$v) === '' ? null : parse_money((string)$v), (array)($_POST['session_price'] ?? [])), fn($v) => $v !== null)) ? json_encode(array_map('intval', $sp)) : null,
             'after_rate_id' => ((int)input('after_rate_id') && (int)input('after_rate_id') !== $rid && val('SELECT id FROM rates WHERE id = ? AND event_id = ?', [(int)input('after_rate_id'), $ev['id']])) ? (int)input('after_rate_id') : null,
         ];
-        if ($data['name'] === '') back(['error' => 'Donne un nom à ce tarif.']);
+        // 4.11 : saisies refusées au lieu d'être corrigées en silence (prix illisible → 0 €, dates inversées), en gardant le formulaire rempli
+        $errs = [];
+        if ($data['name'] === '') $errs[] = 'Donne un nom à ce tarif.';
+        if (!money_ok(input('price'))) $errs[] = 'Le prix « ' . mb_substr((string)input('price'), 0, 20) . ' » n\'est pas un montant (exemple : 12,50).';
+        if (!money_ok(input('extra_fee'))) $errs[] = 'Les frais par billet ne sont pas un montant valide.';
+        foreach ((array)($_POST['session_price'] ?? []) as $v) if (!money_ok($v)) { $errs[] = 'Un prix par séance n\'est pas un montant valide.'; break; }
+        if ((int)input('quota') < 0) $errs[] = 'Le quota ne peut pas être négatif (0 = illimité).';
+        if ($data['sale_start'] && $data['sale_end'] && $data['sale_end'] <= $data['sale_start']) $errs[] = 'La fin des ventes est avant leur début.';
+        if ($data['visible_from'] && $data['visible_until'] && $data['visible_until'] <= $data['visible_from']) $errs[] = 'La fin de visibilité est avant son début.';
+        if ($errs) {
+            $_SESSION['rate_draft'] = ['id' => $rid ?: 'new', 'data' => ['_price_raw' => (string)input('price'), 'quota' => (int)input('quota')] + $data];
+            back(['error' => implode(' ', $errs)]);
+        }
         try { if ($img = upload_image('ticket_image')) $data['ticket_image'] = $img; } catch (RuntimeException $e) { back(['error' => $e->getMessage()]); } // 4.2 : visuel du billet par tarif
         if (!empty($_POST['ticket_image_clear'])) $data['ticket_image'] = null;
         try { $data['dyn_json'] = DynPrice::fromInput(); } catch (RuntimeException $e) { back(['error' => $e->getMessage()]); } // 3.2 : prix dynamiques
@@ -403,7 +427,7 @@ function rates(string $id): string
     }
     $org = current_org();
     $rates = all("SELECT r.*, (SELECT COUNT(*) FROM tickets t WHERE t.rate_id = r.id AND t.status = 'valid') sold,
-        (SELECT COUNT(*) FROM tickets t WHERE t.rate_id = r.id AND t.status = 'valid' AND t.created_at >= NOW() - INTERVAL 7 DAY) sold7,
+        (SELECT COUNT(*) FROM tickets t JOIN orders o ON o.id = t.order_id WHERE t.rate_id = r.id AND t.status = 'valid' AND o.status = 'paid' AND o.paid_at >= CURDATE() - INTERVAL 6 DAY) sold7,
         (SELECT COUNT(*) FROM tickets t WHERE t.rate_id = r.id AND t.status = 'valid' AND t.entries > 0) inside,
         (SELECT COALESCE(SUM(i.qty * i.unit_price), 0) FROM order_items i JOIN orders o ON o.id = i.order_id WHERE i.rate_id = r.id AND i.kind = 'rate' AND o.status = 'paid') revenue
         FROM rates r WHERE event_id = ? ORDER BY sort, id", [$ev['id']]);
@@ -551,6 +575,31 @@ function attendees(string $id): string
 {
     require_org();
     $ev = org_event((int)$id);
+    if (is_post()) { // 4.11 : actions groupées (pointer, annuler le pointage, renvoyer le billet)
+        require_once APP . '/controllers/tickets_admin.php';
+        $ids = array_slice(array_values(array_unique(array_map('intval', (array)($_POST['ids'] ?? [])))), 0, 500);
+        $act = (string)input('bulk');
+        if (!$ids || !in_array($act, ['checkin', 'checkout', 'resend'], true)) back(['error' => 'Sélectionne au moins un participant.']);
+        $in = implode(',', $ids);
+        $list = all("SELECT t.*, o.email o_email FROM tickets t JOIN orders o ON o.id = t.order_id WHERE t.event_id = ? AND t.status = 'valid' AND t.id IN ($in)", [$ev['id']]);
+        $ok = 0; $skip = 0;
+        foreach ($list as $t) {
+            if ($act === 'resend') {
+                $to = (string)($t['holder_email'] ?: $t['o_email']);
+                if (!is_email($to)) { $skip++; continue; }
+                try { ticket_send($t, one('SELECT * FROM orders WHERE id = ?', [$t['order_id']]), $ev, $to); $ok++; } catch (Throwable $e) { $skip++; }
+                continue;
+            }
+            if (($act === 'checkin' && (int)$t['entries'] > 0) || ($act === 'checkout' && !(int)$t['inside'])) { $skip++; continue; }
+            $r = Tickets::scan(['event' => $ev, 'code' => $t['code'], 'direction' => $act === 'checkin' ? 'in' : 'out', 'user' => user(), 'uuid' => bin2hex(random_bytes(8)), 'device' => 'back-office',
+                'session_id' => $t['session_id'] ?: null, 'force' => true]);
+            in_array($r['result'], ['ok', 'exit'], true) ? $ok++ : $skip++;
+        }
+        $skip += count($ids) - count($list);
+        $verb = ['checkin' => 'pointé(s) comme entré(s)', 'checkout' => 'sorti(s)', 'resend' => 'billet(s) renvoyé(s)'][$act];
+        Audit::log('attendees.bulk_' . $act, $ok . ' / ' . count($ids), (int)$ev['id']);
+        back([$ok ? 'success' : 'warning' => $ok . ' ' . $verb . ($skip ? ' · ' . $skip . ' ignoré(s) (déjà fait, annulé ou sans e-mail)' : '') . '.']);
+    }
     $q = trim((string)input('q'));
     $rate = (int)input('rate');
     $st = (string)input('st');
@@ -570,7 +619,11 @@ function attendees(string $id): string
     elseif ($st === 'out') $sql .= " AND t.status = 'valid' AND t.entries = 0";
     elseif ($st === 'cancelled') $sql .= " AND t.status = 'cancelled'";
     else $sql .= " AND t.status = 'valid'";
-    $rows = all($sql . ' ORDER BY t.last_name, t.first_name', $p);
+    // 4.11 : tri au choix
+    $sorts = ['name' => 't.last_name %s, t.first_name %s', 'rate' => 't.rate_name %s, t.last_name', 'bought' => 't.created_at %s, t.id %s', 'entry' => 't.checked_in_at IS NULL, t.checked_in_at %s'];
+    $sort = isset($sorts[(string)input('sort')]) ? (string)input('sort') : 'name';
+    $dir = strtolower((string)input('dir')) === 'desc' ? 'DESC' : 'ASC';
+    $rows = all($sql . ' ORDER BY ' . str_replace('%s', $dir, $sorts[$sort]), $p);
     $fields = all('SELECT * FROM form_fields WHERE event_id = ? ORDER BY sort, id', [$ev['id']]);
 
     $allCols = ['code' => 'Code billet', 'first' => 'Prénom', 'last' => 'Nom', 'rate' => 'Tarif', 'price' => 'Prix', 'status' => 'Statut', 'entered' => 'Entré', 'first_in' => 'Première entrée', 'session' => 'Date',
@@ -608,7 +661,11 @@ function attendees(string $id): string
     $rates = all('SELECT id, name FROM rates WHERE event_id = ? ORDER BY sort, id', [$ev['id']]);
     $sessions = Tickets::sessions((int)$ev['id'], false);
     $flt = ['session' => $sess, 'type' => $type, 'channel' => $chan, 'answer' => $ans, 'nfc' => input('nfc') === '1'];
-    return ev_page($ev, 'attendees', 'Participants', 'attendees', compact('rows', 'rates', 'q', 'rate', 'st', 'fields', 'sessions', 'flt', 'allCols'));
+    // 4.11 : pagination (une jauge de plusieurs milliers ne se charge plus d'un bloc)
+    $total = count($rows); $per = 100; $pages = max(1, (int)ceil($total / $per)); $page = max(1, min($pages, (int)input('page', 1)));
+    $counts = one("SELECT SUM(t.entries > 0) inn, SUM(t.inside = 1) inside FROM tickets t WHERE t.event_id = ? AND t.status = 'valid'", [$ev['id']]);
+    $rows = array_slice($rows, ($page - 1) * $per, $per);
+    return ev_page($ev, 'attendees', 'Participants', 'attendees', compact('rows', 'rates', 'q', 'rate', 'st', 'fields', 'sessions', 'flt', 'allCols', 'total', 'page', 'pages', 'per', 'sort', 'dir', 'counts'));
 }
 
 // ---------- Guichet & invitations ----------
@@ -760,7 +817,12 @@ function organization(): string
         $data = [];
         foreach (['name', 'email', 'phone', 'address', 'legal_name', 'siret', 'vat_number', 'description', 'website'] as $k) $data[$k] = trim((string)input($k)) ?: null;
         $data['iban'] = strtoupper(preg_replace('~\s+~', '', (string)input('iban'))) ?: null;
-        $data['bic'] = strtoupper(trim((string)input('bic'))) ?: null;
+        $data['bic'] = strtoupper(preg_replace('~\s+~', '', (string)input('bic'))) ?: null;
+        // 4.11 : coordonnées bancaires et SIRET vérifiés ; une valeur invalide n'écrase pas l'ancienne (le reste est enregistré)
+        $bad = [];
+        if ($data['iban'] && !iban_valid($data['iban'])) { $bad[] = 'l\'IBAN (clé de contrôle incorrecte)'; unset($data['iban']); }
+        if ($data['bic'] && !preg_match('~^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$~', $data['bic'])) { $bad[] = 'le BIC (8 ou 11 caractères)'; unset($data['bic']); }
+        if ($data['siret'] && !siret_ok($data['siret'])) { $bad[] = 'le SIRET / RNA (14 chiffres, ou W suivi de 9 chiffres)'; unset($data['siret']); }
         $data['fee_mode'] = input('fee_mode') === 'organizer' ? 'organizer' : 'buyer';
         foreach (['ga4_id', 'gtm_id', 'fb_pixel'] as $k) $data[$k] = preg_replace('~[^A-Za-z0-9-]~', '', (string)input($k)) ?: null;
         $data['order_copy_email'] = is_email(trim((string)input('order_copy_email'))) ? strtolower(trim((string)input('order_copy_email'))) : null; // 4.2
@@ -789,7 +851,7 @@ function organization(): string
         if (!$data['name'] || !is_email((string)$data['email'])) back(['error' => 'Nom et e-mail de contact obligatoires.']);
         update('organizers', $data, 'id = ?', [$org['id']]);
         Audit::log('org.updated', 'Profil de l\'organisation');
-        redirect('/pro/organisation', ['success' => 'C\'est enregistré.']);
+        redirect('/pro/organisation', $bad ? ['warning' => 'Enregistré, sauf ' . implode(', ', $bad) . ' : vérifie la saisie.'] : ['success' => 'C\'est enregistré.']);
     }
     [$pct, $fixed] = Tickets::feeRates($org);
     return pro_page('Mon organisation', 'organization', compact('org', 'pct', 'fixed'), 'org');
@@ -852,7 +914,11 @@ function finances_export(): never
                 $add($num, $d, $A('sales'), 'Ventes billetterie' . ($k === 'none' ? '' : ' ' . Vat::label((float)$k)), $o['ref'], $lib, 0, $v['ht']);
                 if ($v['vat']) $add($num, $d, $A('vat'), 'TVA collectée ' . Vat::label((float)$k), $o['ref'], $lib, 0, $v['vat']);
             }
-            if ((int)$o['refunded_amount']) { $n++; $rn = 'VT' . str_pad((string)$n, 6, '0', STR_PAD_LEFT); $add($rn, $d, $A('refunds'), 'Remboursements', $o['ref'], 'Remboursement ' . $o['ref'], (int)$o['refunded_amount'], 0); $add($rn, $d, $online ? $A('platform') : $A('cash'), $online ? 'Plateforme de billetterie' : 'Caisse', $o['ref'], 'Remboursement ' . $o['ref'], 0, (int)$o['refunded_amount']); }
+            if ((int)$o['refunded_amount']) { $n++; $rn = 'VT' . str_pad((string)$n, 6, '0', STR_PAD_LEFT);
+                // 4.11 : l'écriture de remboursement est datée du jour du remboursement (journal), plus du jour de la vente
+                $rd = (string)(val("SELECT MAX(created_at) FROM audit_log WHERE order_id = ? AND action LIKE '%refund%'", [$o['id']]) ?: ($o['cancelled_at'] ?? '') ?: '');
+                $rd = $rd !== '' ? date('Ymd', strtotime($rd)) : $d;
+                $add($rn, $rd, $A('refunds'), 'Remboursements', $o['ref'], 'Remboursement ' . $o['ref'], (int)$o['refunded_amount'], 0); $add($rn, $rd, $online ? $A('platform') : $A('cash'), $online ? 'Plateforme de billetterie' : 'Caisse', $o['ref'], 'Remboursement ' . $o['ref'], 0, (int)$o['refunded_amount']); }
         }
         foreach (all('SELECT * FROM payouts WHERE organizer_id = ? AND created_at BETWEEN ? AND ? ORDER BY created_at', [$org['id'], $from . ' 00:00:00', $to . ' 23:59:59']) as $p) {
             $n++; $num = 'BQ' . str_pad((string)$n, 6, '0', STR_PAD_LEFT); $d = date('Ymd', strtotime($p['created_at']));
