@@ -1,6 +1,7 @@
 <?php if ($result): ?>
 <div class="card mb" id="update-result" style="border-color:var(--green)">
   <h2>Version <?= e($result['version']) ?> installée</h2>
+  <?php if (array_key_exists('signed', $result)): ?><p class="u-fs14 <?= $result['signed'] ? 'muted' : 'u-red' ?>"><?= $result['signed'] ? 'Paquet signé et vérifié.' : 'Paquet non signé, installé avec ta confirmation.' ?></p><?php endif; ?>
   <p class="mb0">Avant : <?= e($result['previous']) ?> · <?= (int)$result['files'] ?> fichier(s) mis à jour<?= $result['deleted'] ? ', ' . (int)$result['deleted'] . ' supprimé(s)' : '' ?>. Sauvegarde : <span class="mono"><?= e($result['backup']) ?></span></p>
   <?php if ($result['notes']): ?><div class="notice mt prose"><?= e($result['notes']) ?></div><?php endif; ?>
   <p class="mt mb0" id="health" data-url="<?= url('/sante') ?>" data-rescue="<?= url('/maj-secours.php', ['jeton' => $result['rescue']]) ?>">Vérification que le site répond…</p>
@@ -22,6 +23,11 @@
         <b>Dépose ici le fichier maj-x.y.z.zip</b>
         <span class="muted dz-name">ou clique pour le choisir</span>
       </label>
+      <details class="mt unsigned-box"><summary class="muted u-fs14">Paquet non signé (fait par un autre prestataire) ?</summary>
+        <p class="muted u-fs14">Les paquets officiels sont signés et vérifiés avant d'être installés. Un paquet non signé peut contenir n'importe quel code : ne l'installe que si tu sais d'où il vient.</p>
+        <label class="check"><input type="checkbox" name="unsigned" value="1"> J'installe quand même ce paquet non signé</label>
+        <div class="field mb0"><label for="confirm_password">Ton mot de passe, pour confirmer</label><input type="password" id="confirm_password" name="confirm_password" autocomplete="current-password"></div>
+      </details>
       <div class="row mt between">
         <label class="check"><input type="checkbox" name="force" value="1"> Forcer (réinstaller ou revenir à une version plus ancienne)</label>
         <button class="btn btn-lg" data-confirm="Installer cette mise à jour ? Une sauvegarde est faite automatiquement avant.">Installer</button>

@@ -322,8 +322,16 @@ function checkout(string $slug): string
 
     if (is_post()) {
         $r = place_order($ev, $org, $cart, $session, $sum, $orderFields, $ticketFields, $waitlist, $partner);
-        if ($r['errors']) $errors = $r['errors'];
-        else redirect($r['url']);
+        if (!$r['errors']) redirect($r['url']);
+        // 4.12 : POST → redirection → GET. Le retour arrière ne redemande plus de renvoyer le formulaire ; erreurs et saisie gardées en session.
+        $keep = array_diff_key($_POST, array_flip(['_csrf', 'website', 'cgv']));
+        $_SESSION['checkout_back'][(int)$ev['id']] = ['errors' => $r['errors'], 'old' => $keep, 'at' => time()];
+        $qs = (string)($_SERVER['QUERY_STRING'] ?? '');
+        redirect('/e/' . $slug . '/infos' . ($qs !== '' && !preg_match('~[\r\n]~', $qs) ? '?' . $qs : ''));
+    }
+    if ($back = $_SESSION['checkout_back'][(int)$ev['id']] ?? null) {
+        unset($_SESSION['checkout_back'][(int)$ev['id']]);
+        if ((int)$back['at'] > time() - 1800) { $errors = (array)$back['errors']; $old = (array)$back['old'] + $old; }
     }
     $seatLabels = [];
     if ($map = Seating::map($ev)) foreach ($cart['seats'] as $list) foreach ($list as $k) $seatLabels[$k] = Seating::label($k, $map);
@@ -633,11 +641,13 @@ function event_password(string $slug): string
     [$ev] = public_event($slug, false);
     $error = null;
     if (is_post()) {
-        if ($ev['password'] && hash_equals((string)$ev['password'], trim((string)input('password')))) {
+        // 4.12 : 10 essais par quart d'heure et par adresse IP pour cet événement (le bon mot de passe passe toujours dans la limite)
+        if (!rate_limit('evpass-' . (int)$ev['id'] . '-' . client_ip(), 10, 900)) $error = 'Trop d\'essais. Patiente un quart d\'heure, ou demande le mot de passe à l\'organisateur.';
+        elseif ($ev['password'] && hash_equals((string)$ev['password'], trim((string)input('password')))) {
             $_SESSION['evpass'][$ev['id']] = 1;
             redirect('/e/' . $slug);
         }
-        $error = 'Mauvais mot de passe Demande-le à l\'organisateur.';
+        else $error = 'Mauvais mot de passe. Demande-le à l\'organisateur.';
     }
     return pub('password', ['ev' => $ev, 'error' => $error], $ev['name'], ['widget_ok' => true]);
 }

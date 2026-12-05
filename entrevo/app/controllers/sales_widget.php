@@ -90,6 +90,7 @@ function widget_order(string $slug): never
     if (!rate_limit('wo:' . client_ip(), 30, 600)) json_out(['errors' => ['Trop de tentatives : patiente quelques minutes.']], 429);
     $cart = wcart_build($ev, $_POST);
     if (!$cart['q']) json_out(['errors' => ['Choisis au moins un billet.']], 422);
+    if (setting('cgv') && empty($_POST['cgv'])) json_out(['errors' => ['Coche les conditions de vente.']], 422); // 4.12
     $session = !empty($cart['session']) ? one('SELECT * FROM sessions WHERE id = ? AND event_id = ? AND active = 1', [(int)$cart['session'], $ev['id']]) : null;
     $sum = cart_summary($ev, $org, $cart);
     $fields = applicable_fields($ev, array_keys($cart['q']));

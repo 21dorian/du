@@ -284,7 +284,7 @@ $fromPrice = $onSalePrices ? min($onSalePrices) : null;
         <div class="field mb0"><label for="dw-em">E-mail</label><input id="dw-em" type="email" name="email" required autocomplete="email" inputmode="email"><small data-email-hint>Tes billets arriveront ici.</small></div>
         <div class="field mb0"><label for="dw-ph">Téléphone <small class="muted">(facultatif)</small></label><input id="dw-ph" type="tel" name="phone" autocomplete="tel"></div>
         <div data-slot="fields"></div>
-        <label class="check dw-remember"><input type="checkbox" data-remember checked> <span>Me reconnaître sur cet appareil la prochaine fois</span></label>
+        <label class="check dw-remember"><input type="checkbox" data-remember> <span>Me reconnaître sur cet appareil la prochaine fois <small class="muted">(à éviter sur un appareil partagé)</small></span></label>
       </form>
     </section>
     <section class="dw-panel" data-panel="3" hidden>

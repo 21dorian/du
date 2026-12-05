@@ -178,8 +178,13 @@ $secret = fn($k) => setting($k) ? '•••••• (enregistré, laisser vide
   </div>
 <?php else: ?>
   <div class="card" style="max-width:900px">
-    <div class="field"><label>Conditions générales de vente</label><textarea name="cgv" rows="12"><?= $s('cgv') ?></textarea><small>Si rempli, l'acheteur doit les accepter avant de payer.</small></div>
-    <div class="field"><label>Mentions légales</label><textarea name="legal" rows="8"><?= $s('legal') ?></textarea></div>
+    <?php $tpl = input('modele') ? legal_templates() : []; // 4.12 : modèle prérempli, rien n'est enregistré sans « Enregistrer » ?>
+    <?php if (!trim((string)setting('cgv')) || !trim((string)setting('legal'))): ?>
+      <p class="notice warn"><?= $tpl ? 'Modèle chargé dans les champs vides. Remplace chaque passage entre crochets, relis (idéalement avec un juriste), puis enregistre.' : 'Tant que les CGV sont vides, les acheteurs paient sans accepter de conditions de vente.' ?>
+      <?php if (!$tpl): ?> <a href="<?= url('/admin/reglages', ['tab' => 'legal', 'modele' => 1]) ?>">Partir d'un modèle à compléter</a><?php endif; ?></p>
+    <?php endif; ?>
+    <div class="field"><label>Conditions générales de vente</label><textarea name="cgv" rows="12"><?= trim((string)setting('cgv')) === '' && $tpl ? e($tpl['cgv']) : $s('cgv') ?></textarea><small>Si rempli, l'acheteur doit les accepter avant de payer (site, tiroir d'achat et widget).</small></div>
+    <div class="field"><label>Mentions légales</label><textarea name="legal" rows="8"><?= trim((string)setting('legal')) === '' && $tpl ? e($tpl['legal']) : $s('legal') ?></textarea></div>
     <div class="field"><label>Infos société (pied des documents)</label><textarea name="company_info" rows="3"><?= $s('company_info') ?></textarea></div>
   </div>
 <?php endif; ?>

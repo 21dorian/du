@@ -593,3 +593,28 @@ function a11y_html(string $html): string
             return '<label' . $m[1] . ' for="' . $id . '">' . $m[2] . '</label>' . $m[3] . '<' . $m[4] . ' id="' . $id . '"' . $m[5] . $m[6] . '>';
         }, $html) ?? $html;
 }
+
+/** 4.12 : modèles de CGV et de mentions légales à compléter (rien n'est publié tant que le super-admin n'enregistre pas). */
+function legal_templates(): array
+{
+    $p = (string)setting('platform_name', 'Entrevo');
+    $fees = setting('refund_fees') === '1' ? 'Les frais de service sont remboursés avec le billet.' : 'Les frais de service ne sont pas remboursés, sauf annulation de l\'événement par l\'organisateur.';
+    $cgv = "Conditions générales de vente\n\n"
+        . "1. Objet\n{$p} est une plateforme de billetterie exploitée par [raison sociale, forme juridique, capital, adresse, RCS/SIRET]. Elle vend des billets au nom et pour le compte des organisateurs d'événements. L'organisateur de chaque événement est indiqué sur sa page ; il est seul responsable de l'événement.\n\n"
+        . "2. Commande\nLa commande est ferme après paiement. Les billets sont envoyés par e-mail à l'adresse indiquée et restent disponibles dans l'espace « Mes billets ». Vérifie ton adresse avant de valider.\n\n"
+        . "3. Prix\nLes prix sont indiqués en euros, toutes taxes comprises. Des frais de service peuvent s'ajouter ; ils sont affichés avant le paiement.\n\n"
+        . "4. Paiement\nLe paiement se fait en ligne auprès de nos prestataires de paiement sécurisés. Les places sont réservées pendant une durée limitée ; au-delà, elles sont remises en vente.\n\n"
+        . "5. Droit de rétractation\nConformément à l'article L221-28 12° du Code de la consommation, l'achat d'un billet pour un événement à date déterminée n'ouvre pas droit à rétractation.\n\n"
+        . "6. Annulation, report et remboursement\nEn cas d'annulation de l'événement par l'organisateur, le billet est remboursé. En cas de report, le billet reste valable pour la nouvelle date [préciser les conditions de remboursement]. Hors annulation, un remboursement n'est possible que si l'organisateur l'a prévu pour l'événement. {$fees}\n\n"
+        . "7. Billets et accès\nChaque billet comporte un code unique, valable pour une seule entrée. Toute copie est refusée après le premier passage. La revente hors de la plateforme est interdite (loi du 27 juin 1919). L'organisateur peut refuser l'accès en cas de non-respect de son règlement.\n\n"
+        . "8. Données personnelles\nLes données collectées servent à traiter la commande et l'accès à l'événement. Elles sont transmises à l'organisateur. Tu peux exercer tes droits (accès, rectification, suppression) en écrivant à [adresse e-mail].\n\n"
+        . "9. Réclamations et médiation\nPour toute réclamation : [adresse e-mail]. En cas de litige, tu peux recourir gratuitement au médiateur de la consommation [nom et coordonnées du médiateur].\n\n"
+        . "10. Droit applicable\nLes présentes conditions sont soumises au droit français.";
+    $legal = "Mentions légales\n\n"
+        . "Éditeur : [raison sociale], [forme juridique] au capital de [montant], [adresse], RCS [ville] [numéro], TVA [numéro].\n"
+        . "Directeur de la publication : [nom].\n"
+        . "Contact : " . ((string)setting('contact_email') ?: '[adresse e-mail]') . "\n\n"
+        . "Hébergeur : [nom de l'hébergeur, adresse, téléphone].\n\n"
+        . "Données personnelles : responsable de traitement [raison sociale] ; contact [adresse e-mail].";
+    return ['cgv' => $cgv, 'legal' => $legal];
+}

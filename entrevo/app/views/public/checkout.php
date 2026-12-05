@@ -39,8 +39,8 @@ $input = 'custom_field_html';?>
 
     <div class="card">
       <?php if ((int)($ev['reservations'] ?? 0) && (int)$sum['total'] > 0): ?><div class="resa-choice"><label class="check"><input type="radio" name="pay_later" value="" checked> <span><b>Payer maintenant</b> · billets tout de suite</span></label><label class="check"><input type="radio" name="pay_later" value="1"> <span><b>Réserver, payer plus tard</b> · places gardées <?= (int)$ev['reservation_days'] ?> jour(s)<?= $ev['reservation_text'] ? ' · ' . e((string)$ev['reservation_text']) : '' ?></span></label></div><?php endif; ?>
-      <?php if ((int)($ev['show_going'] ?? 0)): ?><label class="check"><input type="checkbox" name="show_public" value="1" <?= !empty($_POST['show_public']) ? 'checked' : '' ?>> <span>Afficher mon prénom dans « Ils y vont » sur la page de l'événement</span></label><?php endif; ?>
-      <label class="check"><input type="checkbox" name="optin" value="1" <?= !empty($_POST['optin']) ? 'checked' : '' ?>> <span>Je veux recevoir les prochains événements de <b><?= e($org['name']) ?></b> par e-mail (désinscription en un clic).</span></label>
+      <?php if ((int)($ev['show_going'] ?? 0)): ?><label class="check"><input type="checkbox" name="show_public" value="1" <?= !empty($old['show_public']) ? 'checked' : '' ?>> <span>Afficher mon prénom dans « Ils y vont » sur la page de l'événement</span></label><?php endif; ?>
+      <label class="check"><input type="checkbox" name="optin" value="1" <?= !empty($old['optin']) ? 'checked' : '' ?>> <span>Je veux recevoir les prochains événements de <b><?= e($org['name']) ?></b> par e-mail (désinscription en un clic).</span></label>
       <div style="height:10px"></div>
       <?= Buyers::ageFieldsHtml(Buyers::requiredAge($ev, array_values(array_map(fn($l) => $l['rate_id'], array_filter($sum['lines'], fn($l) => $l['kind'] === 'rate'))))) ?>
       <?php if (setting('cgv')): ?>

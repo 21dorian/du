@@ -10,10 +10,16 @@ declare(strict_types=1);
  *
  * Avant l'installation, tous les fichiers touchés sont sauvegardés dans storage/maj/ : retour arrière possible.
  * config.php, storage/ et uploads/ (vos données) ne peuvent jamais être modifiés par une mise à jour.
+ *
+ * 4.12 : signature. maj.json contient une empreinte globale de tous les fichiers (« empreinte », voir digest())
+ * et maj.sig la signature Ed25519 de maj.json. Un paquet modifié est refusé ; un paquet non signé n'est installé
+ * qu'avec une confirmation explicite et le mot de passe du super-admin.
  */
 final class Updater
 {
     public const APP_ID = 'entrevo';
+    /** Clé publique de signature des paquets officiels (la clé privée ne quitte jamais l'atelier). */
+    public const PUBLIC_KEY = '1cae5303ef1c1c60bca7458af2070ab3cb29ce9811720cd282fff83477dc3496';
     private const PROTECTED = ['config.php', 'storage/', 'uploads/', '.git/', 'maj-secours.php'];
 
     public static function dir(): string
@@ -55,7 +61,8 @@ final class Updater
             if (preg_match('~^([^/]+/)?maj\.json$~', $name, $m)) { $prefix = $m[1] ?? ''; break; }
         }
         if ($prefix === null) { $zip->close(); throw new RuntimeException('Fichier « maj.json » introuvable : ce n\'est pas un paquet de mise à jour Entrevo.'); }
-        $man = json_decode((string)$zip->getFromName($prefix . 'maj.json'), true);
+        $rawMan = (string)$zip->getFromName($prefix . 'maj.json');
+        $man = json_decode($rawMan, true);
         if (!is_array($man)) { $zip->close(); throw new RuntimeException('maj.json illisible.'); }
         if (($man['app'] ?? '') !== self::APP_ID) { $zip->close(); throw new RuntimeException('Ce paquet est destiné à une autre application.'); }
         if (empty($man['version'])) { $zip->close(); throw new RuntimeException('Numéro de version manquant dans maj.json.'); }
@@ -67,6 +74,7 @@ final class Updater
             $files[$i] = self::safe(substr($name, strlen($base)));
         }
         $delete = array_map([self::class, 'safe'], (array)($man['supprimer'] ?? []));
+        $signature = self::checkSignature($zip, $prefix, $rawMan, $man, $files);
         $zip->close();
         $cur = app_version();
         $warnings = [];
@@ -80,12 +88,44 @@ final class Updater
             while (!is_dir($dir) && $dir !== ROOT) $dir = dirname($dir);
             if (!is_writable($dir)) throw new RuntimeException('Droits d\'écriture insuffisants sur ' . $rel . ' (vérifiez les permissions des fichiers chez l\'hébergeur).');
         }
-        return ['manifest' => $man, 'files' => $files, 'delete' => $delete, 'current' => $cur, 'warnings' => $warnings];
+        return ['manifest' => $man, 'files' => $files, 'delete' => $delete, 'current' => $cur, 'warnings' => $warnings, 'signature' => $signature];
     }
 
-    public static function install(string $zipFile, bool $force, ?int $userId): array
+    /** 'ok' (signé et intact), 'none' (pas de signature) ; lève une exception si le paquet a été modifié. */
+    private static function checkSignature(ZipArchive $zip, string $prefix, string $rawMan, array $man, array $files): string
+    {
+        $sig = $zip->getFromName($prefix . 'maj.sig');
+        if ($sig === false) return 'none';
+        if (!function_exists('sodium_crypto_sign_verify_detached')) return 'none'; // extension absente : traité comme non vérifiable
+        $bin = base64_decode(trim((string)$sig), true);
+        if ($bin === false || strlen($bin) !== SODIUM_CRYPTO_SIGN_BYTES || !sodium_crypto_sign_verify_detached($bin, $rawMan, (string)hex2bin(self::PUBLIC_KEY))) {
+            throw new RuntimeException('Signature invalide : ce paquet n\'a pas été produit par l\'éditeur d\'Entrevo, ou il a été modifié. Installation refusée.');
+        }
+        $sums = [];
+        foreach ($files as $index => $rel) {
+            $data = $zip->getFromIndex($index);
+            if ($data === false) throw new RuntimeException('Fichier illisible dans le paquet : ' . $rel);
+            $sums[$rel] = hash('sha256', $data);
+        }
+        if (!hash_equals((string)($man['empreinte'] ?? ''), self::digest($sums))) {
+            throw new RuntimeException('Le contenu du paquet ne correspond pas à sa signature (fichier ajouté, retiré ou modifié). Installation refusée.');
+        }
+        return 'ok';
+    }
+
+    /** Empreinte globale : SHA-256 des lignes « chemin<TAB>sha256 » triées par chemin. */
+    public static function digest(array $sums): string
+    {
+        ksort($sums, SORT_STRING);
+        $s = '';
+        foreach ($sums as $rel => $h) $s .= $rel . "\t" . $h . "\n";
+        return hash('sha256', $s);
+    }
+
+    public static function install(string $zipFile, bool $force, ?int $userId, bool $unsignedOk = false): array
     {
         $info = self::inspect($zipFile);
+        if ($info['signature'] !== 'ok' && !$unsignedOk) throw new RuntimeException('Ce paquet n\'est pas signé. S\'il vient bien de toi ou de ton prestataire, coche « Paquet non signé » et confirme avec ton mot de passe.');
         if ($info['warnings'] && !$force) throw new RuntimeException(implode(' ', $info['warnings']) . ' Cochez « Forcer » pour l\'installer quand même.');
         $man = $info['manifest'];
 
@@ -128,7 +168,7 @@ final class Updater
         insert('update_log', ['version' => (string)$man['version'], 'previous' => $info['current'], 'action' => 'install',
             'notes' => (string)($man['notes'] ?? ''), 'backup' => $backupName, 'user_id' => $userId, 'created_at' => now()]);
 
-        return ['version' => $man['version'], 'previous' => $info['current'], 'files' => count($info['files']),
+        return ['version' => $man['version'], 'previous' => $info['current'], 'files' => count($info['files']), 'signed' => $info['signature'] === 'ok',
             'deleted' => count($info['delete']), 'backup' => $backupName, 'notes' => $man['notes'] ?? '', 'rescue' => $rescue];
     }
 

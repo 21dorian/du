@@ -120,6 +120,12 @@ function review_page(string $ref): string
     $ev = one('SELECT * FROM events WHERE id = ?', [$o['event_id']]);
     $org = one('SELECT * FROM organizers WHERE id = ?', [$o['organizer_id']]);
     $rev = one('SELECT * FROM reviews WHERE order_id = ?', [$o['id']]);
+    // 4.12 : pas d'avis avant le début de l'événement (de la séance achetée), sauf si un billet a déjà été scanné
+    $start = !empty($o['session_id']) ? (string)val('SELECT starts_at FROM sessions WHERE id = ?', [(int)$o['session_id']]) : '';
+    $start = $start ?: (string)$ev['starts_at'];
+    if (strtotime($start) > time() && !val('SELECT 1 FROM tickets WHERE order_id = ? AND entries > 0 LIMIT 1', [$o['id']])) {
+        return pub('review', compact('o', 'ev', 'org', 'rev') + ['done' => false, 'early' => $start], 'Ton avis · ' . $ev['name']);
+    }
     $note = max(0, min(5, (int)input('note')));
     $done = false;
     if (is_post() || ($note && !$rev)) {

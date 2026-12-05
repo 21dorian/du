@@ -87,6 +87,7 @@ function drawer_order(string $slug): never
     foreach (['waitlist', 'partner', 'gift'] as $k) if (isset($keep[$k])) $cart[$k] = $keep[$k];
     cart_set((int)$ev['id'], $cart);
     if (!$cart['q']) json_out(['ok' => false, 'errors' => ['Ton panier est vide.']]);
+    if (setting('cgv') && empty($_POST['cgv'])) json_out(['ok' => false, 'errors' => ['Coche les conditions de vente pour continuer']]); // 4.12 : vérifié côté serveur aussi
     $session = cart_session($ev, $cart);
     $sum = cart_summary($ev, $org, $cart);
     $fields = applicable_fields($ev, array_keys($cart['q']));

@@ -387,28 +387,37 @@ final class Buyers
         if (!$tickets) return ['why' => null, 'list' => []];
         if (array_filter($tickets, fn($t) => (int)$t['entries'] > 0)) return ['why' => 'Un billet de cette commande a déjà servi.', 'list' => []];
         if (array_filter($tickets, fn($t) => $t['holder_email'] || $t['resale_status'] === 'listed')) return ['why' => 'Un billet a été donné ou mis en revente : le changement de date n\'est plus possible.', 'list' => []];
+        if ((int)($o['exchanges'] ?? 0) >= self::EXCHANGE_MAX) return ['why' => 'Tu as déjà changé de date ' . self::EXCHANGE_MAX . ' fois : pour un nouveau changement, écris à l\'organisateur.', 'list' => []]; // 4.12
         $need = [];
         foreach ($tickets as $t) $need[(int)$t['rate_id']] = ($need[(int)$t['rate_id']] ?? 0) + 1;
         $list = [];
         foreach (Tickets::sessions((int)$ev['id']) as $s) {
             if ((int)$s['id'] === (int)$cur['id'] || strtotime((string)$s['starts_at']) < time() + 3600) continue;
-            $ok = true;
+            $ok = true; $why = 'Complet';
             foreach ($need as $rid => $n) {
                 $r = one('SELECT * FROM rates WHERE id = ?', [$rid]);
                 $only = $r ? Tickets::rateSessions($r) : [];
                 if (!$r || ($only && !in_array((int)$s['id'], $only, true)) || Tickets::remaining($r, $ev, $s) < $n) { $ok = false; break; }
+                // 4.12 : pas de passage gratuit vers une date plus chère (prix par séance)
+                if (RatesPlus::price($r, (int)$s['id']) > RatesPlus::price($r, (int)$cur['id'])) { $ok = false; $why = 'Plus chère'; break; }
             }
-            $list[] = $s + ['ok' => $ok];
+            $list[] = $s + ['ok' => $ok, 'why' => $ok ? null : $why];
         }
         return ['why' => null, 'list' => $list, 'current' => $cur, 'count' => count($tickets)];
     }
+
+    /** 4.12 : nombre maximal de changements de date par commande. */
+    public const EXCHANGE_MAX = 3;
 
     public static function exchange(array $o, array $ev, int $sessionId): ?string
     {
         $opt = self::exchangeOptions($o, $ev);
         if ($opt['why']) return $opt['why'];
         $target = array_values(array_filter($opt['list'], fn($s) => (int)$s['id'] === $sessionId && $s['ok']))[0] ?? null;
-        if (!$target) return 'Cette date n\'est pas disponible (complète ou passée).';
+        if (!$target) {
+            $off = array_values(array_filter($opt['list'], fn($s) => (int)$s['id'] === $sessionId))[0] ?? null;
+            return ($off['why'] ?? '') === 'Plus chère' ? 'Cette date est plus chère que la tienne : demande à l\'organisateur pour changer.' : 'Cette date n\'est pas disponible (complète ou passée).';
+        }
         db()->beginTransaction();
         try {
             q('SELECT id FROM events WHERE id = ? FOR UPDATE', [$ev['id']]);
