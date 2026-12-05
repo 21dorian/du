@@ -50,6 +50,7 @@ function organizer_detail(string $id): string
                 'fee_fixed' => $fixed === '' ? null : parse_money($fixed),
                 'fee_mode' => input('fee_mode') === 'organizer' ? 'organizer' : 'buyer',
             ], 'id = ?', [$org['id']]);
+            Audit::log('admin.fees', 'Commission ' . $org['name'] . ' : ' . ($org['fee_percent'] ?? 'défaut') . ' % + ' . ($org['fee_fixed'] ?? 'défaut') . ' → ' . ($pct === '' ? 'défaut' : $pct) . ' % + ' . ($fixed === '' ? 'défaut' : $fixed), null, null, (int)$org['id']); // 4.11
             back(['success' => 'Commission mise à jour (s\'applique aux prochaines commandes).']);
         }
         if ($a === 'approve') {
@@ -65,11 +66,20 @@ function organizer_detail(string $id): string
         if ($a === 'payout') {
             $amount = parse_money(input('amount'));
             if ($amount <= 0) back(['error' => 'Montant invalide.']);
+            // 4.11 : comme le reversement groupé, un reversement manuel ne dépasse pas le solde (sauf confirmation explicite).
+            $bal = Tickets::balance((int)$org['id']);
+            if ($amount > max(0, (int)$bal['balance']) && !input('over_balance')) back(['error' => 'Ce montant dépasse le solde dû (' . money(max(0, (int)$bal['balance'])) . '). Coche « je confirme » pour l\'enregistrer quand même.']);
             insert('payouts', ['organizer_id' => $org['id'], 'amount' => $amount, 'reference' => trim((string)input('reference')) ?: null,
                 'note' => trim((string)input('note')) ?: null, 'created_by' => $u['id'], 'created_at' => now()]);
+            Audit::log('admin.payout', 'Reversement ' . money($amount) . ' à ' . $org['name'] . (input('reference') ? ' · réf. ' . trim((string)input('reference')) : ''), null, null, (int)$org['id']); // 4.11
             back(['success' => 'Reversement de ' . money($amount) . ' enregistré.']);
         }
-        if ($a === 'delete_payout') { q('DELETE FROM payouts WHERE id = ? AND organizer_id = ?', [(int)input('payout_id'), $org['id']]); back(['success' => 'Reversement supprimé.']); }
+        if ($a === 'delete_payout') {
+            $po = one('SELECT * FROM payouts WHERE id = ? AND organizer_id = ?', [(int)input('payout_id'), $org['id']]);
+            q('DELETE FROM payouts WHERE id = ? AND organizer_id = ?', [(int)input('payout_id'), $org['id']]);
+            if ($po) Audit::log('admin.payout_deleted', 'Reversement supprimé : ' . money((int)$po['amount']) . ' du ' . short_date((string)$po['created_at']) . ' (' . $org['name'] . ')', null, null, (int)$org['id']); // 4.11
+            back(['success' => 'Reversement supprimé.']);
+        }
         if ($a === 'plan') {
             $pid = (int)input('plan_id') ?: null;
             if ($pid && !val('SELECT id FROM plans WHERE id = ?', [$pid])) back();
@@ -289,6 +299,7 @@ function settings(): string
                 if (!empty($_FILES[$fld]['tmp_name']) && is_uploaded_file($_FILES[$fld]['tmp_name'])) { $dir = STORAGE . '/wallet'; if (!is_dir($dir)) mkdir($dir, 0700, true); $dest = $dir . '/' . $fld . '.' . ($fld === 'apple_cert' ? 'p12' : 'pem'); move_uploaded_file($_FILES[$fld]['tmp_name'], $dest); set_setting($key, $dest); }
             }
         }
+        $changed = [];
         foreach ($fields as $f) {
             if (!array_key_exists($f, $_POST)) continue;
             $v = trim((string)$_POST[$f]);
@@ -301,9 +312,12 @@ function settings(): string
             if ($f === 'base_url') $v = rtrim($v, '/');
             if ($f === 'pay_host') $v = strtolower(preg_replace('~^https?://|/.*$~i', '', $v));
             if ($f === 'primary_color' && !preg_match('~^#[0-9a-fA-F]{6}$~', $v)) continue;
+            if ((string)setting($f) !== $v) $changed[] = $f; // 4.11
             set_setting($f, $v);
         }
-        foreach ($checks as $c) set_setting($c, checked($c));
+        foreach ($checks as $c) { if ((string)setting($c) !== (string)checked($c)) $changed[] = $c . '=' . checked($c); set_setting($c, checked($c)); }
+        // 4.11 : chaque modification des réglages est journalisée (noms des réglages seulement, jamais la valeur d'une clé secrète).
+        if ($changed) Audit::log('admin.settings', 'Réglages (' . $tab . ') modifiés : ' . mb_substr(implode(', ', $changed), 0, 400));
         if (input('test_email')) {
             try { Mailer::send((string)input('test_email'), 'Test ' . setting('platform_name'), '<p>Si tu lis ça, les e-mails marchent.</p>'); redirect('/admin/reglages?tab=emails', ['success' => 'E-mail de test envoyé à ' . input('test_email') . '.']); }
             catch (Throwable $e) { redirect('/admin/reglages?tab=emails', ['error' => 'Échec de l\'envoi : ' . $e->getMessage()]); }

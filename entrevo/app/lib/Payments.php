@@ -16,7 +16,8 @@ final class Payments
         if (setting('mollie_enabled') === '1' && setting('mollie_api_key')) $list['mollie'] = 'Mollie (CB, virement…)';
         if (setting('sumup_enabled') === '1' && setting('sumup_api_key') && setting('sumup_merchant_code')) $list['sumup'] = 'Carte bancaire (SumUp)';
         if (setting('alma_enabled') === '1' && setting('alma_api_key')) $list['alma'] = 'Payer en plusieurs fois sans frais (Alma)'; // 4.1
-        if (setting('demo_enabled') === '1') $list['demo'] = 'Paiement de démonstration';
+        // 4.11 : dès qu'un vrai prestataire est branché, la démo n'est plus proposée (sinon n'importe qui obtenait des billets sans payer).
+        if (setting('demo_enabled') === '1' && !$list) $list['demo'] = 'Paiement de démonstration';
         return $list;
     }
 

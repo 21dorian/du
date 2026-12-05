@@ -167,7 +167,13 @@ final class Tickets
         if ($code === '') return ['error' => null];
         $p = one('SELECT * FROM promos WHERE event_id = ? AND code = ? AND active = 1', [$eventId, $code]);
         if (!$p) return ['error' => 'Code inconnu.'];
-        if ((int)$p['max_uses'] > 0 && (int)$p['used'] >= (int)$p['max_uses']) return ['error' => 'Ce code a déjà été utilisé à fond.'];
+        if ((int)$p['max_uses'] > 0) {
+            // 4.11 : les commandes en attente de paiement (des autres acheteurs) comptent aussi, sinon le quota se dépassait.
+            $mine = array_values(array_filter((array)($_SESSION['orders'] ?? []), 'is_string'));
+            $pend = (int)val("SELECT COUNT(*) FROM orders WHERE event_id = ? AND promo_code = ? AND status = 'pending' AND expires_at > NOW()"
+                . ($mine ? ' AND ref NOT IN (' . implode(',', array_fill(0, count($mine), '?')) . ')' : ''), array_merge([$eventId, $code], $mine));
+            if ((int)$p['used'] + $pend >= (int)$p['max_uses']) return ['error' => 'Ce code a déjà été utilisé à fond.'];
+        }
         if ($p['valid_until'] && strtotime($p['valid_until']) < time()) return ['error' => 'Ce code a expiré. Trop tard, désolé.'];
         if (!empty($p['valid_from']) && strtotime($p['valid_from']) > time()) return ['error' => 'Ce code sera valable à partir du ' . fr_date($p['valid_from']) . '. Patience'];
         $p['rate_list'] = array_filter(array_map('intval', explode(',', (string)$p['rate_ids'])));
@@ -270,6 +276,11 @@ final class Tickets
             if (!empty($p['promo']) && (!$staff || !empty($p['staff_promo'])) && !$resale) {
                 $r = self::findPromo((int)$ev['id'], (string)$p['promo']);
                 if (!empty($r['error'])) $errors[] = $r['error']; else $promo = $r['promo'] ?? null;
+            }
+            // 4.11 : pas plus de 10 commandes en attente de paiement en même temps depuis une même adresse IP (sinon un script bloquait toute la jauge).
+            if (!$staff && !$resale && PHP_SAPI !== 'cli') {
+                $pendIp = (int)val("SELECT COUNT(*) FROM orders WHERE event_id = ? AND status = 'pending' AND method = 'online' AND ip = ? AND expires_at > NOW()", [$ev['id'], client_ip()]);
+                if ($pendIp >= 10) $errors[] = 'Trop de commandes en attente depuis ta connexion : finalise ou annule les précédentes, ou patiente quelques minutes.';
             }
             // 4.4 : limite de billets par acheteur (toutes commandes confondues, hors guichet et invitations)
             if (!$staff && (int)($ev['max_per_buyer'] ?? 0) > 0 && !empty($p['buyer']['email']) && !empty($p['quantities'])) {
@@ -456,8 +467,12 @@ final class Tickets
     }
 
     /** Valide le paiement et émet les billets (idempotent). */
+    /** 4.11 : id de la dernière commande que markPaid() a réellement fait passer à « payée » (décidé sous verrou). */
+    private static ?int $justPaid = null;
+
     public static function markPaid(int $orderId, array $extra = []): ?array
     {
+        self::$justPaid = null;
         db()->beginTransaction();
         try {
             $o = one('SELECT * FROM orders WHERE id = ? FOR UPDATE', [$orderId]);
@@ -503,6 +518,7 @@ final class Tickets
                 }
             }
             db()->commit();
+            self::$justPaid = $orderId;
             return one('SELECT * FROM orders WHERE id = ?', [$orderId]);
         } catch (Throwable $e) {
             if (db()->inTransaction()) db()->rollBack();
@@ -516,9 +532,24 @@ final class Tickets
      */
     public static function confirm(int $orderId, array $extra = [], bool $sendEmail = true): ?array
     {
-        $before = one('SELECT status FROM orders WHERE id = ?', [$orderId]);
+        // 4.11 : on ne déclenche la suite (e-mail, webhooks, revente) que si c'est CET appel qui a validé la commande, sous verrou :
+        // deux retours de paiement simultanés (webhook + navigateur) ne doublent plus les envois ni le règlement d'une revente.
         $o = self::markPaid($orderId, $extra);
-        if (!$o || $o['status'] !== 'paid' || ($before['status'] ?? '') === 'paid') return $o;
+        if (!$o || $o['status'] !== 'paid' || self::$justPaid !== $orderId) return $o;
+        // 4.11 : paiement arrivé après la fin de réservation (ex. session Stripe de 30 min contre 20 min de réservation) : l'argent est pris,
+        // on ne refuse pas, mais si la jauge est désormais dépassée on le signale à l'organisateur sur la commande et dans le journal.
+        try {
+            if (!empty($o['expires_at']) && strtotime((string)$o['expires_at']) < strtotime((string)$o['paid_at']) && (int)$o['event_id'] > 0
+                && ($ev = one('SELECT * FROM events WHERE id = ?', [$o['event_id']]))) {
+                $ses = $o['session_id'] ? one('SELECT * FROM sessions WHERE id = ?', [$o['session_id']]) : null;
+                $cap = self::capacity($ev, $ses);
+                if ($cap > 0 && self::eventUsed((int)$ev['id'], $ses ? (int)$ses['id'] : null) > $cap) {
+                    $msg = 'Paiement reçu après la fin de réservation : la jauge est dépassée. À vérifier (rembourser ou accepter la place en plus).';
+                    q('UPDATE orders SET internal_note = TRIM(CONCAT(COALESCE(internal_note, \'\'), \'\n\', ?)) WHERE id = ?', [$msg, $o['id']]);
+                    log_line('paiements', $o['ref'] . ' : ' . $msg);
+                }
+            }
+        } catch (Throwable $e) { log_line('paiements', 'Contrôle de jauge ' . $o['ref'] . ' : ' . $e->getMessage()); }
         try { if (class_exists('Resale') && $o['resale_id']) Resale::settle($o); } catch (Throwable $e) { log_line('revente', $o['ref'] . ' : ' . $e->getMessage()); }
         if ($o['waitlist_id']) q("UPDATE waitlist SET status = 'converted', order_id = ? WHERE id = ?", [$o['id'], $o['waitlist_id']]);
         if (!empty($o['quote_id'])) q("UPDATE quotes SET status = 'paid', order_id = ? WHERE id = ?", [$o['id'], $o['quote_id']]);

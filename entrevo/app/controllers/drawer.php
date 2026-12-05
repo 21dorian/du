@@ -109,7 +109,7 @@ function buyer_link_request(): never
 {
     $email = strtolower(trim((string)input('email')));
     $back = (string)input('back');
-    if (!preg_match('~^/[^/]~', $back)) $back = '/';
+    if (!preg_match('~^/(?![/\\\\])~', $back) || preg_match('~[\\\\\x00-\x1f]~', $back)) $back = '/'; // 4.11 : « /\exemple.org » sortait du site
     if (is_email($email) && (val("SELECT id FROM orders WHERE LOWER(email) = ? AND status IN ('paid','refunded') LIMIT 1", [$email]) || val('SELECT id FROM tickets WHERE holder_email = ? LIMIT 1', [$email])) && throttle_ok('lien-' . $email)) {
         $exp = time() + 1800;
         $tok = rtrim(strtr(base64_encode($email . '|' . $exp . '|' . buyer_sig($email, $exp)), '+/', '-_'), '=');
@@ -124,6 +124,8 @@ function throttle_ok(string $k): bool
     $key = 'thr_' . md5($k);
     $n = $_SESSION[$key] ?? 0;
     if ($n >= 3) return false;
+    // 4.11 : la limite par session se contournait avec un cookie neuf ; on limite aussi côté serveur (même clé, toutes sessions, et par adresse IP).
+    if (!rate_limit('thr-' . $k, 6, 3600) || !rate_limit('thr-ip-' . client_ip(), 60, 3600)) return false;
     $_SESSION[$key] = $n + 1;
     return true;
 }
@@ -133,7 +135,7 @@ function buyer_link(string $token): never
     $raw = base64_decode(strtr($token, '-_', '+/'), true) ?: '';
     [$email, $exp, $sig] = array_pad(explode('|', $raw), 3, '');
     $back = (string)input('r');
-    if (!preg_match('~^/[^/]~', $back)) $back = '/';
+    if (!preg_match('~^/(?![/\\\\])~', $back) || preg_match('~[\\\\\x00-\x1f]~', $back)) $back = '/'; // 4.11 : « /\exemple.org » sortait du site
     if (!is_email($email) || (int)$exp < time() || !hash_equals(buyer_sig($email, (int)$exp), $sig)) redirect($back, ['error' => 'Ce lien a expiré. Redemande-en un, ça prend 10 secondes.']);
     $o = one("SELECT first_name, last_name, email, phone FROM orders WHERE LOWER(email) = ? AND status IN ('paid','refunded') ORDER BY id DESC LIMIT 1", [$email]);
     $_SESSION['buyer'] = $o ?: ['email' => $email];

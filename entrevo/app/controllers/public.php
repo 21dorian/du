@@ -261,7 +261,7 @@ function cart_summary(array $ev, array $org, array $cart): array
         $r = one('SELECT * FROM rates WHERE id = ? AND event_id = ?', [$rid, $ev['id']]);
         if (!$r) continue;
         $price = RatesPlus::price($r, !empty($cart['session']) ? (int)$cart['session'] : null); // 4.1
-        if ($r['price_mode'] === 'free') $price = max($price, (int)($cart['prices'][$rid] ?? $price));
+        if ($r['price_mode'] === 'free') $price = min(max($price, (int)($cart['prices'][$rid] ?? $price)), 1000000); // 4.11 : même plafond (10 000 €) que la commande
         if (!empty($cart['partner'])) { $pa = one('SELECT * FROM partners WHERE id = ?', [$cart['partner']]); if ($pa && $pa['free']) $price = 0; }
         $lines[] = ['kind' => 'rate', 'rate_id' => (int)$r['id'], 'name' => I18n::en() && !empty($r['name_en']) ? $r['name_en'] : $r['name'], 'qty' => (int)$qty, 'unit_price' => $price, 'pack' => max(1, (int)$r['pack_size']),
             'seats' => $cart['seats'][$rid] ?? []];
@@ -372,6 +372,7 @@ function place_order(array $ev, array $org, array $cart, ?array $session, array 
     if (!empty($r['errors'])) return ['errors' => $r['errors']];
     $o = $r['order'];
     if ((int)$o['total'] > 0) { try { Risk::assess($o); } catch (Throwable $e) { log_line('fraude', $e->getMessage()); } }
+    else update('orders', ['ip' => client_ip()], 'id = ?', [$o['id']]); // 4.11 : l'IP sert aussi à limiter les commandes gratuites en attente
     if (input('birth_date') && Buyers::requiredAge($ev, array_keys($cart['q']))) update('orders', ['birth_date' => (string)input('birth_date')], 'id = ?', [$o['id']]);
     if (I18n::en()) update('orders', ['lang' => 'en'], 'id = ?', [$o['id']]); // 4.2 : e-mails et billets en anglais
     if (!empty($_POST['optin'])) { update('orders', ['marketing_optin' => 1], 'id = ?', [$o['id']]); q('DELETE FROM email_unsubscribes WHERE organizer_id = ? AND email = ?', [$org['id'], strtolower((string)$o['email'])]); }
@@ -473,7 +474,12 @@ function payment_choice(string $ref): string
 function payment_demo(string $ref): string
 {
     $o = order_by_ref($ref);
-    if (setting('demo_enabled') !== '1' || $o['provider'] !== 'demo') abort(404);
+    if (!isset(Payments::available()['demo']) || $o['provider'] !== 'demo') abort(404);
+    // 4.11 : une commande déjà payée renvoie à sa confirmation ; une commande expirée n'est plus payable (ses places ont pu être revendues).
+    if ($o['status'] === 'paid') redirect('/commande/' . $o['ref'] . '?t=' . $o['token']);
+    if ($o['status'] !== 'pending' || (!empty($o['expires_at']) && strtotime((string)$o['expires_at']) < time())) {
+        redirect(($sl = (string)val('SELECT slug FROM events WHERE id = ?', [$o['event_id']])) !== '' ? '/e/' . $sl : '/', ['error' => 'Le délai de paiement de cette commande est dépassé : les places ont été remises en vente. Refais ta sélection.']);
+    }
     if (is_post()) {
         Tickets::confirm((int)$o['id'], ['provider_payment' => 'demo']);
         
@@ -496,6 +502,12 @@ function payment_return(string $ref): never
 function payment_cancel(string $ref): never
 {
     $o = order_by_ref($ref);
+    // 4.11 : « Non, j'annule » (paiement de démo) annule vraiment : les places sont libérées tout de suite.
+    if (input('abandon') && $o['status'] === 'pending' && $o['provider'] === 'demo') {
+        q("UPDATE orders SET status = 'expired', expires_at = NOW() WHERE id = ? AND status = 'pending'", [$o['id']]);
+        q('DELETE FROM seat_holds WHERE order_id = ?', [$o['id']]);
+        redirect(($sl = (string)val('SELECT slug FROM events WHERE id = ?', [$o['event_id']])) !== '' ? '/e/' . $sl : '/', ['info' => 'Commande annulée : tes places sont remises en vente.']);
+    }
     redirect('/paiement/' . $o['ref'] . '?t=' . $o['token'], ['warning' => 'Paiement annulé. Pas de souci, tes places t\'attendent encore un peu']);
 }
 
@@ -605,6 +617,8 @@ function throttle_ok_pub(string $k): bool
     $key = 'thr_' . md5($k);
     $n = $_SESSION[$key] ?? 0;
     if ($n >= 3) return false;
+    // 4.11 : la limite par session se contournait avec un cookie neuf ; on limite aussi côté serveur (même clé, toutes sessions, et par adresse IP).
+    if (!rate_limit('thr-' . $k, 6, 3600) || !rate_limit('thr-ip-' . client_ip(), 60, 3600)) return false;
     $_SESSION[$key] = $n + 1;
     return true;
 }
@@ -758,6 +772,8 @@ function refund_request(string $ref): never
     if (!$ev['refund_request_enabled'] || $o['status'] !== 'paid' || $o['refund_requested_at']) redirect($back);
     if ($ev['refund_deadline'] && strtotime($ev['refund_deadline']) < time()) redirect($back, ['error' => 'La date limite pour demander un remboursement est passée.']);
     if (val("SELECT id FROM tickets WHERE order_id = ? AND entries > 0 LIMIT 1", [$o['id']])) redirect($back, ['error' => 'Un billet de cette commande a déjà servi, pas de remboursement possible.']);
+    // 4.11 : un billet donné à un ami lui appartient : rembourser la commande l'annulerait sans qu'il le sache.
+    if (val("SELECT id FROM tickets WHERE order_id = ? AND holder_email IS NOT NULL AND holder_email <> '' AND status = 'valid' LIMIT 1", [$o['id']])) redirect($back, ['error' => 'Un billet de cette commande a été donné à quelqu\'un : pas de remboursement en ligne. Contacte l\'organisateur.']);
     update('orders', ['refund_requested_at' => now(), 'refund_reason' => mb_substr(trim((string)input('reason')), 0, 500)], 'id = ?', [$o['id']]);
     $org = one('SELECT * FROM organizers WHERE id = ?', [$o['organizer_id']]);
     if (class_exists('AppPush')) AppPush::alert((int)$org['id'], 'refund', 'Demande de remboursement', trim($o['first_name'] . ' ' . $o['last_name']) . ' · ' . money((int)$o['total']) . ' · ' . $ev['name'], '/pro/commandes/' . $o['id'], (int)$ev['id']); // 4.3

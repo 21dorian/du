@@ -28,7 +28,12 @@ function admin_fraud(): string
             Audit::log('risk.blocked', Risk::KINDS[$kind] . ' ' . $v);
             back(['success' => 'Ajouté à la liste de blocage.']);
         }
-        if ($a === 'unblock') { q('DELETE FROM risk_blocks WHERE id = ?', [(int)input('block_id')]); back(['success' => 'Retiré de la liste.']); }
+        if ($a === 'unblock') {
+            $bk = one('SELECT * FROM risk_blocks WHERE id = ?', [(int)input('block_id')]);
+            q('DELETE FROM risk_blocks WHERE id = ?', [(int)input('block_id')]);
+            if ($bk) Audit::log('risk.unblocked', (Risk::KINDS[$bk['kind']] ?? $bk['kind']) . ' ' . $bk['value']); // 4.11
+            back(['success' => 'Retiré de la liste.']);
+        }
         if ($a === 'settings') {
             set_setting('risk_threshold', (string)max(10, min(100, (int)input('risk_threshold'))));
             set_setting('risk_ip_hour', (string)max(2, min(100, (int)input('risk_ip_hour'))));

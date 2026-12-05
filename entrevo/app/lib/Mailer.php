@@ -25,6 +25,8 @@ final class Mailer
             $m->isMail();
         }
         $from = (string)(setting('mail_from') ?: setting('smtp_user') ?: ('no-reply@' . preg_replace(['~^www\.~', '~:\d+$~'], '', $_SERVER['HTTP_HOST'] ?? 'localhost')));
+        // 4.11 : sur une adresse IP ou un nom sans domaine (no-reply@127.0.0.1), l'expéditeur était refusé et AUCUN e-mail ne partait.
+        if (!filter_var($from, FILTER_VALIDATE_EMAIL) && is_email((string)setting('contact_email'))) $from = (string)setting('contact_email');
         $wl = class_exists('WhiteLabel') ? WhiteLabel::mailOrg() : null;
         $m->setFrom($from, $fromName ?: ($wl ? (WhiteLabel::settings($wl)['mail_name'] ?: $wl['name']) : (string)(setting('mail_from_name') ?: setting('platform_name'))));
         $m->isHTML(true);

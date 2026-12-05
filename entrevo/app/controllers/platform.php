@@ -159,7 +159,9 @@ function payouts_page(): string
             exit;
         }
         if ($a === 'cancel_batch') {
+            $sum = (int)val('SELECT COALESCE(SUM(amount),0) FROM payouts WHERE batch = ?', [(string)input('batch')]);
             q('DELETE FROM payouts WHERE batch = ?', [(string)input('batch')]);
+            Audit::log('admin.batch_cancelled', 'Lot SEPA ' . (string)input('batch') . ' annulé (' . money($sum) . ')'); // 4.11
             back(['success' => 'Lot annulé : les soldes sont revenus.']);
         }
         back();
@@ -217,6 +219,11 @@ function health_page(): string
     $mails = []; for ($i = 6; $i >= 0; $i--) $mails[date('d/m', strtotime("-$i days"))] = (int)setting('mails_' . date('Ymd', strtotime("-$i days")), 0);
     $add('E-mails', 'Envoi', setting('smtp_host') ? 'ok' : 'warn', setting('smtp_host') ? 'SMTP ' . setting('smtp_host') : 'fonction mail() de l\'hébergement', setting('smtp_host') ? '' : 'Configure un SMTP (Réglages › E-mails) pour éviter les spams');
     $add('E-mails', 'Envoyés aujourd\'hui / 7 jours', 'ok', end($mails) . ' / ' . array_sum($mails));
+    // 4.11 : échecs d'envoi récents (journal emails.log), pour ne plus découvrir trop tard que rien ne part.
+    $fails = 0; $lf = STORAGE . '/logs/emails.log';
+    if (is_file($lf)) { $since = date('Y-m-d H:i:s', time() - 86400); foreach (array_slice(file($lf, FILE_IGNORE_NEW_LINES) ?: [], -500) as $ln) if (substr($ln, 1, 19) >= $since) $fails++; }
+    $add('E-mails', 'Échecs d\'envoi (24 h)', $fails ? 'warn' : 'ok', (string)$fails, $fails ? 'Vérifie l\'adresse d\'expédition et le SMTP (Réglages › E-mails) : storage/logs/emails.log donne le détail.' : '');
+    $add('Paiements', 'Démo à côté d\'un vrai prestataire', setting('demo_enabled') === '1' && array_diff(array_keys(Payments::available()), ["demo"]) ? 'warn' : 'ok', setting('demo_enabled') === '1' && array_diff(array_keys(Payments::available()), ["demo"]) ? 'démo cochée, mais plus proposée aux acheteurs' : 'non', '');
     // paiements
     $prov = Payments::available();
     $add('Paiements', 'Prestataires actifs', !$prov || array_keys($prov) === ['demo'] ? 'warn' : 'ok', $prov ? implode(', ', array_map('provider_label', array_keys($prov))) : 'aucun');
