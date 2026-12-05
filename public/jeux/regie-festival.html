@@ -6714,6 +6714,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
       if (t.hub) { var HG = Sim.hubGeo(ev, b); mark(HG.xIn + 4.5, HG.xOut - 4.5, HG.zPlat0 + 0.6, HG.zPlat1 - 0.2, 0); mark(HG.walkX - 2, HG.walkX + 2, f.z0 - 1, HG.zPlat0 + 1, 0); }
     });
     Sim.roadRails(ev).forEach(function (r) { mark(Math.min(r[0], r[2]), Math.max(r[0], r[2]), r[1] - 0.5, r[1] + 0.5, 1); });
+    if (V.fence) { var rzN = Sim.roadZ(ev), xsN = Sim.crossings(ev).map(function (c) { return c.x; }).sort(function (a, c) { return a - c; }), curN = E.x0; xsN.concat([E.x1 + 4]).forEach(function (cx) { if (cx - 3.5 > curN) mark(curN, cx - 3.5, rzN - 4.4, rzN + 4.4, 1); curN = cx + 3.5; }); }
     if (S && S.barriers) S.barriers.forEach(function (br) { var n = Math.ceil(Math.hypot(br.x1 - br.x0, br.z1 - br.z0) / 0.7) + 1; for (var i = 0; i <= n; i++) { var x = br.x0 + (br.x1 - br.x0) * i / n, z = br.z0 + (br.z1 - br.z0) * i / n, cx = Math.floor((x - gx0) / CS), cz = Math.floor((z - gz0) / CS); if (cx >= 0 && cz >= 0 && cx < NX && cz < NZ && grid[cz * NX + cx] !== 1) grid[cz * NX + cx] = 3; } });
     NAV = { CS: CS, gx0: gx0, gz0: gz0, NX: NX, NZ: NZ, grid: grid, fields: {}, ev: ev, ver: (NAV ? NAV.ver + 1 : 1) };
     Sim.nav = NAV; return NAV;
@@ -8102,13 +8103,18 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     var e = S.ev, cfg = Sim.roadCfg(e), mode = roadMode(), conflict = mode === "filter" ? 0 : mode === "open" ? 1 : 0.5, cs = Sim.crossings(e), t = S.t; S.cross = S.cross || {};
     cs.forEach(function (c) { var st = S.cross[c.id] || (S.cross[c.id] = { acc: 0, flow: 0, wait: 0, carF: 1 }); st.flow += (st.acc / Math.max(0.01, gm) - st.flow) * Math.min(1, 0.25 * gm); st.acc = 0; });
     var hards = e.layout.filter(function (b) { return D.BT[b.k].hard; }), order = cs.slice().sort(function (a, c) { return S.cross[c.id].flow - S.cross[a.id].flow; }), tended = Math.floor(((S.staff.crossAg || 0) + (S.staff.polTraffic || 0)) / 2), capF = 1;
-    order.forEach(function (c, i) { var st = S.cross[c.id], sh = { ped: 0.65, bal: 0.5, car: 0.3 }[cfg.crossMode[c.id] || "bal"], f = st.flow; st.tended = i < tended;
+    // répartition des signaleurs : d'abord les passages les plus fréquentés, plus d'agents là où le flux est fort
+    var alloc = {}, left = (S.staff.crossAg || 0) + (S.staff.polTraffic || 0); order.forEach(function (c, i) { var f0 = S.cross[c.id].flow, want = f0 > 14 ? 6 : f0 > 6 ? 4 : f0 > 1 || i === 0 ? 2 : 0, give = Math.min(want, left); if (give >= 2) { alloc[c.id] = give; left -= give; } });
+    order.forEach(function (c) { if (left >= 2 && !alloc[c.id]) { alloc[c.id] = 2; left -= 2; } });
+    order.forEach(function (c) { if (left > 0 && alloc[c.id] && alloc[c.id] < 6) { var add = Math.min(6 - alloc[c.id], left); alloc[c.id] += add; left -= add; } });
+    order.forEach(function (c, i) { var st = S.cross[c.id], sh = { ped: 0.65, bal: 0.5, car: 0.3 }[cfg.crossMode[c.id] || "bal"], f = st.flow; st.tended = (alloc[c.id] || 0) >= 2; st.ag = alloc[c.id] || 0;
       if (hards.some(function (h) { return Math.abs(h.x - c.x) < 14; }) || Sim.endWalk() >= 1) { st.tended = true; st.free = true; st.wait = 0; st.carF = 1; return; } st.free = false;
       if (S.closing && e.tr.exitPlan) sh = Math.max(sh, 0.8);
       if (st.tended) { st.wait = (1 - sh) * 1.6 * conflict; st.carF = 1 - sh * Math.min(1, f / 25) * conflict * 0.9; }
       else { st.wait = 0.1; st.carF = 1 - Math.min(0.75, f / 35) * conflict;
         if (f > 12 && conflict > 0 && !(S.hitT > t - 30) && Math.random() < 1 - Math.exp(-0.0015 * f / 12 * conflict * (S.closing && e.tr.exitPlan ? 0.3 : 1) * gm)) { S.hitT = t; S.sat -= 5; S.stats.roadHit = (S.stats.roadHit || 0) + 1; L.spawnInc("med", c.x, Sim.roadZ(e), 20, { grave: true, road: true }); L.log("Un piéton renversé au passage x" + c.x + " : la foule traverse sans signaleur.", "r", "Transports"); } }
       capF = Math.min(capF, st.carF); });
+
     S.road.capF = clamp(capF, 0.25, 1);
     // barrages : deux agents de circulation par barrage, sinon le filtrage ralentit l'entrée des parkings
     var nb = e.layout.filter(function (b) { return D.BT[b.k].road; }).length; S.road.blockF = mode === "filter" && nb ? clamp((S.staff.traffic + (S.staff.polRoad || 0) * 2) / (nb * 2), 0.6, 1) : 1;
@@ -9136,11 +9142,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     var k = s.userData.base.y / h; s.userData.base.x = w * k; s.scale.copy(s.userData.base).multiplyScalar(SK * (s.userData.k || 1));
   }
   // panneau texte plat (enseigne, menu), texture canvas
-  function signTex(lines, w, h, opt) {
-    opt = opt || {}; var c = document.createElement("canvas"); c.width = w; c.height = h; var x = c.getContext("2d");
+  function signTex(lines, w0, h0, opt) {
+    opt = opt || {}; var K = Math.max(1, Math.min(4, 360 / Math.max(1, w0))), w = Math.round(w0 * K), h = Math.round(h0 * K); var c = document.createElement("canvas"); c.width = w; c.height = h; var x = c.getContext("2d");
     x.fillStyle = opt.bg || "#111"; x.fillRect(0, 0, w, h); if (opt.border) { x.strokeStyle = opt.border; x.lineWidth = Math.max(2, h * 0.04); x.strokeRect(x.lineWidth / 2, x.lineWidth / 2, w - x.lineWidth, h - x.lineWidth); }
     x.textAlign = "center"; x.textBaseline = "middle"; var n = lines.length;
-    lines.forEach(function (l, i) { var fs = l.s || Math.floor(h / (n + 0.6) * 0.8); x.font = (l.w || "800") + " " + fs + "px " + FONT; x.fillStyle = l.c || opt.color || "#fff"; if (opt.glow) { x.shadowColor = l.c || opt.color; x.shadowBlur = fs * 0.4; } x.fillText(l.t, w / 2, h * (i + 0.5 + (opt.dy || 0)) / n); });
+    lines.forEach(function (l, i) { var fs = Math.min(l.s ? l.s * K : Math.floor(h / (n + 0.6) * 0.8), Math.floor(h / n * 0.82)); x.font = (l.w || "800") + " " + fs + "px " + FONT; var mw = x.measureText(l.t).width; if (mw > w * 0.9) { fs = Math.floor(fs * w * 0.9 / mw); x.font = (l.w || "800") + " " + fs + "px " + FONT; } x.fillStyle = l.c || opt.color || "#fff"; if (opt.glow) { x.shadowColor = l.c || opt.color; x.shadowBlur = fs * 0.4; } x.fillText(l.t, w / 2, h * (i + 0.5 + (opt.dy || 0)) / n); });
     var t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
   }
   function ring(r1, r2, col, op) { var m = new THREE.Mesh(new THREE.RingGeometry(r1, r2, 48), new THREE.MeshBasicMaterial({ color: col || 0xECE8DC, transparent: true, opacity: op || 0.95, side: THREE.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.06; return m; }
@@ -10002,7 +10008,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     ev.layout.forEach(function (b) {
       seen[b.id] = 1; var e = bmap[b.id], sig = JSON.stringify(b) + (D.BT[b.k].entry ? ev.name + ev.ground : "");
       if (e && e.sig === sig) return;
-      if (e) { LG.remove(e.g); I.disposeTree(e.g); I.hit = I.hit.filter(function (m) { return m.userData.id !== b.id; }); }
+      if (e) { LG.remove(e.g); I.disposeTree(e.g); I.hit = I.hit.filter(function (m) { return m.userData.id !== b.id; }); if (e.sblk) { I.overG.remove(e.sblk.g); I.disposeTree(e.sblk.g); } if (e.block) { I.overG.remove(e.block); I.disposeTree(e.block); } }
       var T = D.BT[b.k], g = new THREE.Group(); g.position.set(b.x, 0, b.z); if (!force || W.animNext) { g.userData.grow = 0; g.position.y = 14; g.visible = true; } g.rotation.y = (b.rot || 0) * Math.PI / 2; LG.add(g);
       if (T.entry || T.exit || b.k === "staffgate") { var n = Sim.outward(ev, b); g.rotation.y = Math.atan2(n[0], n[1]); }
       var parts = (BUILD[b.k] || function () { return {}; })(b, g, T) || {};
@@ -10013,7 +10019,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
       var al = label("ALERTE", { bg: "#FFB020", h: T.stage ? 2 : 1.2, minW: 330 }); al.position.set(0, ALERT_H[b.k] || 4, 0); al.visible = false; g.add(al);
       bmap[b.id] = { b: b, g: g, parts: parts, sig: sig, sel: sel, name: nm, alert: al, T: T };
     });
-    Object.keys(bmap).forEach(function (id) { if (!seen[id]) { LG.remove(bmap[id].g); I.disposeTree(bmap[id].g); I.hit = I.hit.filter(function (m) { return m.userData.id !== id; }); if (bmap[id].block) { I.overG.remove(bmap[id].block); } delete bmap[id]; } });
+    Object.keys(bmap).forEach(function (id) { if (!seen[id]) { LG.remove(bmap[id].g); I.disposeTree(bmap[id].g); I.hit = I.hit.filter(function (m) { return m.userData.id !== id; }); if (bmap[id].block) { I.overG.remove(bmap[id].block); } if (bmap[id].sblk) { I.overG.remove(bmap[id].sblk.g); I.disposeTree(bmap[id].sblk.g); } delete I.sweep[id]; delete bmap[id]; } });
     Object.keys(bmap).forEach(function (id) { var e = bmap[id]; if (e.name) relabel(e.name, Sim.bName(e.b, ev), null, e.T.stage ? "#ECE8DC" : null); });
     buildDeco(ev);
     I.layoutVer = (I.layoutVer || 0) + 1;
@@ -10037,7 +10043,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     Sim.roadRails(ev).forEach(function (r) { decoG.add(I.barrierLine([[r[0], r[1]], [r[2], r[3]]], 0xc9ced6)); });
     // totems d'orientation aux passages et à mi-esplanade
     var free = function (x, z, r) { return !ev.layout.some(function (b) { var f = Sim.visFp(b); return x > f.x0 - r && x < f.x1 + r && z > f.z0 - r && z < f.z1 + r; }) && !ents.some(function (b) { var a = Sim.approachRect(ev, b); return x > a.x0 - r && x < a.x1 + r && z > a.z0 - r && z < a.z1 + r; }); };
-    crs.forEach(function (c, i) { [-1, 1].forEach(function (sd) { var x = c.x + sd * 6.5, z = rz - 8; if (!free(x, z, 1.5)) return; var g = new THREE.Group(); g.position.set(x, 0, z); decoG.add(g); box(1.1, 3.2, 0.3, std(0x16171d), 0, 1.6, 0, g); I.signPanel(g, sd < 0 ? [{ t: "ENTRÉE ↑", c: "#fff", s: 26 }, { t: "festival", c: "#9fd", s: 18 }] : [{ t: "NAVETTES ↓", c: "#4DC3FF", s: 22 }, { t: "PARKINGS ← →", c: "#FFB020", s: 22 }], 1.0, 1.4, 0, 2.3, 0.17, { bg: "#16171d", glow: true }); }); });
+    crs.forEach(function (c, i) { [-1, 1].forEach(function (sd) { var x = c.x + sd * 6.5, z = rz - 8; if (!free(x, z, 1.5)) return; var g = new THREE.Group(); g.position.set(x, 0, z); decoG.add(g); box(1.5, 3.4, 0.3, std(0x16171d), 0, 1.7, 0, g); I.signPanel(g, sd < 0 ? [{ t: "ENTRÉE" }, { t: "FESTIVAL", c: "#9fd" }] : [{ t: "NAVETTES", c: "#4DC3FF" }, { t: "PARKINGS", c: "#FFB020" }], 1.4, 1.5, 0, 2.5, 0.17, { bg: "#16171d" }); }); });
     // mâts d'éclairage, bancs, jardinières, répartis sur l'esplanade
     var pm = std(0x3a3d44, 0, 0, 0.5), wood = std(0x7a5a3a, 0, 0, 0.8), pot = std(0x55595f, 0, 0, 0.9), leaf = own(0x3f6a2a, 0, 0, 0.9, { flatShading: true });
     for (var x = pl.x0 + 14; x < pl.x1 - 10; x += 26) for (var r = 0; r < 2; r++) { var z = pl.z0 + 18 + r * (pl.z1 - pl.z0 - 26) + (x % 3); if (!free(x, z, 2.5)) continue;
@@ -10193,7 +10199,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
         if (P.band) { var ga = set ? Sim.artist(ev, set.art) : null, isDJ = ga && /house|techno|dnb|disco/.test(ga.g); P.band.visible = !!ga && !off && !isDJ; P.dj.visible = !!ga && !off && isDJ; if (!I.reduce && ga && !off) P.musicians.forEach(function (m, mi) { m.position.y = (mi === 0 ? 0.5 : 0) + Math.abs(Math.sin(clock * W.beat * Math.PI + mi)) * 0.12; m.rotation.y = Math.sin(clock * 0.7 + mi) * 0.3; }); }
         if (P.pyro) { var pa = set ? Sim.artist(ev, set.art) : null, burst = !off && hot && night && pa && pa.pop >= 55 && !I.reduce && Math.floor(clock * (W.beat || 2) / 2) % 8 === 0; P.pyro.forEach(function (pp, pi) { pp.m.visible = !!burst && (pp.co2 ? Math.floor(clock * 2) % 2 === 0 : true); if (pp.m.visible) pp.m.scale.set(1, 0.6 + 0.5 * Math.abs(Math.sin(clock * 20 + pi)), 1); }); }
         if (st && S.phase === "live") { var d = st.crowd / T.cap; if (st.blocked) { al = "ACCÈS FERMÉ"; alC = "#FF3D52"; } else if (!pw) { al = "DANS LE NOIR"; alC = "#FF3D52"; } else if (st.out) { al = "SON COUPÉ"; alC = "#FF3D52"; } else if (st.pre) { al = "LARSEN"; alC = "#FFB020"; } else if (d > 0.85 || st.press > 20) { al = Math.round(d * 100) + " % · pression " + Math.round(st.press); alC = d > 1 ? "#FF3D52" : "#FFB020"; } }
-        blockAt(e, st && st.blocked, ev);
+        if (T.stage && b.k !== "stageT") { stageBlock(e, st && st.blocked, ev, S, clock, id); pitRescue(e, P, st, clock, dt); } else blockAt(e, st && st.blocked, ev);
       }
       if (T.bar && S && S.bars[id]) { var bb = S.bars[id]; D.RK.forEach(function (rk) { var gg = P.gs[rk], v = bb[rk] / bb.cap[rk]; gg.m.scale.x = Math.max(0.03, v) * gg.w; var c = v < 0.2 ? 0xFF3D52 : D.RES[rk].col; gg.mat.color.setHex(c); gg.mat.emissive.setHex(c); });
         var need = D.RK.some(function (rk) { return bb[rk] / bb.cap[rk] < 0.3 && bb.job[rk] == null; }), low = Math.min(bb.keg / bb.cap.keg, bb.ice / bb.cap.ice, bb.crate / bb.cap.crate);
@@ -10234,6 +10240,39 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   };
   var F = { entryWait: function (id) { return Sim.F.entryWait(id); }, stopOf: function (k) { return Sim.F.stopOf(k); } };
   F = { entryWait: function (id) { return Sim.F ? Sim.F.entryWait(id) : 0; }, stopOf: function (k) { return Sim.F ? Sim.F.stopOf(k) : null; } };
+  I.sweep = {};
+  // contour du public d'une scène (3 côtés), barrières posées une à une, un peu de travers, apportées par des agents
+  function stageBlock(e, on, ev, S, clock, id) {
+    if (!on) { if (e.sblk) { I.overG.remove(e.sblk.g); I.disposeTree(e.sblk.g); e.sblk = null; } delete I.sweep[id]; return; }
+    var b = e.b, z = Sim.zone(b, ev), fr = Sim.front(b), m = 0.8;
+    if (!e.sblk) { var pts; if (fr[1] > 0) pts = [[z.x0 - m, z.z0], [z.x0 - m, z.z1 + m], [z.x1 + m, z.z1 + m], [z.x1 + m, z.z0]]; else if (fr[1] < 0) pts = [[z.x0 - m, z.z1], [z.x0 - m, z.z0 - m], [z.x1 + m, z.z0 - m], [z.x1 + m, z.z1]]; else if (fr[0] > 0) pts = [[z.x0, z.z0 - m], [z.x1 + m, z.z0 - m], [z.x1 + m, z.z1 + m], [z.x0, z.z1 + m]]; else pts = [[z.x1, z.z0 - m], [z.x0 - m, z.z0 - m], [z.x0 - m, z.z1 + m], [z.x1, z.z1 + m]];
+      var segs = []; for (var i = 0; i < pts.length - 1; i++) { var a = pts[i], c = pts[i + 1], L = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(1, Math.round(L / 2.35)); for (var k = 0; k < n; k++) segs.push([a[0] + (c[0] - a[0]) * (k + 0.5) / n + rnd(-0.18, 0.18), a[1] + (c[1] - a[1]) * (k + 0.5) / n + rnd(-0.18, 0.18), Math.atan2(c[0] - a[0], c[1] - a[1]) + Math.PI / 2 + rnd(-0.09, 0.09)]); }
+      // on commence par les deux coins côté scène et on referme vers le fond, des deux côtés à la fois
+      var order = []; for (var lo = 0, hi = segs.length - 1; lo <= hi; lo++, hi--) { order.push(segs[lo]); if (hi !== lo) order.push(segs[hi]); }
+      var g = new THREE.Group(), mesh = new THREE.InstancedMesh(vaubanGeo(), own(0xFF3D52, 0, 0, 0.4, { metalness: 0.4 }), order.length), dm = new THREE.Object3D(); order.forEach(function (sg, j) { dm.position.set(sg[0], 0, sg[1]); dm.rotation.set(0, sg[2], 0); dm.updateMatrix(); mesh.setMatrixAt(j, dm.matrix); }); mesh.count = 0; mesh.castShadow = true; g.add(mesh);
+      var stack = [pts[0][0] + fr[0] * 1.5, pts[0][1] + fr[1] * 1.5]; for (var s2 = 0; s2 < 5; s2++) box(2.2, 0.08, 0.9, std(0xb8bcc4, 0, 0, 0.35), stack[0], 0.1 + s2 * 0.1, stack[1], g, false);
+      var workers = []; for (var w = 0; w < 3; w++) { var wg = new THREE.Group(); g.add(wg); staffFig(wg, 0, 0, 0xFF8A1F, 0, 0); box(2.2, 1.0, 0.06, std(0xd8dde4, 0, 0, 0.4), 0, 1.0, 0.45, wg, false); workers.push(wg); }
+      var lb = label("ACCÈS FERMÉ", { bg: "#FF3D52", h: 1.1, minW: 260 }); lb.position.set((z.x0 + z.x1) / 2, 3, (z.z0 + z.z1) / 2); g.add(lb);
+      // chaîne de stadiers (bras écartés) qui repousse la foule vers le fond de la zone
+      var chain = new THREE.Group(), wdt = fr[1] ? z.x1 - z.x0 : z.z1 - z.z0, nC = Math.max(4, Math.round(wdt / 2.2)); for (var c2 = 0; c2 < nC; c2++) { var cg = new THREE.Group(); cg.position.set(-wdt / 2 + (c2 + 0.5) * wdt / nC, 0, 0); staffFig(cg, 0, 0, 0xFF8A1F, 0, 0); box(1.5, 0.09, 0.09, std(0xFF8A1F), 0, 1.22, 0, cg, false); chain.add(cg); } chain.visible = false; g.add(chain);
+      I.overG.add(g); e.sblk = { g: g, mesh: mesh, segs: order, t0: clock, workers: workers, stack: stack, chain: chain, wdt: wdt }; }
+    var B = e.sblk, nOn = Math.min(B.segs.length, Math.floor((clock - B.t0) * 1.4)); B.mesh.count = nOn; B.mesh.instanceMatrix.needsUpdate = true;
+    B.workers.forEach(function (wg, i) { var tgt = B.segs[Math.min(B.segs.length - 1, nOn + i)], done = nOn + i >= B.segs.length; wg.visible = !done; if (done) return; var u = ((clock - B.t0) * 1.4 + i * 0.33) % 1, a = u < 0.5 ? u * 2 : 2 - u * 2, x = B.stack[0] + (tgt[0] - B.stack[0]) * a, zz = B.stack[1] + (tgt[1] - B.stack[1]) * a; wg.position.set(x, 0, zz); wg.rotation.y = Math.atan2(tgt[0] - B.stack[0], tgt[1] - B.stack[1]) + (u < 0.5 ? 0 : Math.PI); });
+    // évacuation de la zone : la chaîne avance de la scène vers le fond en 12 min de jeu
+    var E = S.evac, swp = E && E.kind === "zone" && E.stage === id, depth = fr[1] ? z.z1 - z.z0 : z.x1 - z.x0, edge = fr[1] > 0 ? z.z0 : fr[1] < 0 ? z.z1 : fr[0] > 0 ? z.x0 : z.x1;
+    if (swp) { var prog = clamp((S.t - E.t0) / 12, 0, 1), lineD = 1 + prog * (depth + 2), cx = (z.x0 + z.x1) / 2, cz = (z.z0 + z.z1) / 2; B.chain.visible = true; if (fr[1]) B.chain.position.set(cx, 0, edge + fr[1] * lineD); else B.chain.position.set(edge + fr[0] * lineD, 0, cz); B.chain.rotation.y = fr[1] ? (fr[1] > 0 ? Math.PI : 0) : (fr[0] > 0 ? -Math.PI / 2 : Math.PI / 2); B.chain.children.forEach(function (cg, i) { cg.position.z = Math.sin(clock * 2 + i) * 0.15; });
+      I.sweep[id] = { z: z, fr: fr, edge: edge, lineD: lineD }; } else { B.chain.visible = false; delete I.sweep[id]; }
+  }
+  // forte pression contre la crash-barrière : les agents de la fosse font passer des spectateurs par-dessus et les sortent sur le côté
+  function pitRescue(e, P, st, clock, dt) {
+    var on = st && st.press > 40 && !(st.blocked && st.crowd < 200); if (!P.sw) return;
+    if (!on) { if (e.pit) e.pit.visible = false; return; }
+    if (!e.pit) { var g = new THREE.Group(), cbZ = P.sd / 2 + 2.6, ppl = []; for (var i = 0; i < 4; i++) { var pg = new THREE.Group(); staffFig(pg, 0, 0, [0x2a3550, 0xd48ba0, 0xe6e3dc, 0x8e2f2f][i], 0, 0); g.add(pg); ppl.push(pg); } for (var a = 0; a < 2; a++) { var ag = new THREE.Group(); ag.position.set(-1.2 + a * 2.4, 0, cbZ - 0.9); staffFig(ag, 0, 0, 0xFF8A1F, Math.PI, 0); box(0.1, 0.6, 0.1, std(0xFF8A1F), 0.25, 1.65, 0.1, ag, false); g.add(ag); } e.g.add(g); e.pit = { g: g, ppl: ppl, cbZ: cbZ, w: P.sw }; }
+    var Pt = e.pit; Pt.g.visible = true;
+    Pt.ppl.forEach(function (pg, i) { var u = (clock * 0.22 + i / Pt.ppl.length) % 1, x0 = -1 + (i % 2) * 2, y = 0, x = x0, zz; var side = i % 2 ? 1 : -1;
+      if (u < 0.25) { zz = Pt.cbZ + 1.4 - u * 2; } else if (u < 0.45) { var k = (u - 0.25) / 0.2; zz = Pt.cbZ + 0.9 - k * 1.8; y = Math.sin(k * Math.PI) * 1.3; } else { var k2 = (u - 0.45) / 0.55; zz = Pt.cbZ - 0.9; x = x0 + side * k2 * (Pt.w / 2 + 3); }
+      pg.position.set(x, y, zz); pg.rotation.y = u < 0.45 ? Math.PI : side * Math.PI / 2; });
+  }
   function blockAt(e, on, ev) { if (on && !e.block) { e.block = zoneBarrier(e.b, ev); I.overG.add(e.block); } else if (!on && e.block) { I.overG.remove(e.block); I.disposeTree(e.block); e.block = null; } }
 })();
 
@@ -10384,7 +10423,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
       if (q.door) { q.door = null; }
       if (q.vis && q.leave) continue;
       if (q.vis && active > vis + 4) { q.leave = true; q.g = gIndex.leave; active--; continue; }
-      if (!q.vis && active < vis) { var sp = spawnPoint(ev); q.x = sp[0]; q.z = sp[1]; q.vis = true; q.leave = false; q.g = take(); active++; if (jump && groups[q.g] && groups[q.g].zone) { var z0 = groups[q.g].zone; q.x = rnd(z0.x0, z0.x1); q.z = rnd(z0.z0, z0.z1); } continue; }
+      if (!q.vis && active < vis) { var sp = spawnPoint(ev); q.x = sp[0]; q.z = sp[1]; q.vis = true; q.fade = 0; q.leave = false; q.g = take(); active++; if (jump && groups[q.g] && groups[q.g].zone) { var z0 = groups[q.g].zone; q.x = rnd(z0.x0, z0.x1); q.z = rnd(z0.z0, z0.z1); } continue; }
       if (q.vis && q.g != null && groups[q.g] && (groups[q.g].have > groups[q.g].want + 1.5 || Math.random() < 0.004)) { groups[q.g].have--; q.g = take(); }
     }
     for (i = 0; i < NP; i++) { var r = people[i]; if (r.vis && !r.leave && r.g != null && groups[r.g]) groups[r.g].members.push(i); }
@@ -10397,7 +10436,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   var doorBudget = {};
   function fieldOf(gi) { var g = groups[gi]; if (!g) return null; return Sim.field("g:" + g.key, g.cells); }
   // grille d'occupation pour éviter que les gens se superposent (et faire des bouchons visibles)
-  var occ = null, occN = 0;
+  var occ = null, occN = 0, sepHead = null, sepNext = null;
   W._people = function () { return { crowd: people, walkers: wpeople }; };
   W._groups = function () { return groups; };
   function turnTo(a, b, dt) { var d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * Math.min(1, dt * 9); }
@@ -10409,6 +10448,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     if (E) { var act = 0; for (var a0 = 0; a0 < NP; a0++) if (people[a0].vis) act++; var lagF = act > S.pop.inside / PER + 15 ? Math.min(6, act / Math.max(1, S.pop.inside / PER + 15)) : 1;
       Object.keys(S.evac.doors || {}).forEach(function (id) { var d = S.evac.doors[id]; doorBudget[id] = Math.min(40, (doorBudget[id] || 0) + (d.open !== false ? (d.rate || 300) / PER * dt * (W.gps || 0.5) * Math.max(1, W.speedMul || 1) * lagF : 0)); }); }
     var phoneOn = !!phones && (W.dl == null || W.dl < 0.35) && !E, nph = 0;
+    var movers = [], tNow = S.t; (S.units || []).forEach(function (u) { if (u.active && (u.phase === "move" || u.phase === "busy") && u.path && u.path.length) movers.push([u.x, u.z, 1.7]); }); (S.inc || []).forEach(function (inc) { if (inc.det <= tNow && !inc.done) movers.push([inc.x, inc.z, inc.type === "fire" ? 4.5 : inc.type === "colis" && inc.secured ? 4 : 2.2]); });
+    var sweeps = Object.keys(I.sweep || {}).map(function (k) { return I.sweep[k]; });
+    // grille fine (1 unité) : chacun garde un peu d'espace autour de lui
+    var SC = 1.0, SX = Math.ceil(NX * CS / SC), SZ = Math.ceil(NZ * CS / SC); if (!sepHead || sepHead.length !== SX * SZ) { sepHead = new Int32Array(SX * SZ); sepNext = new Int32Array(NP); } sepHead.fill(-1);
+    for (var s0 = 0; s0 < NP; s0++) { var q0 = people[s0]; if (!q0.vis) continue; var sc0 = Math.floor((q0.x - gx0) / SC) + Math.floor((q0.z - gz0) / SC) * SX; if (sc0 < 0 || sc0 >= sepHead.length) continue; sepNext[s0] = sepHead[sc0]; sepHead[sc0] = s0; }
     for (var i = 0; i < NP; i++) {
       var p = people[i];
       if (!p.vis) { if (!p.hid) { hide(crowd, i); p.hid = true; } continue; } p.hid = false;
@@ -10434,12 +10478,19 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
           var ex = p.tx - p.x, ez = p.tz - p.z, ed = Math.hypot(ex, ez); if (ed > 0.25) { var m = Math.min(ed, sp * (p.queue ? 0.6 : 1)); p.x += ex / ed * m; p.z += ez / ed * m; p.dir = turnTo(p.dir, Math.atan2(ex, ez), dt); moving = ed > 0.4; } else if (p.face != null) p.dir += (p.face - p.dir) * Math.min(1, dt * 4);
         }
       }
+      // écart devant les secours et autour d'un incident, recul devant la chaîne de stadiers
+      for (var mv = 0; mv < movers.length; mv++) { var M2 = movers[mv], ox = p.x - M2[0], oz = p.z - M2[1], od = Math.hypot(ox, oz); if (od < M2[2] && od > 0.01) { var pu = Math.min(M2[2] - od, 6 * dt); p.x += ox / od * pu; p.z += oz / od * pu; moving = true; } }
+      for (var sw = 0; sw < sweeps.length; sw++) { var SWp = sweeps[sw], zr = SWp.z; if (p.x < zr.x0 - 1 || p.x > zr.x1 + 1 || p.z < zr.z0 - 1 || p.z > zr.z1 + 1) continue; var al = SWp.fr[1] ? (p.z - SWp.edge) * SWp.fr[1] : (p.x - SWp.edge) * SWp.fr[0]; if (al < SWp.lineD + 0.9) { var pu2 = Math.min(SWp.lineD + 0.9 - al, 3.5 * dt); if (SWp.fr[1]) p.z += SWp.fr[1] * pu2; else p.x += SWp.fr[0] * pu2; p.dir = turnTo(p.dir, Math.atan2(SWp.fr[0], SWp.fr[1]), dt); moving = true; } }
+      // pas de superposition : on s'écarte du voisin trop proche
+      var scI = Math.floor((p.x - gx0) / SC) + Math.floor((p.z - gz0) / SC) * SX; if (scI >= 0 && scI < sepHead.length) { for (var nb = sepHead[scI], guard = 0; nb >= 0 && guard < 8; nb = sepNext[nb], guard++) { if (nb === i) continue; var o2 = people[nb], dx3 = p.x - o2.x, dz3 = p.z - o2.z, d3 = dx3 * dx3 + dz3 * dz3; if (d3 < 0.3 && d3 > 1e-6) { var dd3 = Math.sqrt(d3), k3 = (0.55 - dd3) * 0.5; p.x += dx3 / dd3 * k3; p.z += dz3 / dd3 * k3; } else if (d3 <= 1e-6) { p.x += (Math.random() - 0.5) * 0.3; p.z += (Math.random() - 0.5) * 0.3; } } }
       if (moving) p.ph += sp * 3.4;
+      if (p.fade == null) p.fade = 1; if (p.fade < 1) p.fade = Math.min(1, p.fade + dt * 2.5);
       var g2 = groups[p.g], atStage = !moving && g2 && g2.kind === "stage" && !E, live = atStage && S.stages[g2.id] && Sim.setOfStage(g2.id) && !S.stages[g2.id].out;
       var dance = live && !I.reduce, swing = moving ? Math.sin(p.ph) * 0.65 : dance ? Math.sin(clock * bpm * Math.PI + p.ph) * 0.12 : 0, hop = dance ? Math.max(0, Math.sin(clock * bpm * Math.PI + p.ph)) * (p.arms > 0.6 ? 0.18 : 0.08) : moving ? Math.abs(Math.sin(p.ph)) * 0.04 : 0;
       var arms = dance && p.arms > 0.55 ? 0.6 + 0.4 * Math.abs(Math.sin(clock * bpm * Math.PI * 0.5 + p.ph)) : E ? 0 : 0;
-      var g3 = groups[p.g]; if (!moving && !dance && g3 && g3.kind === "wander" && (p.sx * 13.7) % 1 < 0.45 && !E) poseSit(crowd, i, p.x, p.z, p.dir); else
-      pose(crowd, i, p.x, p.z, p.dir, swing, arms, hop);
+      var g3 = groups[p.g]; if (!moving && !dance && g3 && g3.kind === "wander" && (p.sx * 13.7) % 1 < 0.45 && !E) { poseSit(crowd, i, p.x, p.z, p.dir); continue; }
+      var px2 = p.x, pz2 = p.z, stP = g2 && g2.kind === "stage" && S.stages[g2.id] ? S.stages[g2.id].press || 0 : 0; if (stP > 25 && !moving) { var amp = Math.min(0.6, (stP - 25) / 80) * (1 - p.sz * 0.7), ph4 = clock * 1.4 + p.sx * 2.5; px2 += Math.sin(ph4) * amp * (g2.fr && g2.fr[1] ? 1 : 0.3); pz2 += Math.sin(ph4) * amp * (g2.fr && g2.fr[0] ? 1 : 0.3); }
+      pose(crowd, i, px2, pz2, p.dir, swing, arms, hop, 0.25 + 0.75 * p.fade);
       if (phoneOn && live && nph < NPH && (p.sx * 7.3 + p.sz * 3.1) % 1 < 0.3) { var ph3 = nph * 3; phonePos[ph3] = p.x + Math.sin(p.dir) * 0.3; phonePos[ph3 + 1] = 2.05 + hop + 0.05 * Math.sin(clock * 3 + i); phonePos[ph3 + 2] = p.z + Math.cos(p.dir) * 0.3; nph++; }
     }
     flush(crowd);
@@ -10640,7 +10691,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   function routeLen(r) { var L2 = 0; for (var i = 1; i < r.length; i++) L2 += Math.hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]); return L2; }
   function routeAt(r, d) { for (var i = 1; i < r.length; i++) { var a = r[i - 1], b = r[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d <= l || i === r.length - 1) { var k = l ? clamp(d / l, 0, 1) : 1; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, Math.atan2(b[0] - a[0], b[1] - a[1])]; } d -= l; } var e = r[r.length - 1]; return [e[0], e[1], null]; }
   function drawHubBuses(S, hub, seen, clock, dl) {
-    var ev = S.ev, V = Sim.venue(ev), rz = Sim.roadZ(ev), G = Sim.hubGeo(ev, hub), f = G.f, t = S.t, VR = Sim.BUS_V.road, VH = Sim.BUS_V.hub, bays = {}; Sim.dropBays(ev).forEach(function (bb) { bays[bb.id] = bb; });
+    var ev = S.ev, V = Sim.venue(ev), rz = Sim.roadZ(ev), G = Sim.hubGeo(ev, hub), f = G.f, t = S.t, gpsE = Math.max(0.01, (W.gps || 0.4) * (W.speedMul || 1)), vm = Math.sqrt(W.speedMul || 1), VR = Math.min(Sim.BUS_V.road, 8 * vm / gpsE), VH0 = Math.min(Sim.BUS_V.hub, 3 * vm / gpsE), VH = VH0, bays = {}; Sim.dropBays(ev).forEach(function (bb) { bays[bb.id] = bb; });
     var laneE = rz - 2.2, laneW = rz + 2.2, A = [G.xIn, f.z0 + 0.5], all = [];
     D.LINEK.forEach(function (k) { (S.lines[k] ? S.lines[k].buses : []).forEach(function (bus) { all.push([k, bus]); }); });
     var queued = all.filter(function (x) { return x[1].st === "queue"; }).sort(function (a, c) { return (a[1].qT || 0) - (c[1].qT || 0); });
@@ -10654,7 +10705,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
         var r, t0;
         if (bus.st === "drop") { var bay = bays[bus.bay]; if (!bay) return; r = bay.hub ? [A, [G.xIn, G.zPass], [bay.x - 8, G.zPass], [bay.x - 2.5, G.zBay], [bay.x, G.zBay]] : [[bay.x - 30, laneIn], [bay.x - 9, laneIn], [bay.x, bay.z]]; t0 = bus.tAssign || t; }
         else { var px = G.pick[k][0] - (bus.slot || 0) * (L + 1.2), fx = bus.fromX != null ? bus.fromX : G.xIn; r = [[fx, G.zBay], [fx + 3, G.zPass], [px - 7, G.zPass], [px - 2.5, G.zBay], [px, G.zBay]]; t0 = bus.tPick || t; }
-        pos = routeAt(r, (t - t0) * VH); n = bus.st === "drop" ? bus.unl : bus.st === "board" ? bus.back : 0; }
+        var rlr = routeLen(r), VHe = bus.tStop > t0 + 0.01 ? Math.max(VH0, rlr / (bus.tStop - t0)) : Math.max(VH0, Sim.BUS_V.hub * 0.5); pos = routeAt(r, Math.min(rlr, (t - t0) * VHe)); n = bus.st === "drop" ? bus.unl : bus.st === "board" ? bus.back : 0; }
       else if (bus.st === "toOrigin") { var ox0 = bus.outX != null ? bus.outX : G.xOut - 6, rr = [[ox0, G.zBay], [ox0 + 3, G.zPass], [G.xOut, G.zPass], [G.xOut, f.z0 + 0.5], [G.xOut + 4, laneOut], [farOut, laneOut]];
         var d0 = t - (bus.tDep || t), inHub = routeLen(rr.slice(0, 4)), dd = d0 * VH <= inHub ? d0 * VH : inHub + (d0 - inHub / VH) * VR; if (dd >= routeLen(rr)) return; pos = routeAt(rr, dd); n = bus.back || 0; }
       else return;
@@ -10702,9 +10753,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     // avance : vitesse selon la voie, on garde ses distances, on s'arrête aux passages piétons occupés et au contrôle d'entrée
     for (var a = cars.length - 1; a >= 0; a--) { var c = cars[a], tg = c.pts[c.i]; if (!tg) { if (c.arr) I.lotPend[c.lot] = Math.max(0, (I.lotPend[c.lot] || 0) - 1); cars.splice(a, 1); continue; }
       if (Math.abs(c.z - rz) < 3.5 && Sim.endWalk && Sim.endWalk() >= 0.4 && Math.abs(c.x) < Sim.roadNet(ev).DV - 8) { if (c.arr) I.lotPend[c.lot] = Math.max(0, (I.lotPend[c.lot] || 0) - 1); cars.splice(a, 1); continue; } // route fermée pour la sortie
-      var dx = tg[0] - c.x, dz = tg[1] - c.z, dd = Math.hypot(dx, dz), onRoad = Math.abs(c.z - rz) < 3.5, inLot = c.i > c.gate || (!c.arr && c.i <= c.gate), v = (onRoad ? 300 : inLot ? 70 : 160) * gd, hx = dd ? dx / dd : 0, hz = dd ? dz / dd : 0, stop = false;
+      var dx = tg[0] - c.x, dz = tg[1] - c.z, dd = Math.hypot(dx, dz), onRoad = Math.abs(c.z - rz) < 3.5, inLot = c.i > c.gate || (!c.arr && c.i <= c.gate), v = (onRoad ? 7.5 : inLot ? 2.2 : 4.2) * dt * Math.sqrt(W.speedMul || 1), hx = dd ? dx / dd : 0, hz = dd ? dz / dd : 0, stop = false;
       for (var o = 0; o < cars.length && !stop; o++) { if (o === a) continue; var q = cars[o], rx = q.x - c.x, rzz = q.z - c.z, al = rx * hx + rzz * hz; if (al > 0.2 && al < 5.4 && Math.abs(rx * hz - rzz * hx) < 1.2) stop = true; }
-      if (!stop && onRoad) for (var ci = 0; ci < crs.length; ci++) { var cc = crs[ci], ah = (cc.x - c.x) * hx; if (Math.abs(hx) > 0.7 && ah > 1 && ah < 9 && ((Sim.F.crossPed(cc.id) && S.cross && S.cross[cc.id] && S.cross[cc.id].tended) || (I.crossBusy && I.crossBusy[cc.id] > 0))) { stop = true; break; } }
+      if (!stop && onRoad) for (var ci = 0; ci < crs.length; ci++) { var cc = crs[ci], ah = (cc.x - c.x) * hx; if (Math.abs(hx) > 0.7 && ah > 5.5 && ah < 13 && ((Sim.F.crossPed(cc.id) && S.cross && S.cross[cc.id] && S.cross[cc.id].tended) || (I.crossBusy && I.crossBusy[cc.id] > 0))) { stop = true; break; } }
       if (!stop && c.i === c.gate && dd < v + 0.3) { var gk = c.lot + (c.arr ? ">" : "<"); if ((lotGate[gk] || -1) > S.t && c.wait < 5) stop = true; else lotGate[gk] = S.t + 0.22; }
       if (stop) { c.wait += gd; if (c.wait > 8) { c.x = tg[0]; c.z = tg[1]; c.i++; c.wait = 0; } continue; }
       c.wait = 0; if (dd <= v) { c.x = tg[0]; c.z = tg[1]; c.i++; } else { c.x += hx * v; c.z += hz * v; }
@@ -10732,10 +10783,20 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   }
   // signaleurs aux passages : deux par passage tenu, palette « STOP » face aux voitures pendant la phase piétons
   var crossMap = {};
-  function drawCrossAgents(S, crs, rz, clock) { var seen = {};
-    crs.forEach(function (c) { var st = S.cross && S.cross[c.id]; if (!st || !st.tended) return; seen[c.id] = 1; var e = crossMap[c.id];
-      if (!e) { var g = new THREE.Group(); g.position.set(c.x, 0, rz); var fig = [], pad = []; [-1, 1].forEach(function (sd) { var f = new THREE.Group(); f.position.set(sd * 2.6, 0, sd * 4.9); f.scale.setScalar(1.25); g.add(f); var body = cyl(0.22, 0.26, 1.2, own(0xFFB020, 0xFFB020, 0.15), 0, 0.95, 0, f, 8); var head = cyl(0.16, 0.16, 0.28, std(0xd9a37a), 0, 1.72, 0, f, 8); cyl(0.03, 0.03, 0.7, std(0x333333), 0.35, 1.35, 0, f, 4); var pm = new THREE.MeshBasicMaterial({ color: 0xe53935 }), p = new THREE.Mesh(new THREE.CircleGeometry(0.32, 16), pm); p.position.set(0.35, 1.85, 0); p.rotation.y = Math.PI / 2; f.add(p); fig.push(f); pad.push(pm); }); I.vehG.add(g); e = crossMap[c.id] = { g: g, pad: pad }; }
-      var ped = Sim.F.crossPed(c.id); e.pad.forEach(function (m) { m.color.setHex(ped ? 0xe53935 : 0x3CCB6C); }); e.g.visible = true; });
+  // signaleurs : avec peu d'agents, deux signaleurs tirent des barrières en travers de chaque voie (en amont du passage) ;
+  // avec plus d'agents, une chaîne de signaleurs, bras écartés et bâtons lumineux, barre chaque voie
+  function drawCrossAgents(S, crs, rz, clock) { var seen = {}, style = (Sim.roadCfg(S.ev).crossStyle) || "auto";
+    crs.forEach(function (c) { var st = S.cross && S.cross[c.id]; if (!st || !st.tended || st.free) return; seen[c.id] = 1; var ag = st.ag || 2, chain = style === "chain" || (style === "auto" && ag >= 4), key = (chain ? "c" : "b") + ag, e = crossMap[c.id];
+      if (e && e.key !== key) { I.vehG.remove(e.g); I.disposeTree(e.g); e = null; }
+      if (!e) { var g = new THREE.Group(); g.position.set(c.x, 0, rz); var units = [];
+        // voie vers l'est (z = +2.2) fermée à l'ouest du passage, voie vers l'ouest (z = −2.2) fermée à l'est
+        [[-1, 2.2], [1, -2.2]].forEach(function (L2) { var lx = L2[0] * 4.6, lz = L2[1], curb = L2[1] > 0 ? 5.2 : -5.2;
+          if (!chain) { var bg = new THREE.Group(); g.add(bg); bg.add(I.barrierLine([[0, -2.1], [0, 2.1]], 0xd32f2f)); var f = I.staffFig(bg, 0.7, 2.4 * Math.sign(lz), 0xFFB020, L2[0] < 0 ? Math.PI / 2 : -Math.PI / 2, 0); units.push({ g: bg, x: lx, zIn: lz, zOut: curb + Math.sign(curb) * 1.8, kind: "b" }); }
+          else { var n = Math.max(2, Math.floor(ag / 2)); for (var k = 0; k < n; k++) { var fg = new THREE.Group(); g.add(fg); I.staffFig(fg, 0, 0, 0xFFB020, L2[0] < 0 ? Math.PI / 2 : -Math.PI / 2, 0); var arm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.5), new THREE.MeshStandardMaterial({ color: 0xFFB020 })); arm.position.y = 1.22; fg.add(arm); var stick = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.6, 6), new THREE.MeshBasicMaterial({ color: 0xff3b2e })); stick.position.set(0, 1.25, 0.85); stick.rotation.x = Math.PI / 2; fg.add(stick); units.push({ g: fg, x: lx, zIn: lz + (k - (n - 1) / 2) * (4.2 / n), zOut: curb + Math.sign(curb) * (0.8 + k * 0.9), kind: "c", stick: stick }); } } });
+        I.vehG.add(g); e = crossMap[c.id] = { g: g, units: units, key: key, f: 0 }; }
+      var ped = Sim.F.crossPed(c.id); e.f += ((ped ? 1 : 0) - e.f) * 0.08; var f2 = clamp(e.f, 0, 1);
+      e.units.forEach(function (u, i) { var z = u.zOut + (u.zIn - u.zOut) * f2; u.g.position.set(u.x, 0, z); if (u.kind === "b") u.g.rotation.y = (1 - f2) * Math.PI / 2; if (u.stick) u.stick.material.color.setHex(ped ? 0xff3b2e : 0x3CCB6C); });
+      e.g.visible = true; });
     Object.keys(crossMap).forEach(function (id) { if (!seen[id]) crossMap[id].g.visible = false; }); }
   function drawRoad(S, dt, clock) {
     var ev = S.ev, V = Sim.venue(ev), rz = Sim.roadZ(ev);
@@ -10755,17 +10816,17 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     if (!evacG && Sim.F.roadMode && Sim.F.roadMode() === "filter") { var RNd = Sim.roadNet(ev), DV = RNd.DV, bk = RNd.back, eastL = rz + 2.2, westL = rz - 2.2;
       // vers l'est : arrive par l'ouest, descend la rue de déviation, longe l'arrière des parkings, remonte et repart vers l'est ; inversement vers l'ouest
       var loopE = [[-(V.W / 2 + 300), eastL], [-DV - 1.8, eastL], [-DV - 1.8, bk + 1.8], [DV - 1.8, bk + 1.8], [DV - 1.8, westL + 4.4], [DV + 3, eastL], [V.W / 2 + 300, eastL]], loopW = [[V.W / 2 + 300, westL], [DV + 1.8, westL], [DV + 1.8, bk - 1.8], [-DV + 1.8, bk - 1.8], [-DV + 1.8, eastL], [-DV - 3, westL], [-(V.W / 2 + 300), westL]];
-      for (var dk = 0; dk < 16 && n < TN; dk++) { var path = dk % 2 ? loopW : loopE, tl = 0; for (var pi2 = 1; pi2 < path.length; pi2++) tl += Math.hypot(path[pi2][0] - path[pi2 - 1][0], path[pi2][1] - path[pi2 - 1][1]); var dd2 = ((S.t * 300 + dk * 97) % tl), pp2 = null;
+      for (var dk = 0; dk < 16 && n < TN; dk++) { var path = dk % 2 ? loopW : loopE, tl = 0; for (var pi2 = 1; pi2 < path.length; pi2++) tl += Math.hypot(path[pi2][0] - path[pi2 - 1][0], path[pi2][1] - path[pi2 - 1][1]); var dd2 = ((clock * 7.5 * Math.sqrt(W.speedMul || 1) + dk * 97) % tl), pp2 = null;
         for (var pj = 1; pj < path.length; pj++) { var a2 = path[pj - 1], b2 = path[pj], l2 = Math.hypot(b2[0] - a2[0], b2[1] - a2[1]); if (dd2 <= l2) { var f2 = dd2 / l2; pp2 = [a2[0] + (b2[0] - a2[0]) * f2, a2[1] + (b2[1] - a2[1]) * f2, Math.atan2(b2[0] - a2[0], b2[1] - a2[1])]; break; } dd2 -= l2; }
         if (!pp2) continue; dmy.position.set(pp2[0], 0, pp2[1]); dmy.rotation.set(0, pp2[2], 0); dmy.updateMatrix(); traffic.forEach(function (m) { m.setMatrixAt(n, dmy.matrix); }); n++; } }
     // trafic qui roule (moins quand ça bouchonne)
     var mode = Sim.F.roadMode ? Sim.F.roadMode() : "open", crs = Sim.crossings(ev), stopAt = {}; drawCrossAgents(S, crs, rz, clock); drawGuide(S);
     var qEnd = V.W / 2 + 10 + Math.ceil(q / 2) * 5.2, busX = []; Object.keys(vmap).forEach(function (kb) { if (vmap[kb].g.visible) { var vp = [vmap[kb].g.position.x, vmap[kb].g.position.z]; I.roadVeh.push(vp); if (kb.indexOf("bus") === 0) busX.push(vp); } });
-    var flowN = Math.round(18 * (1 - Math.min(0.8, S.road.jam || 0)) * (mode === "filter" ? 0 : mode === "open" ? 1 : 0.55)); for (var k = 0; k < flowN && n < TN; k++) { var dir = k % 2 ? 1 : -1, sp = 300 * (1 - Math.min(0.85, S.road.jam || 0)), span = V.W + 300, xk = ((S.t * sp * dir + k * 37.3) % span + span) % span - span / 2;
+    var flowN = Math.round(18 * (1 - Math.min(0.8, S.road.jam || 0)) * (mode === "filter" ? 0 : mode === "open" ? 1 : 0.55)); for (var k = 0; k < flowN && n < TN; k++) { var dir = k % 2 ? 1 : -1, sp = 7.5 * Math.sqrt(W.speedMul || 1) * (1 - Math.min(0.85, S.road.jam || 0)), span = V.W + 300, xk = ((clock * sp * dir + k * 37.3) % span + span) % span - span / 2;
       if (mode === "oneway" && dir < 0) continue; if (mode === "lane" && dir < 0) continue;
       // la voiture s'arrête avant un passage où les piétons traversent ; les suivantes se rangent derrière
       for (var ci = 0; ci < crs.length; ci++) { var c = crs[ci], ahead = (c.x - xk) * dir; if (ahead > -2 && ahead < 14 && ((Sim.F.crossPed(c.id) && S.cross && S.cross[c.id] && S.cross[c.id].tended) || (I.crossBusy && I.crossBusy[c.id] > 0))) { var sk = c.id + dir; stopAt[sk] = (stopAt[sk] || 0) + 1; xk = c.x - dir * (6.2 + (stopAt[sk] - 1) * 5.2); break; } }
-      if (q > 0 && (dir < 0 ? xk > 0 : xk < 0) && Math.abs(xk) > V.W / 2 + 6 && Math.abs(xk) < qEnd + 4) continue; var zl = rz + (dir > 0 ? 2.2 : -2.2); if (busX.some(function (bp) { return Math.abs(bp[0] - xk) < 9 && Math.abs(bp[1] - zl) < 1.8; })) continue; dmy.position.set(xk, 0, rz + (dir > 0 ? 2.2 : -2.2)); dmy.rotation.set(0, dir > 0 ? Math.PI / 2 : -Math.PI / 2, 0); dmy.updateMatrix(); traffic.forEach(function (m) { m.setMatrixAt(n, dmy.matrix); }); n++; }
+      if (q > 0 && (dir < 0 ? xk > 0 : xk < 0) && Math.abs(xk) > V.W / 2 + 6 && Math.abs(xk) < qEnd + 4) continue; var zl = rz + (dir > 0 ? 2.2 : -2.2); if (busX.some(function (bp) { return Math.abs(bp[0] - xk) < 9 && Math.abs(bp[1] - zl) < 1.8; })) continue; if (I.roadVeh.some(function (vp) { return Math.abs(vp[0] - xk) < 5.5 && Math.abs(vp[1] - zl) < 1.8; })) continue; I.roadVeh.push([xk, zl]); dmy.position.set(xk, 0, rz + (dir > 0 ? 2.2 : -2.2)); dmy.rotation.set(0, dir > 0 ? Math.PI / 2 : -Math.PI / 2, 0); dmy.updateMatrix(); traffic.forEach(function (m) { m.setMatrixAt(n, dmy.matrix); }); n++; }
     traffic.forEach(function (m) { m.count = n; m.instanceMatrix.needsUpdate = true; });
   }
   function drawVehicles(S, clock, dl) {
@@ -11966,6 +12027,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
       L.push(function () { var st = S && S.cross && S.cross[c.id]; r2.textContent = st ? Math.round(st.flow) + " pers./min · attente " + (st.wait || 0).toFixed(1).replace(".", ",") + " min · " + (st.tended ? "signaleurs en poste" : "SANS signaleur") : "—"; r2.style.color = st && !st.tended && st.flow > 12 ? "var(--red, #ff3d52)" : ""; }); });
     U.tline(body, "Plan de sortie en fin de soirée", "couloirs de barrières des sorties jusqu'aux passages, piétons prioritaires : sortie plus fluide, beaucoup moins d'accidents", function (v) { return v ? "Prévu" : "Non"; }, function () { return !!e.tr.exitPlan; }, function (v) { e.tr.exitPlan = v; }, L);
     var bt2 = mk(body, "div", "btns"); U.btn(bt2, "Ajouter un passage au centre de la vue", function () { if (Sim.addCross(e, W.cam.tx)) { W.syncLayout(e); U.refresh(true); } });
+    U.seg(body, [["auto", "Selon les agents", "2 par passage : barrières ; 4 et plus : chaîne"], ["barr", "Barrières", "deux signaleurs tirent des barrières en travers des voies"], ["chain", "Chaîne", "signaleurs en ligne sur chaque voie, bâtons lumineux"]], function () { return Sim.roadCfg(e).crossStyle || "auto"; }, function (v) { Sim.roadCfg(e).crossStyle = v; }, L);
     var l = mk(body, "div", "line"), t = mk(l, "div", "lbl", "Signaleurs de traversée"), s2 = mk(t, "small"); L.push(function () { var nc = Sim.crossings(e).length, have = S && S.phase === "live" ? S.staff.crossAg : e.staff.crossAg; s2.textContent = (have || 0) + " signaleurs : " + Math.min(nc, Math.floor((have || 0) / 2)) + " passage(s) tenu(s) sur " + nc + " (les plus fréquentés d'abord)"; });
     if (live && S && S.phase === "live") smallHire(l, "crossAg", 2, L); else { var R0 = D.ROLES.filter(function (x) { return x.k === "crossAg"; })[0]; U.line(body, "Signaleurs prévus", "deux par passage", function () { return e.staff.crossAg || 0; }, function (d) { e.staff.crossAg = clamp((e.staff.crossAg || 0) + d * 2, 0, R0.max); }, String, 0, R0.max, L); }
   };
