@@ -8,7 +8,7 @@
   var $ = function (sel, root) { return (root || dw).querySelector(sel); };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || dw).querySelectorAll(sel)); };
   var buyer = document.getElementById('dw-buyer');
-  var store = { get: function (k) { try { return JSON.parse(localStorage.getItem('entrevo:' + k)); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem('entrevo:' + k, JSON.stringify(v)); } catch (e) { /* rien */ } } };
+  var store = { get: function (k) { try { return JSON.parse(localStorage.getItem('entrevo:' + k)); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem('entrevo:' + k, JSON.stringify(v)); } catch (e) { /* rien */ } }, del: function (k) { try { localStorage.removeItem('entrevo:' + k); } catch (e) { /* rien */ } } };
 
   // ---------- mise en place : on déplace le formulaire de billets dans le tiroir ----------
   body.classList.add('has-drawer');
@@ -25,7 +25,9 @@
   }
   // prérenseignement : lien de connexion, sinon cet appareil
   var pre = null; try { pre = JSON.parse(dw.dataset.buyer || 'null'); } catch (e) { pre = null; }
-  pre = pre || store.get('buyer');
+  var stored = store.get('buyer');
+  pre = pre || stored;
+  if (stored && stored.email) $('[data-remember]').checked = true; // déjà choisi sur cet appareil
   if (pre) ['first_name', 'last_name', 'email', 'phone'].forEach(function (k) { var i = buyer.querySelector('[name=' + k + ']'); if (i && pre[k]) i.value = pre[k]; });
   if (pre && pre.email) $('[data-quick]').hidden = true;
 
@@ -92,6 +94,15 @@
   }
   function recap() {
     var box = $('[data-slot=recap]'); box.textContent = '';
+    var mail = buyer.querySelector('[name=email]').value.trim();
+    if (mail) { // 4.12 : l'adresse en grand, pour éviter les billets envoyés dans le vide
+      var mb = document.createElement('div'); mb.className = 'dw-mailcheck';
+      var sm = document.createElement('small'); sm.textContent = T('Tes billets seront envoyés à'); mb.appendChild(sm);
+      var bm = document.createElement('b'); bm.textContent = mail; mb.appendChild(bm);
+      var ch = document.createElement('button'); ch.type = 'button'; ch.className = 'link-btn'; ch.textContent = T('Ce n’est pas la bonne adresse ? Corriger');
+      ch.addEventListener('click', function () { go(2); var i = buyer.querySelector('[name=email]'); if (i) { i.focus(); i.select(); } }); mb.appendChild(ch);
+      box.appendChild(mb);
+    }
     if (!summary) return;
     var t = document.createElement('div'); t.className = 'dw-ticket';
     var add = function (cls, a, b) { var r = document.createElement('div'); r.className = 'dw-line ' + (cls || ''); var x = document.createElement('span'); x.textContent = a; var y = document.createElement('span'); y.textContent = b; r.appendChild(x); r.appendChild(y); t.appendChild(r); };
@@ -130,6 +141,7 @@
         busy(false);
         if (!j.ok) { errors(j.errors || [T('Oups, réessaie.')]); return; }
         if ($('[data-remember]').checked) { var b = {}; ['first_name', 'last_name', 'email', 'phone'].forEach(function (k) { b[k] = buyer.querySelector('[name=' + k + ']').value; }); store.set('buyer', b); }
+        else store.del('buyer');
         if (j.free) { location.href = j.url; return; }
         $('[data-slot=pay]').innerHTML = j.pay_html; // fragment serveur (échappé)
         go(4); countdown();

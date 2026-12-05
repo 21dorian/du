@@ -71,9 +71,10 @@
       <div class="exchange-list">
         <?php foreach ($ex['list'] as $x): ?>
           <label class="exchange-opt <?= $x['ok'] ? '' : 'off' ?>"><input type="radio" name="session_id" value="<?= (int)$x['id'] ?>" <?= $x['ok'] ? '' : 'disabled' ?> required>
-            <span><b><?= e(fr_date((string)$x['starts_at'])) ?></b><?= !empty($x['label']) ? '<small>' . e($x['label']) . '</small>' : '' ?></span><span class="exchange-tag"><?= $x['ok'] ? 'Disponible' : 'Complet' ?></span></label>
+            <span><b><?= e(fr_date((string)$x['starts_at'])) ?></b><?= !empty($x['label']) ? '<small>' . e($x['label']) . '</small>' : '' ?></span><span class="exchange-tag" <?= ($x['why'] ?? '') === 'Plus chère' ? 'title="Le prix de cette date est plus élevé : demande à l\'organisateur"' : '' ?>><?= $x['ok'] ? 'Disponible' : e($x['why'] ?? 'Complet') ?></span></label>
         <?php endforeach; ?>
       </div>
+      <p class="muted u-fs13">Une date plus chère n'est pas proposée ici : demande à l'organisateur. Vers une date moins chère, la différence n'est pas remboursée. <?= (int)($o['exchanges'] ?? 0) ? 'Changements déjà faits : ' . (int)$o['exchanges'] . ' sur ' . Buyers::EXCHANGE_MAX . '.' : 'Jusqu\'à ' . Buyers::EXCHANGE_MAX . ' changements par commande.' ?></p>
       <button class="btn btn-sm" data-confirm="Déplacer toute ta commande sur cette date ? Tes QR codes restent les mêmes.">Changer de date</button>
     </form>
     <?php endif; ?>

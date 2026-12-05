@@ -1,6 +1,11 @@
 <?php $r = (int)($rev['rating'] ?? 0); ?>
 <div class="card auth-box review-box">
-  <?php if ($done): ?>
+  <?php if (!empty($early)): ?>
+    <div class="state-mark"><?= ui_icon('clock', 30) ?></div>
+    <h1>Un peu tôt pour un avis</h1>
+    <p class="muted"><?= e($ev['name']) ?> commence le <?= e(fr_date($early)) ?>. Reviens après : on t'enverra aussi un petit e-mail pour te le rappeler.</p>
+    <p><a class="btn btn-light" href="<?= url('/commande/' . $o['ref'], ['t' => $o['token']]) ?>">Retour à mes billets</a></p>
+  <?php elseif ($done): ?>
     <div class="state-mark"><?= ui_icon('star', 30) ?></div>
     <h1>Merci <?= e($o['first_name']) ?> !</h1>
     <p class="muted">Ton avis est bien arrivé chez <?= e($org['name']) ?>. Ça les aide vraiment à faire encore mieux la prochaine fois.</p>

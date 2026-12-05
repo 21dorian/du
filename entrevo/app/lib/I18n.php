@@ -84,7 +84,7 @@ final class I18n
     {
         if (!self::en()) return '';
         $keys = ['Envie d’un petit plus ?', 'Valider ma réservation →', 'Continuer →', 'Ton récap', 'Réduction', 'Frais de service', 'Total', 'Choisis au moins un billet', 'Oups, réessaie.',
-            'Connexion perdue : vérifie ton réseau et réessaie.', 'Temps écoulé : tes places sont reparties. Recharge la page pour retenter ta chance.', 'Payer', 'billet', 'billets', 'Tarif groupe', 'Carte cadeau', 'Tes billets arriveront à '];
+            'Connexion perdue : vérifie ton réseau et réessaie.', 'Temps écoulé : tes places sont reparties. Recharge la page pour retenter ta chance.', 'Payer', 'billet', 'billets', 'Tarif groupe', 'Carte cadeau', 'Tes billets arriveront à ', 'Tes billets seront envoyés à', 'Ce n’est pas la bonne adresse ? Corriger'];
         $d = self::dict(); $o = [];
         foreach ($keys as $k) $o[$k] = $d[$k] ?? $k;
         return '<script>window.ENTREVO_I18N=' . json_encode($o, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) . ';</script>';

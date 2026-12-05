@@ -3030,3 +3030,8 @@ body.pc-body textarea{background:#17112F!important;border:1px solid #3A2E70!impo
 @media (max-width:1000px){.side{transform:translateX(calc(-100% - 24px))}.menu-toggle:checked~.side{transform:none}}
 /* 4.11 : avatars colorés (teinte calculée depuis le nom) assez sombres pour le texte blanc, quelle que soit la teinte (≥ 4,5:1) */
 .avatar-sm[style*="--h"],.avatar-lg[style*="--h"],.avatar-xs{background:hsl(var(--h,250) 55% 30%)!important}
+/* 4.12 : confirmation de l'adresse dans le récap du tiroir */
+.dw-mailcheck{display:flex;flex-direction:column;gap:2px;padding:12px 14px;margin-bottom:12px;border-radius:14px;background:var(--brand-50,#EEEBFB);border:1px solid rgba(91,61,245,.18)}
+.dw-mailcheck small{color:var(--muted,#6b6880);font-size:12.5px}
+.dw-mailcheck b{font-size:17px;word-break:break-all}
+.dw-mailcheck .link-btn{align-self:flex-start;font-size:13px;margin-top:4px}

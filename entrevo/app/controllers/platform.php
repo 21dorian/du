@@ -50,6 +50,7 @@ function admin_home(): string
     $cronLast = (int)setting('cron_last', 0);
     if (!$cronLast || $cronLast < time() - 3600) $todo[] = [ui_icon('clock'), 'Tâche planifiée (cron) ' . ($cronLast ? 'arrêtée depuis ' . ago(date('Y-m-d H:i:s', $cronLast)) : 'jamais lancée'), 'Campagnes, récaps et rappels en dépendent', '/admin/sante', 'hot'];
     if (array_keys(Payments::available()) === ['demo'] || !Payments::available()) $todo[] = [ui_icon('lock'), 'Paiement en mode démo uniquement', 'Branche Stripe, PayPal, SumUp ou Mollie', '/admin/reglages?tab=payments', 'hot'];
+    if (!trim((string)setting('cgv')) || !trim((string)setting('legal'))) $todo[] = [ui_icon('doc'), (!trim((string)setting('cgv')) ? 'CGV vides' : 'Mentions légales vides') . ' : les acheteurs paient sans conditions acceptées', 'Un modèle à compléter t\'attend dans les réglages', '/admin/reglages?tab=legal', 'hot']; // 4.12
     // 2.2 : support, litiges, données personnelles, contrats qui finissent
     $n = (int)val("SELECT COUNT(*) FROM support_tickets WHERE status = 'open'");
     if ($n) $todo[] = [ui_icon('help'), $n . ' demande(s) de support à traiter', 'La plus ancienne attend depuis ' . ago((string)val("SELECT MIN(updated_at) FROM support_tickets WHERE status = 'open'")), '/admin/support', (int)val("SELECT COUNT(*) FROM support_tickets WHERE status = 'open' AND priority IN ('high','urgent')") ? 'hot' : ''];

@@ -361,7 +361,8 @@ function updates(): string
             $id = (string)input('upload_id'); $part = STORAGE . '/tmp/maj-' . $id . '.part';
             if (!preg_match('/^[a-f0-9]{16,40}$/', $id) || !is_file($part)) redirect('/admin/mises-a-jour', ['error' => 'Fichier de mise à jour introuvable : recommence l\'envoi.']);
             try {
-                $r = Updater::install($part, checked('force') === 1, (int)$u['id']);
+                $r = Updater::install($part, checked('force') === 1, (int)$u['id'], update_unsigned_ok($u));
+                if (empty($r['signed'])) { try { Audit::log('admin.update_unsigned', 'Paquet non signé installé : ' . $r['previous'] . ' → ' . $r['version']); } catch (Throwable $e) { /* journal facultatif */ } }
                 @unlink($part); @unlink($part . '.idx');
                 $_SESSION['update_done'] = $r;
                 redirect('/admin/mises-a-jour');
@@ -378,7 +379,8 @@ function updates(): string
                 redirect('/admin/mises-a-jour', ['error' => 'Fichier non reçu' . ($f && in_array($f['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) ? ' : trop lourd (max ' . $max . ' sur cet hébergement).' : '.')]);
             }
             try {
-                $r = Updater::install($f['tmp_name'], checked('force') === 1, (int)$u['id']);
+                $r = Updater::install($f['tmp_name'], checked('force') === 1, (int)$u['id'], update_unsigned_ok($u));
+                if (empty($r['signed'])) { try { Audit::log('admin.update_unsigned', 'Paquet non signé installé : ' . $r['previous'] . ' → ' . $r['version']); } catch (Throwable $e) { /* journal facultatif */ } }
                 $_SESSION['update_done'] = $r;
                 redirect('/admin/mises-a-jour');
             } catch (Throwable $e) {
@@ -413,4 +415,13 @@ function db_backup(): never
     header('Content-Length: ' . strlen($sql));
     echo $sql;
     exit;
+}
+
+
+/** 4.12 : un paquet non signé n'est accepté qu'avec la case cochée et le mot de passe du super-admin. */
+function update_unsigned_ok(array $u): bool
+{
+    if (!checked('unsigned')) return false;
+    $hash = (string)val('SELECT password_hash FROM users WHERE id = ?', [(int)$u['id']]);
+    return $hash !== '' && password_verify((string)input('confirm_password'), $hash);
 }

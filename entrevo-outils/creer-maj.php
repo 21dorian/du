@@ -45,18 +45,35 @@ $deleted = array_values(array_unique(array_filter($deleted, $keep)));
 
 $zipPath = $out . '/maj-' . $version . '.zip';
 @unlink($zipPath);
+// 4.12 : empreinte de chaque fichier + signature Ed25519 de maj.json (clé privée hors du dépôt)
+$sums = [];
+foreach ($changed as $p) if (is_file($repo . '/' . $p)) $sums[substr($p, 8)] = hash_file('sha256', $repo . '/' . $p);
+$manifest = json_encode([
+    'app' => 'entrevo', 'version' => $version, 'version_min' => $current, 'date' => date('c'),
+    'notes' => (string)$notes, 'supprimer' => array_map(fn($p) => substr($p, 8), $deleted), 'empreinte' => empreinte($sums),
+], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+$keyFile = getenv('ENTREVO_CLE_SIGNATURE') ?: (getenv('HOME') . '/.entrevo/cle-signature.txt');
+$signed = false;
 $zip = new ZipArchive();
 $zip->open($zipPath, ZipArchive::CREATE);
-$zip->addFromString('maj.json', json_encode([
-    'app' => 'entrevo', 'version' => $version, 'version_min' => $current, 'date' => date('c'),
-    'notes' => (string)$notes, 'supprimer' => array_map(fn($p) => substr($p, 8), $deleted),
-], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-foreach ($changed as $p) {
-    if (!is_file($repo . '/' . $p)) continue;
-    $zip->addFile($repo . '/' . $p, 'fichiers/' . substr($p, 8));
+$zip->addFromString('maj.json', $manifest);
+if (is_file($keyFile) && function_exists('sodium_crypto_sign_detached')) {
+    $sk = base64_decode(trim((string)file_get_contents($keyFile)), true);
+    if ($sk !== false && strlen($sk) === SODIUM_CRYPTO_SIGN_SECRETKEYBYTES) { $zip->addFromString('maj.sig', base64_encode(sodium_crypto_sign_detached($manifest, $sk))); $signed = true; }
 }
+foreach ($sums as $rel => $_) { $zip->addFile($app . '/' . $rel, 'fichiers/' . $rel); $zip->setCompressionName('fichiers/' . $rel, ZipArchive::CM_DEFLATE, 9); }
 $zip->close();
+echo $signed ? "Paquet signé.\n" : "ATTENTION : paquet NON signé (clé introuvable : $keyFile). Il faudra confirmer avec le mot de passe à l'installation.\n";
 echo "Paquet créé : $zipPath\n";
 echo "  de $current vers $version — " . count($changed) . " fichier(s), " . count($deleted) . " suppression(s)\n";
 foreach ($changed as $p) echo "  + $p\n";
 foreach ($deleted as $p) echo "  - $p\n";
+
+/** Empreinte globale : SHA-256 des lignes « chemin<TAB>sha256 » triées (même calcul que Updater::digest). */
+function empreinte(array $sums): string
+{
+    ksort($sums, SORT_STRING);
+    $s = '';
+    foreach ($sums as $rel => $h) $s .= $rel . "\t" . $h . "\n";
+    return hash('sha256', $s);
+}
