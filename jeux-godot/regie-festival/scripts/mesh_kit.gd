@@ -139,3 +139,65 @@ func append_to(m: ArrayMesh, mat: Material) -> void:
 	st.generate_tangents()
 	st.commit(m)
 	m.surface_set_material(m.get_surface_count() - 1, mat)
+
+## Boîte aux arêtes arrondies (rayon r) — carrosseries, cabines, torses.
+func roundbox(t: Transform3D, s: Vector3, r: float, c := Color.WHITE, m := 3) -> void:
+	var h := s * 0.5
+	r = minf(r, minf(h.x, minf(h.y, h.z)) * 0.99)
+	var axes := []
+	for k in 3:
+		var hk: float = h[k]
+		var lst := []
+		for i in m + 1:
+			lst.append(-(hk - r) - r * cos(float(i) / m * PI * 0.5))
+		for i in m + 1:
+			lst.append((hk - r) + r * sin(float(i) / m * PI * 0.5))
+		axes.append(lst)
+	var faces := [[0, 1, 2, 1.0], [0, 1, 2, -1.0], [1, 2, 0, 1.0], [1, 2, 0, -1.0], [2, 0, 1, 1.0], [2, 0, 1, -1.0]]
+	for f in faces:
+		var a: int = f[0]; var u: int = f[1]; var v: int = f[2]; var sg: float = f[3]
+		var lu: Array = axes[u]; var lv: Array = axes[v]
+		var grid := []
+		for i in lu.size():
+			var row := []
+			for j in lv.size():
+				var q := Vector3.ZERO
+				q[a] = sg * h[a]; q[u] = lu[i]; q[v] = lv[j]
+				var inner := Vector3(clampf(q.x, -(h.x - r), h.x - r), clampf(q.y, -(h.y - r), h.y - r), clampf(q.z, -(h.z - r), h.z - r))
+				var n := q - inner
+				if n.length() < 0.00001:
+					n = Vector3.ZERO; n[a] = sg
+				n = n.normalized()
+				row.append([t * (inner + n * r), (t.basis * n).normalized(), Vector2(lu[i], lv[j]) * uv_scale])
+			grid.append(row)
+		for i in lu.size() - 1:
+			for j in lv.size() - 1:
+				var p0: Array = grid[i][j]; var p1: Array = grid[i + 1][j]; var p2: Array = grid[i + 1][j + 1]; var p3: Array = grid[i][j + 1]
+				if (p0[0] as Vector3).distance_to(p2[0]) < 0.00001:
+					continue
+				tri(p0[0], p1[0], p2[0], p0[1], p1[1], p2[1], p0[2], p1[2], p2[2], c)
+				tri(p0[0], p2[0], p3[0], p0[1], p2[1], p3[1], p0[2], p2[2], p3[2], c)
+
+func rbox(center: Vector3, s: Vector3, r: float, c := Color.WHITE, yaw := 0.0, m := 3) -> void:
+	roundbox(Transform3D(Basis(Vector3.UP, yaw), center), s, r, c, m)
+
+## Tube effilé (r0 en a, r1 en b).
+func cone(a: Vector3, b: Vector3, r0: float, r1: float, seg := 8, c := Color.WHITE) -> void:
+	var d := b - a
+	var l := d.length()
+	if l < 0.0001:
+		return
+	var z := d / l
+	var x := z.cross(Vector3.UP)
+	if x.length() < 0.01:
+		x = z.cross(Vector3.RIGHT)
+	x = x.normalized()
+	var y := z.cross(x).normalized()
+	for i in seg:
+		var a0 := TAU * i / seg
+		var a1 := TAU * (i + 1) / seg
+		var n0 := x * cos(a0) + y * sin(a0)
+		var n1 := x * cos(a1) + y * sin(a1)
+		var u0 := float(i) / seg; var u1 := float(i + 1) / seg
+		tri(a + n0 * r0, a + n1 * r0, b + n1 * r1, n0, n1, n1, Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, 1), c)
+		tri(a + n0 * r0, b + n1 * r1, b + n0 * r1, n0, n1, n0, Vector2(u0, 0), Vector2(u1, 1), Vector2(u0, 1), c)
