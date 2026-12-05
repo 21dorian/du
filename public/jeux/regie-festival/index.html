@@ -6774,7 +6774,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   Sim.applyTemplate = function (ev) {
     ev.feats = []; var vv = ev.vary, tplSt = (D.TEMPLATES[ev.venue] || D.TEMPLATES.parc).filter(function (t) { return D.BT[t[0]] && D.BT[t[0]].stage; }).length;
     applyTemplate0(ev); if (vv && Sim.stagesOf(ev).length < tplSt) { ev.vary = null; applyTemplate0(ev); ev.vary = vv; }
-    if (vv && ev.venue !== "halls" && ev.venue !== "ville" && !ev.custom) Sim.addFeats(ev);
+    if (vv && ev.venue === "parc" && !ev.custom) Sim.addFeats(ev);
   };
   // étang ou bosquet dans un coin libre du site : on ne bouge rien de ce qui est posé
   Sim.addFeats = function (ev) { var V = venue(ev), r = siteRect(ev), m = Sim.laneW + 4, n = Math.random() < 0.25 ? 0 : Math.random() < 0.6 ? 1 : 2, feats = [];
@@ -7275,7 +7275,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   }
   L.baseOf = baseOf;
   // point de repos des équipes : en rangs devant leur base, du côté de la façade, jamais sur la voie pompiers le long de la clôture
-  Sim.home = function (u) { var b = baseOf(u.kind), p = Sim.workPoint(b), fr = Sim.front(b), off = ((u.k % 6) - 2.5) * 1.6, row = 1 + Math.floor(u.k / 6) * 1.4, x = p[0] + fr[1] * off + fr[0] * row, z = p[1] - fr[0] * off + fr[1] * row, sr = Sim.siteRect(S.ev), m = (Sim.laneW || 4) + 2.6;
+  Sim.home = function (u) { var b = baseOf(u.kind); if (!b) return [0, 0]; var p = Sim.workPoint(b), fr = Sim.front(b), off = ((u.k % 6) - 2.5) * 1.6, row = 1 + Math.floor(u.k / 6) * 1.4, x = p[0] + fr[1] * off + fr[0] * row, z = p[1] - fr[0] * off + fr[1] * row, sr = Sim.siteRect(S.ev), m = (Sim.laneW || 4) + 2.6;
     if (Sim.within(Sim.fp(b), sr)) { x = Sim.clamp(x, sr.x0 + m, sr.x1 - m); z = Sim.clamp(z, sr.z0 + m, sr.z1 - m); } return Sim.freePoint(x, z); };
   function syncUnits(kind) {
     var role = D.ROLES.filter(function (r) { return r.unit === kind; })[0], n = Math.min(16, role.pair ? Math.floor((S.staff[role.k] || 0) / 2) : (S.staff[role.k] || 0));
@@ -7941,7 +7941,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
       if (g.sat != null) goals.push(["Ambiance d'au moins " + g.sat + " %", sat >= g.sat]);
       if (g.medKo != null) goals.push(["Moins de " + g.medKo + " secours trop tardifs", st.medKo < g.medKo]);
       if (g.crush != null) goals.push(["Aucune bousculade", st.crush === 0]);
-      if (g.rating != null) goals.push(["Au moins " + g.rating + " étoiles", rating >= g.rating]);
+      if (g.rating != null) goals.push(["Au moins " + String(g.rating).replace(".", ",") + " étoiles", rating >= g.rating]);
       if (g.stormHurt != null) goals.push(["Aucun blessé lié à la météo", st.stormHurt === 0]);
       if (g.fines != null) goals.push(["Aucune amende", S.money.fines > -1]);
       if (g.maxWait != null) goals.push(["Jamais plus de " + g.maxWait + " min d'attente aux entrées", st.maxWait <= g.maxWait]);
@@ -9256,8 +9256,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
       // drapeaux le long du parvis
       for (var fx = -Wd / 2 + 10; fx < Wd / 2 - 10; fx += 16) { if (gapAt(fx, Dd / 2) || inApproach(fx, Dd / 2 + 2.5)) continue; flag(vg, fx, Dd / 2 + 2.5, [0xECE8DC, 0x4DC3FF, 0xF0457A, 0xFFB020][Math.floor(Math.random() * 4)]); }
     }
-    if (V.sea) { var sm = own(0x0b2130, 0, 0, 0.18, { metalness: 0.3, transparent: true, opacity: 0.94 }); seaMesh = new THREE.Mesh(new THREE.PlaneGeometry(Wd + 400, 160, 80, 30), sm); seaMesh.rotation.x = -Math.PI / 2; seaMesh.position.set(0, 0.15, -Dd / 2 + V.sea - 80); vg.add(seaMesh);
-      var foam = new THREE.Mesh(new THREE.PlaneGeometry(Wd + 400, 2.4), new THREE.MeshBasicMaterial({ color: 0xe8f2f4, transparent: true, opacity: 0.6 })); foam.rotation.x = -Math.PI / 2; foam.position.set(0, 0.2, -Dd / 2 + V.sea); vg.add(foam); seaMesh.userData.foam = foam; }
+    if (V.sea) { var sm = own(0x0b2130, 0, 0, 0.18, { metalness: 0.3, transparent: true, opacity: 0.94 }); seaMesh = new THREE.Mesh(new THREE.PlaneGeometry(Wd + 400, 160, 80, 30), sm); seaMesh.rotation.x = -Math.PI / 2; seaMesh.position.set(0, 0.68, -Dd / 2 + V.sea - 80); sm.transparent = false; sm.opacity = 1; vg.add(seaMesh);
+      var foam = new THREE.Mesh(new THREE.PlaneGeometry(Wd + 400, 2.4), new THREE.MeshBasicMaterial({ color: 0xe8f2f4, transparent: true, opacity: 0.6 })); foam.rotation.x = -Math.PI / 2; foam.position.set(0, 0.72, -Dd / 2 + V.sea); vg.add(foam); seaMesh.userData.foam = foam; }
     // arbres stylisés autour du site (et bois de l'éditeur)
     var tp = [];
     if (V.trees !== false && !V.halls && ev.venue !== "ville") for (var t = 0; t < 320; t++) { var side = Math.random(), tx, tz; if (side < 0.35) { tx = rnd(-Wd / 2 - 90, Wd / 2 + 90); tz = rnd(-Dd / 2 - 70, -Dd / 2 - 8); } else if (side < 0.75) { tx = (Math.random() < 0.5 ? -1 : 1) * rnd(Wd / 2 + 10, Wd / 2 + 90); tz = rnd(-Dd / 2 - 60, lo.z1 + 30); } else { tx = rnd(-Wd / 2 - 90, Wd / 2 + 90); tz = rnd(lo.z1 + 6, lo.z1 + 60); } if (V.sea && tz < -Dd / 2 + V.sea) continue; if (tz > rz - 9 && tz < rz + 9) continue; if (tz > rz && Math.abs(Math.abs(tx) - (Wd / 2 + 45)) < 7) continue; tp.push([tx, tz, rnd(0.8, 1.5), Math.random()]); }
