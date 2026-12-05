@@ -6645,7 +6645,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     if (!cnt(["stock"])) out.push([1, "Il faut une zone logistique (stock)"]);
     if (!cnt(["medic"])) out.push([1, "Il faut un poste de secours"]);
     if (!L.some(function (b) { return D.BT[b.k].bar; })) out.push([1, "Il faut au moins un bar"]);
-    if (V.fence) { var up = Sim.exitUP(ev), need = Sim.needUP(ev); if (up < need) out.push([1, "Commission de sécurité : " + up + " UP d'évacuation pour " + need + " exigées (1 UP pour 100 personnes). Ajoute ou élargis des issues de secours."]); }
+    if (V.fence) { var up = Sim.exitUP(ev), need = Sim.needUP(ev); if (up < need) out.push([0, "Issues de secours insuffisantes : " + up + " UP d'évacuation pour " + need + " exigées (1 UP pour 100 personnes). Tu peux lancer quand même, mais une évacuation serait lente et dangereuse. Ajoute ou élargis des issues de secours."]); }
     var wc = cnt(["wc"]), wcNeed = Math.max(0, Math.ceil(ev.cap / 2500) - Sim.hallWcEq(ev)); if (wc < wcNeed) out.push([0, "Toilettes : " + wc + " blocs pour " + ev.cap + " personnes, il en faudrait au moins " + wcNeed + " (≈ 1 cabine pour 250 personnes, plus les urinoirs)"]);
     if (!cnt(["secpc"])) out.push([0, "Pas de PC sécurité : les patrouilles partent du stock"]);
     if (ev.days > 1 && !cnt(["camping"])) out.push([0, "Festival de plusieurs jours sans camping : moins de monde le 2e jour"]);
@@ -8505,7 +8505,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     Object.keys(E.openAt).forEach(function (id) { if (t >= E.openAt[id] && S.exits[id] && !S.exits[id].open) { S.exits[id].open = true; delete E.openAt[id]; Sim.buildNav(e, S); L.log("Issue ouverte par les stadiers : " + Sim.bName(Sim.find(e, id), e) + ".", "a", "Sécu"); } });
     var ds = doors(); ds.forEach(function (d) { if (!E.doors[d.id]) { var p = Sim.gatePoint(e, d.b, 1, 3); E.doors[d.id] = { q: 0, x: p[0], z: p[1], rate: d.rate, out: 0 }; } E.doors[d.id].rate = d.rate; E.doors[d.id].open = true; });
     Object.keys(E.doors).forEach(function (id) { if (!ds.some(function (d) { return d.id === id; })) E.doors[id].open = false; });
-    var stew = clamp(S.staff.stewards / Math.max(1, e.cap / 500), 0, 1);
+    var stew = clamp(S.staff.stewards / Math.max(1, e.cap / 500), 0, 1), shortUP = Sim.venue(e).fence ? clamp(1 - Sim.exitUP(e) / Math.max(1, Sim.needUP(e)), 0, 1) : 0;
+    if (shortUP > 0.05 && !E.shortSaid) { E.shortSaid = true; L.log("Les issues de secours ne suffisent pas pour " + Math.round(S.pop.inside).toLocaleString("fr-FR") + " personnes : les sorties vont saturer.", "r", "Sécu"); }
     if (E.phase === "alert") { if (t >= E.tMove) { E.phase = "move"; E.clusters = buildClusters(); E.lag = S.pop.inside * (0.025 + (1 - stew) * 0.02) * (1 - E.score * 0.4); E.clusters.forEach(function (c) { assign(c, ds, Math.random() < stew); }); L.log("Le public se dirige vers les sorties" + (plan.posts ? ", guidé par les stadiers à leurs postes." : "."), "a", "Sécu"); } return; }
     if (E.phase === "move") {
       var remaining = 0;
@@ -8517,9 +8518,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
       });
       var inDoors = 0, maxP = 0;
       Object.keys(E.doors).forEach(function (id) { var dq = E.doors[id]; if (!dq.open) { inDoors += dq.q; return; } var r = dq.rate * (1 - 0.3 * E.panic) * (S.staff.stewards > 0 ? 1.08 : 0.92), o = Math.min(dq.q, r * gm); dq.q -= o; dq.out += o; E.out += o; inDoors += dq.q; var p = dq.q / Math.max(1, dq.rate); maxP = Math.max(maxP, p);
-        if (p > 6 && E.panic > 0.45 && L.chance(0.12 * E.panic, gm)) { L.spawnInc("med", dq.x + rnd(-3, 3), dq.z - 4, 25, { grave: Math.random() < 0.3 }); E.injured++; L.log("Bousculade à " + Sim.bName(Sim.find(e, id), e) + " : un blessé.", "r", "Secours"); } });
+        if ((p > 6 - 3 * shortUP && E.panic > 0.45 - 0.3 * shortUP && L.chance(0.12 * E.panic * (1 + 2.5 * shortUP), gm)) || (shortUP > 0.15 && p > 3 && L.chance(0.18 * shortUP * Math.min(2, p / 4), gm))) { if (shortUP > 0.05) S.stats.crush = (S.stats.crush || 0) + (Math.random() < shortUP * 0.5 ? 1 : 0); L.spawnInc("med", dq.x + rnd(-3, 3), dq.z - 4, 25, { grave: Math.random() < 0.3 }); E.injured++; L.log("Bousculade à " + Sim.bName(Sim.find(e, id), e) + " : un blessé.", "r", "Secours"); } });
       var smoke = S.inc.some(function (i) { return i.type === "fire"; }) ? 0.15 : 0, dark = (Object.keys(S.gens).some(function (g) { return !S.gens[g].ok; }) || Sim.daylight(e, t) < 0.5) ? (plan.light ? 0.02 : 0.1) : 0;
-      E.panic = clamp(0.1 + smoke + dark + clamp((maxP - 3) / 10, 0, 0.5) - stew * 0.15 - (plan.messages ? 0.06 : 0) - (plan.posts ? 0.05 : 0) - (E.msg ? 0.05 : 0), 0, 1);
+      E.panic = clamp(0.1 + 0.3 * shortUP + smoke + dark + clamp((maxP - 3) / 10, 0, 0.5) - stew * 0.15 - (plan.messages ? 0.06 : 0) - (plan.posts ? 0.05 : 0) - (E.msg ? 0.05 : 0), 0, 1);
       if (E.out > E.n0 * 0.5) { var sw = Math.min(E.lag, (S.staff.stewards * 3 + 5) * gm); E.lag -= sw; var k0 = Object.keys(E.doors).filter(function (id) { return E.doors[id].open; })[0]; if (k0) E.doors[k0].q += sw; }
       S.pop.inside = Math.max(0, remaining + inDoors + E.lag);
       var asm = e.layout.filter(function (b) { return b.k === "assembly"; }).length * D.BT.assembly.assembly; E.assembled = Math.min(E.out, asm); S.pop.outside = E.out;
@@ -11069,7 +11070,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     var ev = U.ev, f = $("pFoot"); f.textContent = "";
     var info = mk(f, "div", "note"), row = mk(f, "div", "row2"), back = mk(row, "button", "go ghost", "Menu"), go = mk(row, "button", "go", "Lancer l'événement");
     back.onclick = function () { U.confirm("Quitter la préparation ?", "Ton plan sera perdu.", "Quitter", showMenu); };
-    go.onclick = function () { var errs = Sim.issues(ev).filter(function (i) { return i[0]; }); if (errs.length) { U.toast(errs[0][1]); U.prepTab = "site"; drawPrep(); return; } launch(); };
+    go.onclick = function () { var errs = Sim.issues(ev).filter(function (i) { return i[0]; }); if (errs.length) { U.toast(errs[0][1]); U.prepTab = "site"; drawPrep(); return; }
+      var V0 = Sim.venue(ev), up0 = Sim.exitUP(ev), need0 = Sim.needUP(ev);
+      if (V0.fence && up0 < need0) { U.confirm("Lancer quand même ?", "Les issues de secours ne suffisent pas : " + up0 + " UP pour " + need0 + " exigées (il manque " + Math.round((1 - up0 / need0) * 100) + " %). Si tu dois évacuer, les sorties seront saturées : évacuation plus lente, bousculades et blessés.", "Lancer quand même", launch, "Corriger", function () { U.prepTab = "site"; drawPrep(); }); return; }
+      launch(); };
     U.PU.push(function () { var is = Sim.issues(ev), e = is.filter(function (i) { return i[0]; }).length, b = Sim.budget(ev, U.profile); info.textContent = (ev.assist ? "Montage en cours (étape " + (ev.assist.step + 1) + "/" + Sim.ASSIST.length + ") · " : "") + (e ? e + " problème" + (e > 1 ? "s" : "") + " bloquant" + (e > 1 ? "s" : "") + " · " : "") + (is.length - e) + " conseil" + (is.length - e > 1 ? "s" : "") + " · résultat prévu " + kmoney(b.total) + " · trésorerie " + kmoney(U.profile.cash); go.disabled = e > 0; });
   }
   // ---------------------------------------------------------------- édition du plan
