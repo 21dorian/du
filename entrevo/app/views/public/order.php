@@ -9,6 +9,7 @@
     <div class="state-mark"<?= $fresh ? ' data-confetti="' . e($o['ref']) . '"' : '' ?>><?= ui_icon('check', 30) ?></div>
     <h1>C'est dans la poche, <?= e($o['first_name']) ?> !</h1>
     <p class="muted">Commande <b><?= e($o['ref']) ?></b> · <?= $o['email_sent_at'] ? 'tes billets sont aussi partis vers <b>' . e($o['email']) . '</b>' : 'tes billets sont juste en dessous' ?></p>
+    <?php if (!$o['email_sent_at'] && $o['email'] && $o['method'] === 'online'): /* 4.11 : l'e-mail n'est pas parti, on le dit franchement */ ?><p class="notice warn no-print" role="status" style="max-width:560px;margin:12px auto">L'e-mail de confirmation n'a pas pu partir vers <b><?= e($o['email']) ?></b>. Télécharge tes billets maintenant (PDF ci-dessous) : ils sont valables tels quels.</p><?php endif; ?>
     <div class="row no-print" style="justify-content:center">
       <a class="btn" href="<?= url('/commande/' . $o['ref'] . '/pdf', ['t' => $o['token'], 'dl' => 1]) ?>">Télécharger (PDF)</a>
       <button class="btn btn-ghost" data-print>Imprimer</button>

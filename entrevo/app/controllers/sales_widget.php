@@ -22,11 +22,27 @@ function widget_settings(array $ev): array
     return (is_array($j) ? $j : []) + ['color' => (string)setting('primary_color', '#5B3DF5'), 'button' => 'Réserver mes billets', 'radius' => 18, 'theme' => 'light', 'show_image' => 1, 'show_desc' => 0, 'products' => 1, 'promo' => 1];
 }
 
+/** 4.11 : événement protégé par mot de passe ou avec file d'attente : le widget ne vend pas directement (sinon il contournait ces protections). */
+function widget_gated(array $ev): bool
+{
+    $u = user();
+    if ($u && ($u['role'] === 'superadmin' || (int)$u['organizer_id'] === (int)$ev['organizer_id'])) return false;
+    if (!empty($ev['password']) && empty($_SESSION['evpass'][$ev['id']])) return true;
+    if (!empty($ev['queue_enabled']) && !Queue::admitted($ev)) return true;
+    return false;
+}
+
 function widget_full(string $slug): string
 {
     widget_frame_headers();
     [$ev, $org] = public_event($slug, false);
     $ws = widget_settings($ev);
+    if (widget_gated($ev)) {
+        $link = e(abs_url('/e/' . $ev['slug']));
+        return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . e($ev['name']) . '</title><link rel="stylesheet" href="' . asset('css/app.css') . '"></head>'
+            . '<body style="margin:0;padding:24px;font-family:Geist,system-ui,sans-serif;background:transparent"><p style="margin:0 0 14px"><b>' . e($ev['name']) . '</b><br><span class="muted">La billetterie de cet événement est protégée' . (!empty($ev['queue_enabled']) ? ' (file d\'attente)' : '') . ' : la réservation se fait sur sa page.</span></p>'
+            . '<a class="btn" href="' . $link . '" target="_blank" rel="noopener">Accéder à la billetterie</a></body></html>';
+    }
     $sessions = array_values(array_filter(Tickets::sessions((int)$ev['id']), fn($x) => strtotime((string)($x['ends_at'] ?: $x['starts_at'])) >= time()));
     $session = null;
     if ($sessions) { $sid = (int)input('seance') ?: (count($sessions) === 1 ? (int)$sessions[0]['id'] : 0); foreach ($sessions as $x) if ((int)$x['id'] === $sid) $session = $x; }
@@ -45,6 +61,7 @@ function widget_quote(string $slug): never
 {
     widget_frame_headers();
     [$ev, $org] = public_event($slug, false);
+    if (widget_gated($ev)) json_out(['errors' => ['Cette billetterie est protégée : réserve sur la page de l\'événement.']], 403);
     $cart = wcart_build($ev, $_POST);
     $sum = cart_summary($ev, $org, $cart);
     $promoErr = null;
@@ -69,6 +86,7 @@ function widget_order(string $slug): never
 {
     widget_frame_headers();
     [$ev, $org] = public_event($slug, false);
+    if (widget_gated($ev)) json_out(['errors' => ['Cette billetterie est protégée : réserve sur la page de l\'événement.']], 403);
     if (!rate_limit('wo:' . client_ip(), 30, 600)) json_out(['errors' => ['Trop de tentatives : patiente quelques minutes.']], 429);
     $cart = wcart_build($ev, $_POST);
     if (!$cart['q']) json_out(['errors' => ['Choisis au moins un billet.']], 422);

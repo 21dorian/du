@@ -11,7 +11,7 @@ function home_for(array $u): string
 function safe_next(string $next, string $fallback): string
 {
     // on n'accepte qu'un chemin interne
-    if ($next !== '' && str_starts_with($next, '/') && !str_starts_with($next, '//')) {
+    if ($next !== '' && str_starts_with($next, '/') && !str_starts_with($next, '//') && !preg_match('~[\\\\\x00-\x1f]~', $next)) { // 4.11 : refuse « /\hôte » (le navigateur le lit comme //hôte)
         $b = base_path();
         if ($b !== '' && str_starts_with($next, $b)) $next = substr($next, strlen($b)) ?: '/';
         return $next;

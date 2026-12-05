@@ -134,7 +134,8 @@ function csrf_check(): void
     $t = $_POST['_csrf'] ?? $_SERVER['HTTP_X_CSRF'] ?? '';
     if (!is_string($t) || !hash_equals(csrf_token(), $t)) {
         http_response_code(419);
-        exit('Ta session a expiré Recharge la page et recommence.');
+        header('Content-Type: text/html; charset=utf-8');
+        exit('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Session expirée</title><body style="font-family:Geist,system-ui,sans-serif;max-width:520px;margin:12vh auto;padding:0 20px;color:#17112F"><h1 style="font-size:22px">Ta session a expiré</h1><p>Recharge la page et recommence : rien n\'a été enregistré.</p><p><a href="javascript:history.back()" style="color:#5B3DF5">Revenir en arrière</a></p></body>'); // 4.11 : page lisible au lieu d'un texte brut
     }
 }
 

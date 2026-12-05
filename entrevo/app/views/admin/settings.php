@@ -100,7 +100,7 @@ $secret = fn($k) => setting($k) ? '•••••• (enregistré, laisser vide
       <div class="field"><label>Clé privée du compte de service (PEM)</label><textarea name="google_sa_key" rows="3" placeholder="<?= e($secret('google_sa_key') ?: '-----BEGIN PRIVATE KEY-----') ?>"></textarea></div>
       <small class="muted">Apple : developer.apple.com › Identifiers › Pass Type IDs. Google : pay.google.com/business/console › Google Wallet API. Les boutons « Ajouter au Wallet » apparaissent sur les billets dès que c'est rempli.</small></div>
     <div class="card"><h2>Paiement de démonstration</h2>
-      <label class="check"><input type="checkbox" name="demo_enabled" value="1" <?= $c('demo_enabled') ?>> Activer (aucun argent réel)</label>
+      <label class="check"><input type="checkbox" name="demo_enabled" value="1" <?= $c('demo_enabled') ?>> Activer (aucun argent réel)</label><small class="muted u-block">Retiré automatiquement des choix de l'acheteur dès qu'un vrai prestataire est actif.</small>
       <small class="muted">À couper dès que tu vends pour de vrai !</small></div>
   </div>
 <?php elseif ($tab === 'emails'): ?>

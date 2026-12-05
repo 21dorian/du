@@ -60,6 +60,7 @@
         <div class="field"><label>Montant</label><div class="input-suffix"><input name="amount" value="<?= e(money_input(max(0, $balance['balance']))) ?>" inputmode="decimal"><span>€</span></div></div>
         <div class="field"><label>Référence du virement</label><input name="reference" placeholder="VIR-2026-…"></div>
       </div>
+      <label class="check"><input type="checkbox" name="over_balance" value="1"> Je confirme, même si le montant dépasse le solde dû (<?= e(money(max(0, (int)$balance['balance']))) ?>)</label>
       <div class="field"><label>Note</label><input name="note"></div>
       <button class="btn btn-sm">Enregistrer le reversement</button>
     </form>
