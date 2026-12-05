@@ -8262,7 +8262,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
           // ou à vide quand la file du quai de reprise au festival le justifie ; jamais deux bus collés
           if (ln.qO > 0.5) { if (ln.qOT == null) ln.qOT = t; } else ln.qOT = null;
           var seats = ln.buses.reduce(function (a, b2) { return a + ((b2.st === "toSite" || b2.st === "queue" || b2.st === "drop" || b2.st === "toPick" || b2.st === "board") ? D.BUS[b2.type].cap - (b2.st === "board" ? b2.back || 0 : 0) : 0); }, 0);
-          var goOut = ln.qO >= Bt.cap * 0.7 || (ln.qO > 3 && t - ln.qOT >= Math.max(6, Sim.headway(e, k) * 1.5)), goBack = ln.qS - seats > Bt.cap * 0.5 || (t >= e.close * 60 - 60 && (S.pop.inside > 300 || ln.qS - seats > 0));
+          var goOut = ln.qO >= Bt.cap * 0.7 || (ln.qO > 3 && t - ln.qOT >= Math.max(6, Sim.headway(e, k) * 1.5)), goBack = ln.qS - seats > Bt.cap * (hub && cfg.prio === k ? 0.2 : 0.5) || (t >= e.close * 60 - 60 && (S.pop.inside > 300 || ln.qS - seats > 0));
           if (!goOut && !goBack) { bus.tNext = t + 0.5; return; }
           var hwk = Math.min(Sim.headway(e, k), 2.5) * (ln.boosted ? 0.6 : 1); if (ln.lastOrig != null && t < ln.lastOrig + hwk && t >= ln.lastOrig) return; ln.lastOrig = t;
           var take = Math.min(Bt.cap, ln.qO); ln.qO -= take; bus.load = take; bus.comp = takeComp(ln.comp, take, take + ln.qO);
@@ -8291,7 +8291,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   }
   // ---- gare routière : file de bus sur la route, dépose progressive, quai de reprise par ligne, sas
   function bayState() { var bs = S.bays || (S.bays = {}); return bs; }
-  function freeBay() { var bs = bayState(), list = Sim.dropBays(S.ev); for (var i = 0; i < list.length; i++) if (!bs[list[i].id]) return list[i]; return null; }
+  function freeBay() { var bs = bayState(), list = Sim.dropBays(S.ev), cl = Sim.hubCfg(S.ev).closed || {}; for (var i = 0; i < list.length; i++) if (!bs[list[i].id] && !cl[list[i].id]) return list[i]; return null; }
   F.freeBay = freeBay;
   function hubBus(bus, k, ln, Lk, Bt, trip, hub, cfg, ag, gm) {
     var e = S.ev, t = S.t, bs = bayState(), G = Sim.hubGeo(e, hub);
@@ -8307,8 +8307,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
       if (bus.unl <= 0.5 && t - bus.tStop >= Bt.dwell * 0.5) {
         // fin de soirée : s'il n'y a plus de bus à décharger, il attend sur son quai qu'une place se libère à la reprise
         var wantPick = ln.qS > 15 || t >= e.close * 60 - 45, pkW = (S.picks && Array.isArray(S.picks[k])) ? S.picks[k] : [], waitingArr = D.LINEK.some(function (k2) { return S.lines[k2] && S.lines[k2].buses.some(function (b2) { return b2.st === "queue"; }); });
-        if (wantPick && pkW.length >= (cfg.pickN || 1) && !waitingArr && (ln.qS > 5 || t < e.close * 60)) return;
-        var bx0 = (Sim.dropBays(e).filter(function (d) { return d.id === bus.bay; })[0] || { x: G.xIn }).x; delete bs[bus.bay]; bus.bay = null; bus.unl = 0; bus.fromX = bx0; bus.fromZ = G.zBay; var pkA = (S.picks || (S.picks = {}))[k] = Array.isArray(S.picks[k]) ? S.picks[k] : []; if ((ln.qS > 15 || t >= e.close * 60 - 45) && pkA.length < (cfg.pickN || 1)) { pkA.push(bus.id); bus.slot = pkA.indexOf(bus.id); bus.st = "toPick"; bus.tPick = t; bus.tNext = t + (Math.abs(G.pick[k][0] - bx0) + 8) / Sim.BUS_V.hub; } else { bus.st = "toOrigin"; bus.tDep = t; bus.tArr = t + trip; bus.outX = bx0; } }
+        if (wantPick && pkW.length >= (cfg.pickN || 1) + (cfg.prio === k ? 1 : 0) && !waitingArr && (ln.qS > 5 || t < e.close * 60)) return;
+        var bx0 = (Sim.dropBays(e).filter(function (d) { return d.id === bus.bay; })[0] || { x: G.xIn }).x; delete bs[bus.bay]; bus.bay = null; bus.unl = 0; bus.fromX = bx0; bus.fromZ = G.zBay; var pkA = (S.picks || (S.picks = {}))[k] = Array.isArray(S.picks[k]) ? S.picks[k] : []; if ((ln.qS > 15 || t >= e.close * 60 - 45) && pkA.length < (cfg.pickN || 1) + (cfg.prio === k ? 1 : 0)) { pkA.push(bus.id); bus.slot = pkA.indexOf(bus.id); bus.st = "toPick"; bus.tPick = t; bus.tNext = t + (Math.abs(G.pick[k][0] - bx0) + 8) / Sim.BUS_V.hub; } else { bus.st = "toOrigin"; bus.tDep = t; bus.tArr = t + trip; bus.outX = bx0; } }
       return; }
     if (bus.st === "toPick") { if (t >= bus.tNext) { bus.st = "board"; bus.tStop = t; bus.back = 0; } return; }
     if (bus.st === "board") { if (t < bus.tStop) return;
@@ -10172,7 +10172,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     for (var i = 0; i < 28; i++) { var flock = i % 2, a = clock * (0.05 + flock * 0.03) + i * 0.21, r = V.W * (0.25 + flock * 0.12) + Math.sin(i * 3.1) * 8; d.position.set(Math.cos(a) * r + (flock ? 20 : -30), 38 + Math.sin(i * 1.7) * 5 + Math.sin(clock + i) * 0.6, Math.sin(a) * r * 0.7); d.rotation.set(0, -a, 0); var fl = Math.sin(clock * 9 + i * 1.3); d.scale.set(1.2, 1 + fl * 0.9, 1.2); d.updateMatrix(); oiseaux.setMatrixAt(i, d.matrix); } oiseaux.instanceMatrix.needsUpdate = true; }
   var _v3 = new THREE.Vector3();
   I.drawLayout = function (dt, S, ev, opt, dl, w) {
-    var nowT = performance.now(), rdt = Math.min(0.1, (nowT - (I._lt || nowT)) / 1000); I._lt = nowT; puffStep(rdt); birdsStep(rdt, nowT / 1000, dl, ev);
+    var nowT = performance.now(), rdt = Math.min(0.1, (nowT - (I._lt || nowT)) / 1000); I._lt = nowT; I.rdt = rdt; puffStep(rdt); birdsStep(rdt, nowT / 1000, dl, ev);
     var clock = I.clock, cam = W.cam; scrT += dt; var scr = scrT > 0.12; if (scr) scrT = 0;
     if (decoG && decoG.userData.bulbs) { var bu = decoG.userData.bulbs; bu.visible = dl < 0.75; if (bu.visible && !I.reduce) bulbMat.color.setScalar(0.85 + 0.15 * Math.sin(clock * 1.7)); }
     Object.keys(bmap).forEach(function (id) {
@@ -10711,6 +10711,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
       else return;
       // espacement : jamais deux bus l'un dans l'autre (le suivant attend derrière)
       for (var q = 0; q < drawn.length; q++) { var o = drawn[q]; if (Math.hypot(o[0] - pos[0], o[1] - pos[1]) < (L + o[2]) / 2 + 1 && !o[3] && bus.st !== "board" && !(bus.st === "drop" && t >= bus.tStop)) { var back = pos[2] != null ? pos[2] : 0; pos = [pos[0] - Math.sin(back) * (L + 1.5), pos[1] - Math.cos(back) * (L + 1.5), pos[2]]; } }
+      var vb0 = vbus[bus.id]; if (vb0 && vb0.last) { var jx = pos[0] - vb0.last[0], jz = pos[1] - vb0.last[1], jd = Math.hypot(jx, jz), mx = Math.max(0.4, 9 * vm * (I.rdt || 0.016)); if (jd > mx && jd < 160) { pos = [vb0.last[0] + jx / jd * mx, vb0.last[1] + jz / jd * mx, Math.atan2(jx, jz)]; } }
       drawn.push([pos[0], pos[1], L, false]);
       if (!vbus[bus.id]) vbus[bus.id] = { key: bus.st }; vbus[bus.id].last = [pos[0], pos[1]];
       var key2 = "bus" + bus.id; seen[key2] = 1; var e = vmap[key2] || (vmap[key2] = busMesh(bus.type)); e.g.visible = true; e.g.position.set(pos[0], 0, pos[1]);
@@ -10719,6 +10720,24 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
       var txt = Math.round(n) + " / " + B.cap; if (!e.lab) { e.lab = label(txt, { h: 0.85, bg: "rgba(10,12,18,0.85)" }); e.lab.position.y = B.h + 1.4; e.g.add(e.lab); e.labT = txt; } else if (e.labT !== txt) { relabel(e.lab, txt); e.labT = txt; }
     });
     Object.keys(vbus).forEach(function (id) { if (!all.some(function (x) { return x[1].id === id; })) delete vbus[id]; });
+    hubStaff(S, hub, G, clock);
+  }
+  var hubSG = null, hubSK = "";
+  function hubStaff(S, hub, G, clock) {
+    var ag = S.staff.shuttleAg || 0, key = hub.id + ":" + ag + ":" + I.layoutVer + ":" + JSON.stringify(Sim.hubCfg(S.ev).closed || {});
+    if (key !== hubSK) { hubSK = key; if (hubSG) { I.vehG.remove(hubSG); I.disposeTree(hubSG); } hubSG = new THREE.Group(); I.vehG.add(hubSG); var f = G.f, arms = [];
+      // cabine du régulateur à l'entrée des bus, avec le régulateur et sa radio
+      var cab = new THREE.Group(); cab.position.set(G.xIn - 2.2, 0, f.z0 + 3.5); hubSG.add(cab); box(2.2, 2.4, 2.0, std(0xe9e6de, 0, 0, 0.6), 0, 1.2, 0, cab); box(2.25, 0.7, 2.05, own(0x9fd8ff, 0x335577, 0.3, 0.1), 0, 1.7, 0, cab, false); box(2.5, 0.15, 2.3, std(0x2b4a8a), 0, 2.48, 0, cab, false); I.signPanel(cab, [{ t: "RÉGULATION" }], 2.0, 0.35, 0, 2.15, 1.04, { bg: "#2b4a8a" });
+      var reg = new THREE.Group(); reg.position.set(G.xIn - 0.6, 0, f.z0 + 5.6); I.staffFig(reg, 0, 0, 0xFF8A1F, Math.PI / 2, 0); box(0.08, 0.25, 0.06, std(0x111111), 0.25, 1.55, 0.1, reg, false); hubSG.add(reg);
+      // agent de piste qui fait entrer les bus un par un (bras levé)
+      var piste = new THREE.Group(); piste.position.set(G.xIn + 2.4, 0, f.z0 + 7); I.staffFig(piste, 0, 0, 0xFFB020, -Math.PI / 2, 0); var arm = box(0.1, 0.75, 0.1, std(0xFFB020), 0.28, 1.6, 0, piste, false); arms.push(arm); hubSG.add(piste);
+      // agents aux sas des lignes, puis aux portes des quais de dépose (s'il en reste)
+      var left = Math.max(0, ag - 2); D.LINEK.forEach(function (k) { if (!G.pick[k] || left <= 0) return; var sp = G.sas(k); for (var j = 0; j < Math.min(2, left); j++) { var a = new THREE.Group(); a.position.set(sp[0] + (j ? 1.2 : -1.2), 0, sp[1] + 0.3); I.staffFig(a, 0, 0, 0xFFB020, Math.PI, 0); hubSG.add(a); } left -= 2; });
+      Sim.dropBays(S.ev).forEach(function (bb) { if (!bb.hub || left <= 0) return; var a = new THREE.Group(); a.position.set(bb.x + 2, 0, G.zPlat1 - 0.6); I.staffFig(a, 0, 0, 0xFFB020, Math.PI, 0); hubSG.add(a); left--; });
+      // quais fermés : barrières et cônes sur la voie du quai
+      var cl = Sim.hubCfg(S.ev).closed || {}; Sim.dropBays(S.ev).forEach(function (bb) { if (!cl[bb.id]) return; hubSG.add(I.barrierLine([[bb.x - 5, G.zBay - 1.6], [bb.x + 5, G.zBay - 1.6]], 0xd32f2f)); for (var c = 0; c < 3; c++) cyl(0.12, 0.26, 0.7, own(0xff6a1a, 0, 0, 0.6), bb.x - 4 + c * 4, 0.35, G.zBay, hubSG, 10); });
+      hubSG.userData.arms = arms; }
+    (hubSG.userData.arms || []).forEach(function (a) { a.rotation.z = Math.sin(clock * 3) * 0.6; });
   }
   // circulation de fond et bouchons sur la route
   var traffic = null, TN = 300, evacRoadG = null;
@@ -10977,7 +10996,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   W.clearDynamic = function () {
     if (endG) { I.overG.remove(endG); I.disposeTree(endG); endG = null; } endKey = ""; restoreTear(); if (fleetG) { I.vehG.remove(fleetG); I.disposeTree(fleetG); fleetG = null; }
     if (ovG) { I.overG.remove(ovG); I.disposeTree(ovG); ovG = null; } ovKey = ""; I.busTail = null;
-    W.clearCars(); if (evacRoadG) { I.vehG.remove(evacRoadG); I.disposeTree(evacRoadG); evacRoadG = null; }
+    W.clearCars(); if (hubSG) { I.vehG.remove(hubSG); I.disposeTree(hubSG); hubSG = null; } hubSK = ""; if (evacRoadG) { I.vehG.remove(evacRoadG); I.disposeTree(evacRoadG); evacRoadG = null; }
     if (wearX) wearX.clearRect(0, 0, wearC.width, wearC.height); if (wearM) wearM.material.map.needsUpdate = true;
     // nouvelle partie : signaleurs, couloirs balisés et trajets mémorisés de l'ancienne partie
     Object.keys(crossMap).forEach(function (id) { I.vehG.remove(crossMap[id].g); I.disposeTree(crossMap[id].g); }); crossMap = {}; if (guideG) { I.overG.remove(guideG); I.disposeTree(guideG); guideG = null; } guideKey = ""; vbus = {}; vPaths = {}; Object.keys(imap).forEach(function (id) { I.incG.remove(imap[id].g); I.disposeTree(imap[id].g); }); imap = {}; Object.keys(vmap).forEach(function (k) { I.vehG.remove(vmap[k].g); }); vmap = {}; Object.keys(umap).forEach(function (k) { I.unitsG.remove(umap[k].g); I.disposeTree(umap[k].g); }); umap = {}; Object.keys(pmap).forEach(function (k) { I.unitsG.remove(pmap[k].g); I.disposeTree(pmap[k].g); }); pmap = {}; Object.keys(barMeshes).forEach(function (id) { I.overG.remove(barMeshes[id]); }); barMeshes = {}; barVer = ""; I.hit = I.hit.filter(function (m) { return m.userData.type === "bld" || m.userData.type === "hall"; }); W.resetCrowd(); qVer = -1; };
@@ -12067,7 +12086,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
       U.tline(body, "Cheminement balisé jusqu'à l'entrée", "barrières et signaleurs : tout le monde suit le bon trajet, personne sur la chaussée", function (v) { return v ? "Balisé" : "Libre"; }, function () { return !!cfg.guide; }, function (v) { cfg.guide = v; Sim.log(v ? "Cheminement balisé entre la gare routière et l'entrée." : "Balisage retiré : les passagers rejoignent l'entrée comme ils veulent.", "i", "Transports"); }, L);
       U.line(body, "Pré-contrôle au quai", "agents qui vérifient billets et sacs à la descente : couloir plus rapide à l'entrée, faux billets refusés (30 €/h chacun)", function () { return cfg.precheck; }, function (d) { cfg.precheck = clamp(cfg.precheck + d * 2, 0, 20); }, function (v) { return v + " agents"; }, 0, 20, L);
       var ents = Sim.entriesOf(e); if (ents.length > 1) { sec(body, "Entrée desservie par la gare routière"); U.seg(body, [["", "La plus proche"]].concat(ents.map(function (x) { return [x.id, U.bName(x)]; })), function () { return e.tr.route[hub.id] || ""; }, function (v) { if (v) e.tr.route[hub.id] = v; else delete e.tr.route[hub.id]; }, L, 2); }
-      sec(body, "Gare routière · reprise");
+      var cq = mk(body, "div", "btns"); Sim.dropBays(e).forEach(function (bb, i) { if (!bb.hub) return; U.toggle(cq, function (v) { return "Quai " + (i + 1) + (v ? " : fermé" : " : ouvert"); }, function () { return !!(cfg.closed && cfg.closed[bb.id]); }, function (v) { cfg.closed = cfg.closed || {}; if (v && Sim.dropBays(e).filter(function (x) { return !(cfg.closed[x.id]); }).length <= 1) { U.toast("Garde au moins un quai ouvert"); return; } cfg.closed[bb.id] = v; Sim.log(v ? "Quai " + (i + 1) + " fermé par le régulateur." : "Quai " + (i + 1) + " rouvert.", "i", "Transports"); }, L); });
+      sec(body, "Gare routière · reprise"); mk(body, "p", "note", "Ligne prioritaire");
+      U.seg(body, [["", "Aucune", "toutes les lignes au même rythme"]].concat(D.LINEK.filter(function (lk) { return e.tr.lines[lk].on && !D.LINES[lk].relay; }).map(function (lk) { return [lk, D.LINES[lk].n, "un bus de plus à quai, départs plus tôt"]; })), function () { return cfg.prio || ""; }, function (v) { cfg.prio = v; }, L);
       U.line(body, "Bus en montée par ligne", "1 au quai, les suivants sur la voie devant (il faut assez d'agents pour tenir le sas)", function () { return cfg.pickN || 1; }, function (d) { cfg.pickN = clamp((cfg.pickN || 1) + d, 1, 3); }, String, 1, 3, L);
       U.seg(body, [["reg", "Sas régulé", "les agents laissent monter par paquets : pas de bousculade, montée plus lente"], ["free", "Sas ouvert", "montée rapide, risque de bousculade quand la file est longue"]], function () { return cfg.sas; }, function (v) { cfg.sas = v; }, L, 2);
     }
