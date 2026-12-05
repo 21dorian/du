@@ -34,7 +34,22 @@ void fragment() {
 	float w = smoothstep(0.2, 0.8, wear + (n2(wpos.xz * 0.7) - 0.5) * 0.35 * step(0.02, wear) + (n2(wpos.xz * 3.1) - 0.5) * 0.2 * step(0.02, wear));
 	vec3 ga = texture(grass_arm, uv).rgb;
 	vec3 ma = texture(mud_arm, muv).rgb;
-	ALBEDO = mix(grass, mud * 0.9, w);
+	vec3 alb = mix(grass, mud * 0.9, w);
+	// campagne autour du site : parcelles (blé, prairie, labour, colza) avec rangs de culture
+	vec2 q = wpos.xz - vec2(5.0, -5.0);
+	float far = smoothstep(230.0, 300.0, max(abs(q.x), abs(q.y)) + (n2(wpos.xz * 0.02) - 0.5) * 40.0);
+	vec2 fsz = vec2(110.0, 75.0);
+	vec2 cell = floor((wpos.xz + vec2(n2(wpos.xz * 0.01) * 20.0)) / fsz);
+	float hs = fract(sin(dot(cell, vec2(41.3, 289.1))) * 9173.7);
+	vec3 field = hs < 0.3 ? vec3(0.62, 0.5, 0.24) : (hs < 0.6 ? vec3(0.2, 0.32, 0.1) : (hs < 0.82 ? vec3(0.3, 0.22, 0.15) : vec3(0.6, 0.6, 0.12)));
+	float ang = hs * 6.28;
+	float rows = 0.85 + 0.15 * sin(dot(wpos.xz, vec2(cos(ang), sin(ang))) * 2.5);
+	vec3 tex = texture(grass2_alb, uv2).rgb;
+	field *= rows * (0.75 + 0.5 * dot(tex, vec3(0.33))) * mix(0.85, 1.1, n2(wpos.xz * 0.05));
+	vec2 fe = abs(fract((wpos.xz + vec2(n2(wpos.xz * 0.01) * 20.0)) / fsz) - 0.5);
+	float hedge = smoothstep(0.485, 0.495, max(fe.x * (fsz.x / fsz.y) / (fsz.x / fsz.y), fe.y));
+	field = mix(field, vec3(0.08, 0.14, 0.05), hedge * 0.8);
+	ALBEDO = mix(alb, field, far);
 	vec3 arm = mix(ga, ma, w);
 	AO = arm.r; ROUGHNESS = mix(0.95, arm.g, 0.5); METALLIC = 0.0; AO_LIGHT_AFFECT = 0.6;
 	NORMAL_MAP = mix(texture(grass_nor, uv).rgb, texture(mud_nor, muv).rgb, w);

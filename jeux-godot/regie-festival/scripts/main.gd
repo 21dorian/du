@@ -17,10 +17,10 @@ var pitch := -0.45
 var dist := 150.0
 var target := Vector3(5, 0, -10)
 var views := {
-	"vue": [Vector3(5, 0, -15), 0.45, -0.42, 150.0],
+	"vue": [Vector3(5, 0, -15), 0.45, -0.3, 150.0],
 	"scene": [Vector3(0, 7, -58), 0.08, -0.06, 42.0],
 	"foule": [Vector3(0, 1, -30), PI + 0.35, -0.32, 26.0],
-	"food": [Vector3(-30, 1, 38), 0.9, -0.3, 34.0],
+	"food": [Vector3(-32, 1.5, 34), 0.3, -0.3, 27.0],
 	"entree": [Vector3(0, 3, 80), 0.3, -0.22, 45.0],
 	"aerien": [Vector3(5, 0, -5), 0.2, -1.2, 230.0],
 }
@@ -38,7 +38,7 @@ func _ready() -> void:
 	world.build()
 	cam = Camera3D.new()
 	cam.fov = 55.0
-	cam.far = 2000.0
+	cam.far = 3000.0
 	add_child(cam)
 	_make_ui()
 	if args.has("hour"):
@@ -89,7 +89,11 @@ func _make_env() -> void:
 	env.glow_hdr_threshold = 1.1
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	env.fog_enabled = true
-	env.fog_density = 0.0004
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin = 250.0
+	env.fog_depth_end = 1700.0
+	env.fog_depth_curve = 1.6
+	env.fog_density = 0.7
 	env.fog_aerial_perspective = 0.25
 	env.fog_sky_affect = 0.0
 	env.volumetric_fog_enabled = true

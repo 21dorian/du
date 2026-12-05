@@ -4,6 +4,8 @@ render_mode cull_back;
 uniform float bpm = 126.0;
 uniform float energy = 1.0;
 varying float part;
+varying vec3 lp;
+varying float hair_t;
 varying vec3 shirt;
 varying vec3 pants;
 varying vec3 skin;
@@ -15,18 +17,20 @@ void vertex() {
 	vec4 cu = INSTANCE_CUSTOM; // x = phase, y = type de danse (0 calme, 1 saute, 2 bras), z = teinte peau, w = couleur pantalon
 	// partie du corps déduite de la position du sommet (le maillage est construit pieds en 0, face vers -Z)
 	vec3 v0 = VERTEX;
-	part = v0.y < 0.86 ? 0.0 : (v0.y > 1.5 ? 1.0 : (abs(v0.x) > 0.215 ? 0.75 : 0.5));
+	lp = v0;
+	hair_t = fract(cu.x * 7.13);
+	part = (abs(v0.x) > 0.2 && v0.y > 0.8 && v0.y < 1.45) ? 0.75 : (v0.y < 0.99 ? 0.0 : (v0.y > 1.45 ? 1.0 : 0.5));
 	float side = sign(v0.x);
 	shirt = COLOR.rgb;
 	skin = mix(vec3(0.98, 0.78, 0.62), vec3(0.35, 0.22, 0.15), cu.z);
-	pants = mix(vec3(0.08, 0.09, 0.12), vec3(0.22, 0.3, 0.45), cu.w);
+	pants = cu.w < 0.35 ? vec3(0.06, 0.065, 0.08) : (cu.w < 0.65 ? mix(vec3(0.12, 0.17, 0.3), vec3(0.3, 0.4, 0.55), cu.w) : (cu.w < 0.8 ? vec3(0.45, 0.4, 0.3) : (cu.w < 0.9 ? vec3(0.25, 0.28, 0.2) : vec3(0.55, 0.55, 0.55))));
 	float beat = TIME * bpm / 60.0 + cu.x;
 	float b = fract(beat);
 	float e = energy;
 	vec3 v = VERTEX;
 	if (part > 0.7 && part < 0.8) {
 		// bras : levés si type 2, sinon légère oscillation
-		vec3 sh = vec3(side * 0.2, 1.42, 0.0);
+		vec3 sh = vec3(side * 0.235, 1.41, 0.0);
 		float up = (cu.y > 1.5 ? (2.6 + 0.3 * sin(beat * 6.2831)) : 0.15 + 0.25 * sin(beat * 6.2831) * e) ;
 		v = sh + rot_z(v - sh, side * up * (cu.y > 1.5 ? e : 1.0));
 	}
@@ -43,11 +47,11 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 c = part < 0.25 ? pants : (part < 0.7 ? shirt : (part < 0.8 ? shirt * 0.9 : skin));
-	if (part > 0.9) {
-		// cheveux sur le haut de la tête
-		c = mix(c, vec3(0.06, 0.04, 0.03), step(0.0, NORMAL.y) * 0.0);
-	}
+	vec3 c = part < 0.25 ? pants : (part < 0.7 ? shirt : (part < 0.8 ? (lp.y < 1.2 ? skin : shirt * 0.92) : skin));
+	if (lp.y < 0.1) c = vec3(0.05) + shirt * 0.15; // chaussures
+	vec3 hair = mix(vec3(0.03, 0.02, 0.015), vec3(0.45, 0.3, 0.15), hair_t * hair_t);
+	if (hair_t > 0.92) hair = vec3(0.75, 0.65, 0.4);
+	if (part > 0.9 && (lp.y > 1.69 || (lp.y > 1.57 && lp.z > 0.02))) c = hair;
 	ALBEDO = c;
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.3;
