@@ -18,4 +18,4 @@
     <?php foreach ($D['topBars'] as $b): ?><tr><td><?= e($b['name']) ?></td><td class="num"><?= (int)$b['n'] ?> tickets</td><td class="num"><?= e(money((int)$b['ttc'])) ?></td></tr><?php endforeach; ?></tbody></table></div></div><?php endif; ?>
   <p class="muted center mt"><small>Page en lecture seule. Aucune donnée personnelle n'est affichée.</small></p>
 </div>
-<style>.share-bars{display:flex;align-items:flex-end;gap:3px;height:140px}.share-bars span{flex:1;height:100%;display:flex;align-items:flex-end}.share-bars i{display:block;width:100%;border-radius:4px 4px 0 0;background:var(--accent,#5B3DF5)}</style>
+<style>.share-bars{display:flex;align-items:flex-end;gap:3px;height:140px}.share-bars span{flex:1;height:100%;display:flex;align-items:flex-end}.share-bars i{display:block;width:100%;border-radius:4px 4px 0 0;background:var(--accent,#E0156F)}</style>

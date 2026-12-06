@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * 4.4 : annulations depuis le back-office Entrevo Pay (sans limite de temps, avec motif et trace).
+ * 4.4 : annulations depuis le back-office Foulo Pay (sans limite de temps, avec motif et trace).
  *  - vente de bar : en totalité ou article par article ; le cashless est recrédité, l'espèce ou la carte est notée « à rendre » ;
  *    les ventes offertes ou payées avec un crédit sont simplement annulées ; le stock revient ; une commande click & collect passe « annulée » ;
  *  - recharge : en ligne, remboursée chez le prestataire de paiement puis retirée du porte-monnaie ; en espèces ou par carte, retirée du

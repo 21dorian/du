@@ -1,6 +1,6 @@
 <?php /** @var array $v, $errors; ?array $done */ ?>
 <section class="store-wrap u-mw760">
-  <span class="eyebrow"><?= e(setting('platform_name', 'Entrevo')) ?></span>
+  <span class="eyebrow"><?= e(setting('platform_name', 'Foulo')) ?></span>
   <h1>Une question ? On t'aide.</h1>
   <?php if ($done): ?>
     <div class="card"><h2>Demande envoyée</h2><p>Référence <b class="mono"><?= e($done['ref']) ?></b>. Tu vas recevoir un e-mail de confirmation, puis notre réponse, en général sous 24 h ouvrées.</p>

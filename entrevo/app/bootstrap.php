@@ -4,7 +4,7 @@ declare(strict_types=1);
 define('ROOT', dirname(__DIR__));
 define('APP', __DIR__);
 define('STORAGE', ROOT . '/storage');
-define('APP_NAME', 'Entrevo');
+define('APP_NAME', 'Foulo');
 
 mb_internal_encoding('UTF-8');
 date_default_timezone_set('Europe/Paris');

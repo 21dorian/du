@@ -39,7 +39,7 @@ $money = ['total', 'balance']; ?>
 Ta demande concernant tes données personnelles a été traitée.
 
 Bonne journée,
-L'équipe <?= e(setting('platform_name', 'Entrevo')) ?></textarea></div>
+L'équipe <?= e(setting('platform_name', 'Foulo')) ?></textarea></div>
       <div class="row"><button class="btn" name="status" value="done">Traitée</button><button class="btn btn-ghost" name="status" value="rejected">Refuser</button></div>
     </form>
     <?php if ($r['notes']): ?><div class="card"><h2>Journal</h2><p style="white-space:pre-line;font-size:13px" class="mb0"><?= e($r['notes']) ?></p></div><?php endif; ?>

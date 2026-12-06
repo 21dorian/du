@@ -1,4 +1,4 @@
-/* Entrevo Caisse — interface sombre, gros boutons, pensée pour une tablette ou un téléphone derrière un bar. */
+/* Foulo Caisse — interface sombre, gros boutons, pensée pour une tablette ou un téléphone derrière un bar. */
 :root{--bg:#0b0b0f;--panel:#16161c;--panel2:#1f1f27;--line:rgba(255,255,255,.08);--text:#f5f5f7;--muted:rgba(245,245,247,.6);--accent:#0a84ff;--green:#30d158;--red:#ff453a;--orange:#ff9f0a;--violet:#bf5af2;
   --r:18px;--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -263,20 +263,17 @@ body.big-keys .grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}bo
 /* =====================================================================
    4.9 — Charte « Signal » : nuit violette, violet pour l'action, menthe pour le validé
    ===================================================================== */
-@font-face{font-family:"Geist";font-weight:400 500;font-display:swap;src:url(fonts/geist-sans-latin-400-normal.woff2) format("woff2")}
-@font-face{font-family:"Geist";font-weight:600 800;font-display:swap;src:url(fonts/geist-sans-latin-600-normal.woff2) format("woff2")}
-@font-face{font-family:"Unbounded";font-weight:500 700;font-display:swap;src:url(fonts/unbounded-latin-600-normal.woff2) format("woff2")}
-:root{--bg:#17112F;--panel:#241B4A;--panel2:#2D2160;--line:rgba(185,172,255,.14);--text:#fff;--muted:#B9ACFF;--accent:#5B3DF5;--green:#2EE6A6;--red:#FF5A6E;--orange:#FFB547;--violet:#B9ACFF;
-  --font:"Geist",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--display:"Unbounded","Geist",system-ui,sans-serif;--r:18px}
-html,body{font-variant-numeric:tabular-nums}
+@font-face{font-family:"Schibsted";font-weight:400 900;font-display:swap;src:url(fonts/schibsted-grotesk-latin-wght.woff2) format("woff2")}
+:root{--bg:#1B1033;--panel:#2A1846;--panel2:#3A2363;--line:rgba(245,179,207,.14);--text:#fff;--muted:#F5B3CF;--accent:#E0156F;--green:#2EE6A6;--red:#FF5A6E;--orange:#FFB547;--violet:#F5B3CF;
+  --font:Schibsted,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--display:Schibsted,system-ui,sans-serif;--r:18px}
 .pair h1,.pos-title b,.total b,.big,.amount,.pay-total,.z-total{font-family:var(--display);font-weight:600;letter-spacing:-.02em}
 .btn-primary{background:var(--accent);color:#fff}
 .btn-green{background:var(--green);color:#052E22}
 .btn-red{background:rgba(255,90,110,.16);color:var(--red)}
-.btn-ghost{color:#B9ACFF}
-.chip.on,.cats button.on{background:#fff;color:#17112F}
-.field input{background:#1E1640;border-color:#3A2E70}
-.field input:focus{border-color:#7C63FF}
-.cart{background:#1E1640}
+.btn-ghost{color:#F5B3CF}
+.chip.on,.cats button.on{background:#fff;color:#1B1033}
+.field input{background:#24143D;border-color:#4A2F72}
+.field input:focus{border-color:#FF5C9E}
+.cart{background:#24143D}
 .prod em{background:var(--accent)}
 .net i{background:var(--green)}

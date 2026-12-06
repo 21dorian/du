@@ -38,11 +38,11 @@ final class Vitrine
                 'lead' => 'Le jour J se joue à l\'entrée. Scan hors ligne sur n\'importe quel téléphone, bracelets NFC, jauges en direct et un vrai PC sécurité pour garder la main.',
                 'cats' => ['onsite'],
                 'blocks' => [
-                    ['Le scan qui ne lâche pas', 'scan', ['Tous les billets de la soirée téléchargés sur chaque appareil : des dizaines de milliers, réponse instantanée sans réseau', 'Pastille de synchronisation, doublons entre appareils détectés et signalés au retour du réseau', 'Smartphones, terminaux à gâchette (PDA) et douchettes, bracelets NFC (APK Entrevo Pro)', 'Opérateurs connectés par code ou QR code, sans compte ; verrouillage par code PIN, effacement à distance']],
+                    ['Le scan qui ne lâche pas', 'scan', ['Tous les billets de la soirée téléchargés sur chaque appareil : des dizaines de milliers, réponse instantanée sans réseau', 'Pastille de synchronisation, doublons entre appareils détectés et signalés au retour du réseau', 'Smartphones, terminaux à gâchette (PDA) et douchettes, bracelets NFC (APK Foulo Pro)', 'Opérateurs connectés par code ou QR code, sans compte ; verrouillage par code PIN, effacement à distance']],
                     ['Tout voir en direct', 'controle', ['Jauge, débit par minute, file d\'attente et temps d\'attente estimé', 'Postes de contrôle : tarifs, dates, sens, âge ou identité, consignes et couleur', 'Recherche par nom, e-mail ou commande, liste des invités, entrée manuelle', 'Rapport de contrôle : par poste, tarif, appareil, refus, doublons, exports CSV']],
                     ['Un PC sécurité digne de ce nom', 'pc-securite', ['Écran plein écran : jauges par zone, flux, refus, téléphones connectés', 'Main courante horodatée, exportable', 'Messages urgents aux contrôleurs avec accusé de lecture', 'Vestiaire, badges nominatifs, objets trouvés']],
                 ]],
-            'cashless' => ['icon' => 'bag', 'name' => 'Entrevo Pay : cashless & bars', 'short' => 'Bars, restauration et recharges, sans espèces.', 'img' => 'cashless',
+            'cashless' => ['icon' => 'bag', 'name' => 'Foulo Pay : cashless & bars', 'short' => 'Bars, restauration et recharges, sans espèces.', 'img' => 'cashless',
                 'lead' => 'Un vrai système de caisse pour tes bars et ta restauration : bracelets ou cartes cashless, caisse Android, recharges en ligne, stocks et clôtures. Le tout relié à ta billetterie.',
                 'cats' => [],
                 'keys' => ['cashless', 'bracelets'],
@@ -70,7 +70,7 @@ final class Vitrine
                 'keys' => ['app-orga', 'controle', 'cashless'],
                 'blocks' => [
                     ['L\'appli organisateur', 'appli-orga', ['Ventes en direct, jauge et recette du jour', 'Notifications à chaque vente, palier, événement complet ou alerte de jauge', 'Vente rapide sur place et message express aux participants', 'Ouverture et clôture des ventes en un geste']],
-                    ['Scan et caisse', 'scan', ['Appli de scan hors ligne, avec lecteur NFC dans l\'APK Entrevo Pro', 'Appli caisse Entrevo Pay pour les bars et la restauration', 'Aucun matériel spécifique : les téléphones de ton équipe suffisent']],
+                    ['Scan et caisse', 'scan', ['Appli de scan hors ligne, avec lecteur NFC dans l\'APK Foulo Pro', 'Appli caisse Foulo Pay pour les bars et la restauration', 'Aucun matériel spécifique : les téléphones de ton équipe suffisent']],
                 ]],
         ];
     }
@@ -80,7 +80,7 @@ final class Vitrine
         return [
             'festivals' => ['name' => 'Festivals', 'title' => 'Pour les festivals', 'img' => 'cashless',
                 'lead' => 'Pass, jours, camping, cashless, bénévoles, PC sécurité : tout ce que demande un festival, dans un seul outil relié de bout en bout.',
-                'pains' => [['Des entrées qui bouchonnent', 'Scan hors ligne sur les téléphones de ton équipe, bracelets NFC, file d\'attente et temps d\'attente affichés au PC.'], ['Des bars difficiles à suivre', 'Entrevo Pay : caisse, cashless, stocks et clôtures, avec le chiffre d\'affaires en direct.'], ['Des centaines de bénévoles', 'Planning, pointage, repas, hébergement et documents signés en ligne.']],
+                'pains' => [['Des entrées qui bouchonnent', 'Scan hors ligne sur les téléphones de ton équipe, bracelets NFC, file d\'attente et temps d\'attente affichés au PC.'], ['Des bars difficiles à suivre', 'Foulo Pay : caisse, cashless, stocks et clôtures, avec le chiffre d\'affaires en direct.'], ['Des centaines de bénévoles', 'Planning, pointage, repas, hébergement et documents signés en ligne.']],
                 'areas' => ['billetterie', 'jour-j', 'cashless', 'pilotage']],
             'salles' => ['name' => 'Salles & théâtres', 'title' => 'Pour les salles de spectacle et les théâtres', 'img' => 'tarifs',
                 'lead' => 'Une saison entière en quelques clics : placement numéroté, abonnements, guichet, bordereaux SACEM et CNV, et des spectateurs qui reviennent.',
@@ -103,14 +103,14 @@ final class Vitrine
         return [
             ['Vendre', 'page-evenement', 'Ta page d\'événement est en ligne en cinq minutes. Tes spectateurs achètent sur mobile, sur ton site ou au guichet, et toi tu suis chaque vente en direct.'],
             ['Accueillir', 'controle', 'Les téléphones de ton équipe deviennent des scanners, même sans réseau. Au PC sécurité, tu vois les jauges, le débit et les refus en temps réel.'],
-            ['Encaisser', 'cashless', 'Aux bars, Entrevo Pay gère la caisse, le cashless, les recharges et les stocks. Le chiffre d\'affaires remonte à la seconde.'],
+            ['Encaisser', 'cashless', 'Aux bars, Foulo Pay gère la caisse, le cashless, les recharges et les stocks. Le chiffre d\'affaires remonte à la seconde.'],
             ['Piloter', 'statistiques', 'Ventes, recettes, prévisions, bordereaux et factures : les chiffres sont prêts quand tu en as besoin, sans tableur.'],
         ];
     }
 
     public static function faq(): array
     {
-        $p = (string)setting('platform_name', 'Entrevo');
+        $p = (string)setting('platform_name', 'Foulo');
         return [
             ['Combien ça coûte ?', 'Les billets gratuits sont gratuits, toujours. Pour les billets payants, une commission par billet que tu peux faire payer à l\'acheteur. Selon la formule choisie, l\'abonnement mensuel réduit ou remplace la commission. Tout est détaillé sur la page Tarifs.'],
             ['Quand est-ce que je reçois l\'argent ?', 'Les paiements en ligne sont encaissés puis reversés sur ton compte bancaire par virement, avec un relevé et une facture de commission chaque mois.'],

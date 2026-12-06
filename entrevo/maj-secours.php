@@ -1,5 +1,5 @@
 <?php
-// Entrevo — retour arrière de secours après une mise à jour.
+// Foulo — retour arrière de secours après une mise à jour.
 // Ce fichier est volontairement autonome (aucune dépendance) : il fonctionne même si la mise à jour a cassé le site.
 // Il n'est utilisable qu'avec le jeton temporaire (1 heure) affiché après une installation.
 declare(strict_types=1);
@@ -41,7 +41,7 @@ if (!$info || empty($info['token']) || !hash_equals((string)$info['token'], $jet
     }
 }
 $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
-?><!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Secours — Entrevo</title>
+?><!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Secours — Foulo</title>
 <style>body{font-family:system-ui,Arial,sans-serif;background:#0c0c0c;color:#f3f1ec;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;padding:20px}
 .box{max-width:480px;border:1px solid #333;padding:28px;background:#151515}h1{margin-top:0;text-transform:uppercase}button,a.b{background:#ff5a4e;color:#111;border:0;padding:14px 22px;font-weight:800;text-transform:uppercase;cursor:pointer;text-decoration:none;display:inline-block}</style></head>
 <body><div class="box">

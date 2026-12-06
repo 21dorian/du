@@ -1,11 +1,11 @@
-/* Entrevo Pro (4.3) — appli organisateur : direct, vente rapide, alertes et notifications, message express. */
+/* Foulo Pro (4.3) — appli organisateur : direct, vente rapide, alertes et notifications, message express. */
 (function () {
   'use strict';
   var B = document.body, base = B.dataset.base, csrf = B.dataset.csrf, ev = +B.dataset.ev;
   var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var since = 0, unseen = 0, first = true, tab = 'live';
   var CH = { web: '', '': '', guichet: 'guichet', appli: 'appli', widget: 'widget', reservation: 'réservation', stock: 'stock', groupe: 'groupe', invitation: 'invitation', partner: 'partenaire', import: 'import', caisse: 'caisse' };
-  var native = window.EntrevoNative || null; // pont fourni par l'APK Entrevo Pro (notifications natives)
+  var native = window.EntrevoNative || null; // pont fourni par l'APK Foulo Pro (notifications natives)
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var store = { get: function (k) { try { return localStorage.getItem('oa:' + k); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem('oa:' + k, v); } catch (e) {} } };
 
@@ -133,7 +133,7 @@
     nState.textContent = s === 'on' ? 'Activées' : (s === 'denied' ? 'Bloquées' : (s === 'unsupported' ? 'Pas disponibles ici' : 'Désactivées'));
     on.hidden = s === 'on' || s === 'unsupported'; off.hidden = test.hidden = s !== 'on';
     if (s === 'denied') help.textContent = 'Les notifications sont bloquées pour ce site : autorise-les dans les réglages du navigateur.';
-    if (s === 'unsupported') help.textContent = native ? 'Dans l\'appli Entrevo Pro, les alertes s\'affichent tant que l\'appli est ouverte ou en arrière-plan récent.' : 'Sur iPhone, ajoute d\'abord l\'appli à l\'écran d\'accueil (Partager › Sur l\'écran d\'accueil), puis reviens ici.';
+    if (s === 'unsupported') help.textContent = native ? 'Dans l\'appli Foulo Pro, les alertes s\'affichent tant que l\'appli est ouverte ou en arrière-plan récent.' : 'Sur iPhone, ajoute d\'abord l\'appli à l\'écran d\'accueil (Partager › Sur l\'écran d\'accueil), puis reviens ici.';
   }
   var supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   if (!supported) state('unsupported');

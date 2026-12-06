@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/* 3.0 : Entrevo Pay — espace pro cashless (sous-domaine pay.) : pilotage, porte-monnaie, bracelets, exploitants, matériel, équipe. */
+/* 3.0 : Foulo Pay — espace pro cashless (sous-domaine pay.) : pilotage, porte-monnaie, bracelets, exploitants, matériel, équipe. */
 
 require_once APP . '/controllers/bars.php';
 
@@ -42,8 +42,8 @@ function pay_require(?string $section = null): array
     if (!$u) redirect(Pay::path('/connexion?suite=') . urlencode(route_path() . (($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . $_SERVER['QUERY_STRING'] : '')));
     $m = Pay::member($u);
     if (!$m) {
-        if (is_super()) redirect('/admin/organisateurs', ['info' => 'Choisis d\'abord un organisateur à consulter, puis ouvre Entrevo Pay.']);
-        abort(403, 'Ce compte n\'a pas accès à Entrevo Pay. Demande à l\'organisateur de t\'ajouter à l\'équipe cashless.');
+        if (is_super()) redirect('/admin/organisateurs', ['info' => 'Choisis d\'abord un organisateur à consulter, puis ouvre Foulo Pay.']);
+        abort(403, 'Ce compte n\'a pas accès à Foulo Pay. Demande à l\'organisateur de t\'ajouter à l\'équipe cashless.');
     }
     if ($section !== null && !Pay::can($m, $section)) abort(403, 'Ton rôle (' . Pay::ROLES[$m['role']][0] . ') ne donne pas accès à cette page.');
     $GLOBALS['pay_ctx'] = true;
@@ -415,7 +415,7 @@ function pay_s_portail(array $m, array $ev, string $base, string $label): string
         $s['max_balance'] = max(1000, parse_money((string)input('max_balance')));
         $s['topups'] = implode(',', array_filter(array_map(fn($v) => (string)parse_money(trim($v)), explode(',', (string)input('topups'))), fn($v) => (int)$v > 0));
         $s['message'] = mb_substr(trim((string)input('message')), 0, 600);
-        $s['brand_color'] = preg_match('~^#[0-9a-f]{6}$~i', (string)input('brand_color')) ? (string)input('brand_color') : '#5B3DF5';
+        $s['brand_color'] = preg_match('~^#[0-9a-f]{6}$~i', (string)input('brand_color')) ? (string)input('brand_color') : '#E0156F';
         update('events', ['pay_json' => json_encode($s, JSON_UNESCAPED_UNICODE), 'cashless_enabled' => checked('cashless_enabled'), 'cashless_min_topup' => max(100, parse_money((string)input('cashless_min_topup'))), 'cashless_refund_until' => input('cashless_refund_until') ?: null], 'id = ?', [$ev['id']]);
         back(['success' => 'Réglages enregistrés.']);
     }
@@ -515,7 +515,7 @@ function pay_team(): string
             }
             q('INSERT INTO pay_members (organizer_id, user_id, role, operator_id, bar_ids, created_at) VALUES (?, ?, ?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE role = VALUES(role), operator_id = VALUES(operator_id), bar_ids = VALUES(bar_ids)', [$org['id'], $u['id'], $role, $opId, $bars]);
             $link = $created ? abs_url('/mot-de-passe/' . $created) : Pay::absUrl('/connexion');
-            try { Mailer::send($email, 'Ton accès à Entrevo Pay · ' . $org['name'], '<p>' . e($org['name']) . ' t\'a ajouté à son équipe cashless sur <b>Entrevo Pay</b>, en tant que <b>' . e(Pay::ROLES[$role][0]) . '</b>.</p><p><a href="' . e($link) . '">' . ($created ? 'Choisir mon mot de passe' : 'Me connecter') . '</a></p><p style="color:#86868b">Ensuite, connecte-toi sur ' . e(Pay::absUrl('/connexion')) . '</p>'); } catch (Throwable $e) { log_line('emails', $e->getMessage()); }
+            try { Mailer::send($email, 'Ton accès à Foulo Pay · ' . $org['name'], '<p>' . e($org['name']) . ' t\'a ajouté à son équipe cashless sur <b>Foulo Pay</b>, en tant que <b>' . e(Pay::ROLES[$role][0]) . '</b>.</p><p><a href="' . e($link) . '">' . ($created ? 'Choisir mon mot de passe' : 'Me connecter') . '</a></p><p style="color:#86868b">Ensuite, connecte-toi sur ' . e(Pay::absUrl('/connexion')) . '</p>'); } catch (Throwable $e) { log_line('emails', $e->getMessage()); }
             Audit::log('pay.team', $email . ' ajouté (' . Pay::ROLES[$role][0] . ')');
             back(['success' => $email . ' ajouté. Un e-mail ' . ($created ? 'pour choisir son mot de passe' : 'de connexion') . ' lui a été envoyé.'] + ($created ? ['info' => 'Lien d\'activation (valable 7 jours) : ' . $link] : []));
         }
@@ -617,7 +617,7 @@ function pay_bilan_pdf(array $org, array $ev, array $B): never
     $pdf = new PdfDoc('P', 'mm', 'A4'); $pdf->SetMargins(18, 18, 18); $pdf->AddPage();
     $pdf->SetFont('Helvetica', 'B', 20); $pdf->Cell(0, 10, $t('Bilan cashless & bars'), 0, 1);
     $pdf->SetFont('Helvetica', '', 10); $pdf->SetTextColor(110, 110, 115);
-    $pdf->MultiCell(0, 5, $t(($org['legal_name'] ?: $org['name']) . "\n" . $ev['name'] . ' · ' . fr_date($ev['starts_at'], false) . "\nÉdité le " . date('d/m/Y H:i') . ' · Entrevo Pay'));
+    $pdf->MultiCell(0, 5, $t(($org['legal_name'] ?: $org['name']) . "\n" . $ev['name'] . ' · ' . fr_date($ev['starts_at'], false) . "\nÉdité le " . date('d/m/Y H:i') . ' · Foulo Pay'));
     $pdf->SetTextColor(29, 29, 31);
     $h = function (string $x) use ($pdf, $t) { $pdf->Ln(4); $pdf->SetFont('Helvetica', 'B', 13); $pdf->Cell(0, 8, $t($x), 0, 1); };
     $row = function (string $l, string $v, bool $b = false) use ($pdf, $t) { $pdf->SetFont('Helvetica', $b ? 'B' : '', 10.5); $pdf->Cell(120, 7, $t($l), 'B'); $pdf->Cell(54, 7, $t($v), 'B', 1, 'R'); };

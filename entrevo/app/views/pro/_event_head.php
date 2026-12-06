@@ -7,7 +7,7 @@ $groups = [
     'communiquer' => ['Communiquer', ['page' => ['Page publique', '/page'], 'form' => ['Formulaire', '/formulaire'], 'links' => ['Liens & ambassadeurs', '/liens'], 'visuals' => ['Visuels', '/visuels'], 'messages' => ['Messages', '/messages']]],
     'public' => ['Participants', ['attendees' => ['Participants', '/participants'], 'invites' => ['Invitations & partenaires', '/invitations'], 'accred' => ['Accréditations', '/accreditations'], 'badges' => ['Badges', '/badges-nominatifs']]],
     'organiser' => ['Organiser', ['edit' => ['Infos & réglages', '/modifier'], 'budget' => ['Budget', '/budget'], 'tasks' => ['Tâches', '/taches'], 'artists' => ['Artistes', '/artistes'], 'staff' => ['Bénévoles', '/benevoles'], 'docs' => ['Documents', '/documents']]],
-    'jourj' => ['Jour J', ['access' => ['Points d\'accès', '/acces'], 'live' => ['En direct', '/controle'], 'bars' => ['Entrevo Pay (cashless & bars) ↗', '/bars'], 'cloak' => ['Vestiaire', '/vestiaire'], 'pc' => ['PC sécurité', '/pc']]],
+    'jourj' => ['Jour J', ['access' => ['Points d\'accès', '/acces'], 'live' => ['En direct', '/controle'], 'bars' => ['Foulo Pay (cashless & bars) ↗', '/bars'], 'cloak' => ['Vestiaire', '/vestiaire'], 'pc' => ['PC sécurité', '/pc']]],
     'stats' => ['Stats', ['stats' => ['Statistiques', '/stats']]],
 ];
 $cur = 'apercu';

@@ -1,10 +1,10 @@
-/* Entrevo — graphiques SVG interactifs (aires/courbes avec réticule, colonnes avec info-bulle).
+/* Foulo — graphiques SVG interactifs (aires/courbes avec réticule, colonnes avec info-bulle).
    Règles : courbe 2px, aire à 10 %, colonnes ≤ 24px à bout arrondi, grille fine et discrète, une seule échelle,
    légende dès 2 séries, textes jamais dans la couleur de la série, info-bulle construite avec textContent. */
 (function () {
   'use strict';
   var NS = 'http://www.w3.org/2000/svg';
-  var COLORS = ['#5B3DF5', '#7d8699'];
+  var COLORS = ['#E0156F', '#7d8699'];
   function el(tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; }
   function fmt(v, f) {
     if (f === 'money') return (v / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: v % 100 ? 2 : 0 });

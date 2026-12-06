@@ -135,7 +135,7 @@ function csrf_check(): void
     if (!is_string($t) || !hash_equals(csrf_token(), $t)) {
         http_response_code(419);
         header('Content-Type: text/html; charset=utf-8');
-        exit('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Session expirée</title><body style="font-family:Geist,system-ui,sans-serif;max-width:520px;margin:12vh auto;padding:0 20px;color:#17112F"><h1 style="font-size:22px">Ta session a expiré</h1><p>Recharge la page et recommence : rien n\'a été enregistré.</p><p><a href="javascript:history.back()" style="color:#5B3DF5">Revenir en arrière</a></p></body>'); // 4.11 : page lisible au lieu d'un texte brut
+        exit('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Session expirée</title><body style="font-family:Schibsted,system-ui,sans-serif;max-width:520px;margin:12vh auto;padding:0 20px;color:#1B1033"><h1 style="font-size:22px">Ta session a expiré</h1><p>Recharge la page et recommence : rien n\'a été enregistré.</p><p><a href="javascript:history.back()" style="color:#E0156F">Revenir en arrière</a></p></body>'); // 4.11 : page lisible au lieu d'un texte brut
     }
 }
 
@@ -163,7 +163,7 @@ function setting_defaults(): array
         'cgv' => '',
         'legal' => '',
         'signup_open' => '1',
-        'primary_color' => '#5B3DF5',
+        'primary_color' => '#E0156F',
     ];
 }
 
@@ -597,7 +597,7 @@ function a11y_html(string $html): string
 /** 4.12 : modèles de CGV et de mentions légales à compléter (rien n'est publié tant que le super-admin n'enregistre pas). */
 function legal_templates(): array
 {
-    $p = (string)setting('platform_name', 'Entrevo');
+    $p = (string)setting('platform_name', 'Foulo');
     $fees = setting('refund_fees') === '1' ? 'Les frais de service sont remboursés avec le billet.' : 'Les frais de service ne sont pas remboursés, sauf annulation de l\'événement par l\'organisateur.';
     $cgv = "Conditions générales de vente\n\n"
         . "1. Objet\n{$p} est une plateforme de billetterie exploitée par [raison sociale, forme juridique, capital, adresse, RCS/SIRET]. Elle vend des billets au nom et pour le compte des organisateurs d'événements. L'organisateur de chaque événement est indiqué sur sa page ; il est seul responsable de l'événement.\n\n"

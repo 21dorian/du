@@ -1,4 +1,4 @@
-/* Entrevo Caisse Pro — caisse événementielle : cashless (QR du billet ou bracelet NFC), carte (TPE autonome ou Nepting), espèces, crédits offerts.
+/* Foulo Caisse Pro — caisse événementielle : cashless (QR du billet ou bracelet NFC), carte (TPE autonome ou Nepting), espèces, crédits offerts.
    Serveurs avec code, offerts et remises validés par un responsable, consignes, happy hours, sessions de caisse, ticket par QR code et e-mail.
    Fonctionne en web app (/caisse/) et dans l'application native (Capacitor : NFC et terminal Nepting). */
 (function () {
@@ -555,7 +555,7 @@
     REASONS: { '00': 'Refus (motif inconnu)', '02': 'Appel phonie demandé', '03': 'Forçage', '04': 'Carte refusée', '05': 'Opération interdite', '06': 'Paiement abandonné', '07': 'Opération non terminée', '08': 'Temps de saisie dépassé', '09': 'Message mal formé', '10': 'Mauvaise sélection', '11': 'Abandon de la banque', '12': 'Opération inconnue', '13': 'Devise non acceptée' },
     pay: function (t, amount, ref) {
       var p = this.plugin(), self = this;
-      if (!p) return Promise.reject(new Error('Le terminal Nepting n\'est utilisable que depuis l\'application Android Entrevo Caisse.'));
+      if (!p) return Promise.reject(new Error('Le terminal Nepting n\'est utilisable que depuis l\'application Android Foulo Caisse.'));
       if (!t.host) return Promise.reject(new Error('Adresse du terminal non renseignée par l\'organisateur.'));
       var req = this.frame(t, amount, ref) + (t.crlf ? '\r\n' : '');
       return p.exchange({ host: t.host, port: t.port, data: req, timeout: t.timeout * 1000 }).then(function (r) {
@@ -1105,12 +1105,12 @@
       + '<button class="btn" data-close>Fermer</button>');
     var name = function (id) { return (list.filter(function (p) { return p.id === id; })[0] || {}).name || ''; };
     $$('[data-sreq]').forEach(function (b) { b.onclick = function () { var id = +b.dataset.sreq;
-      qtySheet('Demande de réassort', name(id) + ' : la régie reçoit la demande dans Entrevo Pay.', { ok: 'Envoyer la demande', start: 12 }, function (n, note) {
+      qtySheet('Demande de réassort', name(id) + ' : la régie reçoit la demande dans Foulo Pay.', { ok: 'Envoyer la demande', start: 12 }, function (n, note) {
         api('stock_request', { product_id: id, qty: n, note: note }).then(function (j) { toast('Demande envoyée à la régie.', 'ok'); stockSheet(j.products); }, function (e) { toast(e.message, 'ko'); });
       }); }; });
     $$('[data-sloss]').forEach(function (b) { b.onclick = function () { var id = +b.dataset.sloss;
       withPerm('stock', 'Déclarer une perte', function (approver) {
-        qtySheet('Perte · ' + name(id), 'Retiré du stock du bar, valorisé au prix d\'achat dans Entrevo Pay.', { ok: 'Déclarer la perte', reasons: LOSS, quick: [1, 2, 6, 12] }, function (n, note, reason) {
+        qtySheet('Perte · ' + name(id), 'Retiré du stock du bar, valorisé au prix d\'achat dans Foulo Pay.', { ok: 'Déclarer la perte', reasons: LOSS, quick: [1, 2, 6, 12] }, function (n, note, reason) {
           api('stock_loss', { product_id: id, qty: n, reason: reason, note: note, approver_pin: approver || undefined }).then(function (j) { toast('Perte enregistrée.', 'ok'); stockSheet(j.products); }, function (e) { toast(e.message, 'ko'); });
         });
       }); }; });
@@ -1262,7 +1262,7 @@
       });
     },
     link: function () {
-      if (!NFC.available()) { sheet(resultView(false, 'NFC indisponible', 'Les bracelets se lisent avec l\'application Android Entrevo Caisse, ou Chrome sur Android.', '<button class="btn" data-close>Fermer</button>')); return; }
+      if (!NFC.available()) { sheet(resultView(false, 'NFC indisponible', 'Les bracelets se lisent avec l\'application Android Foulo Caisse, ou Chrome sur Android.', '<button class="btn" data-close>Fermer</button>')); return; }
       var stop = function () {};
       sheet('<h2>Associer un bracelet</h2><p class="muted" style="margin:0">1. Scanne le QR code du billet.</p><div class="cam"><video muted></video></div><div class="row"><input class="input-big" id="ln-code" placeholder="Code du billet"><button class="btn btn-primary" id="ln-ok" style="flex:0 0 auto">OK</button></div><button class="btn" data-close>Annuler</button>', function () { stop(); NFC.stop(); });
       var step2 = function (code) {
@@ -1343,7 +1343,7 @@
     sheet('<h2>Scanner le QR d\'appairage</h2><div class="cam"><video muted></video></div><button class="btn" data-close>Annuler</button>', function () { stop(); });
     stop = startCam($('#sheet video'), function (txt) {
       var p = parsePair(txt); closeSheet();
-      if (!p) { $('#pair-err').textContent = 'Ce QR code n\'est pas un code d\'appairage Entrevo Caisse.'; return; }
+      if (!p) { $('#pair-err').textContent = 'Ce QR code n\'est pas un code d\'appairage Foulo Caisse.'; return; }
       if (p.server && NATIVE) $('#pair-server').value = p.server;
       $('#pair-code').value = p.code; pair(p.code, p.server);
     });

@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// Assistant d'installation d'Entrevo. Se désactive automatiquement une fois l'installation terminée.
+// Assistant d'installation de Foulo. Se désactive automatiquement une fois l'installation terminée.
 require __DIR__ . '/app/bootstrap.php';
 
 $alreadyInstalled = app_installed();
@@ -13,7 +13,7 @@ $checks = [
     ['Extension iconv (PDF)', function_exists('iconv'), 'Activez « iconv » dans cPanel.'],
     ['Dossier storage/ accessible en écriture', is_writable(ROOT . '/storage'), 'Donnez les droits 755 au dossier storage/.'],
     ['Dossier uploads/ accessible en écriture', is_writable(ROOT . '/uploads'), 'Donnez les droits 755 au dossier uploads/.'],
-    ['Dossier principal accessible en écriture (config.php)', is_writable(ROOT), 'Donnez les droits 755 au dossier d\'Entrevo.'],
+    ['Dossier principal accessible en écriture (config.php)', is_writable(ROOT), 'Donnez les droits 755 au dossier d\'Foulo.'],
 ];
 $ok = !in_array(false, array_column($checks, 1), true);
 $errors = [];
@@ -23,7 +23,7 @@ $v = fn($k, $d = '') => htmlspecialchars((string)($_POST[$k] ?? $d), ENT_QUOTES)
 if (!$alreadyInstalled && $ok && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $db = ['host' => trim($_POST['db_host'] ?? 'localhost'), 'port' => (int)($_POST['db_port'] ?? 3306) ?: 3306,
         'name' => trim($_POST['db_name'] ?? ''), 'user' => trim($_POST['db_user'] ?? ''), 'pass' => (string)($_POST['db_pass'] ?? '')];
-    $platform = trim($_POST['platform'] ?? 'Entrevo') ?: 'Entrevo';
+    $platform = trim($_POST['platform'] ?? 'Foulo') ?: 'Foulo';
     $name = trim($_POST['admin_name'] ?? '');
     $email = trim($_POST['admin_email'] ?? '');
     $pass = (string)($_POST['admin_pass'] ?? '');
@@ -35,14 +35,14 @@ if (!$alreadyInstalled && $ok && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') 
             $pdo = new PDO(sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $db['host'], $db['port'], $db['name']), $db['user'], $db['pass'],
                 [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
             if ((int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'orders'")->fetchColumn() > 0) {
-                throw new RuntimeException('Cette base contient déjà une installation d\'Entrevo. Utilisez une base vide.');
+                throw new RuntimeException('Cette base contient déjà une installation d\'Foulo. Utilisez une base vide.');
             }
         } catch (Throwable $e) {
             $errors[] = 'Connexion à la base impossible : ' . $e->getMessage();
         }
     }
     if (!$errors) {
-        $config = "<?php\n// Configuration d'Entrevo (générée par l'installation). Ne partagez jamais ce fichier.\nreturn " . var_export([
+        $config = "<?php\n// Configuration de Foulo (générée par l'installation). Ne partagez jamais ce fichier.\nreturn " . var_export([
             'db' => $db,
             'secret' => bin2hex(random_bytes(32)),
             'debug' => false,
@@ -70,11 +70,11 @@ $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
 $guessUrl = ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? '') . base_path();
 ?><!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Installation d'Entrevo</title>
+<title>Installation de Foulo</title>
 <link rel="stylesheet" href="<?= htmlspecialchars(base_path()) ?>/assets/css/app.css">
 </head><body class="pub"><main class="wrap main">
 <div class="auth-box wide">
-  <div class="logo" style="justify-content:center;margin-bottom:20px"><?php require APP . '/views/partials/logo.php'; ?><span>Entrevo</span></div>
+  <div class="logo" style="justify-content:center;margin-bottom:20px"><?php require APP . '/views/partials/logo.php'; ?><span>Foulo</span></div>
   <?php if ($done): ?>
     <div class="card center">
       <div class="state-mark">✓</div>
@@ -84,7 +84,7 @@ $guessUrl = ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? '') 
       <p class="muted" style="font-size:13px">Par sécurité, ce fichier d'installation est désormais désactivé.</p>
     </div>
   <?php elseif ($alreadyInstalled): ?>
-    <div class="card center"><h1>Déjà installé</h1><p class="muted">Entrevo est déjà installé. Pour réinstaller, supprimez le fichier config.php (attention : utilisez une base vide).</p>
+    <div class="card center"><h1>Déjà installé</h1><p class="muted">Foulo est déjà installé. Pour réinstaller, supprimez le fichier config.php (attention : utilisez une base vide).</p>
     <a class="btn" href="<?= htmlspecialchars(base_path()) ?>/">Aller à la billetterie</a></div>
   <?php else: ?>
     <div class="card">
@@ -108,7 +108,7 @@ $guessUrl = ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? '') 
       </div>
       <h3>3. Votre plateforme</h3>
       <div class="grid2">
-        <div class="field"><label>Nom de la plateforme</label><input name="platform" value="<?= $v('platform', 'Entrevo') ?>" required></div>
+        <div class="field"><label>Nom de la plateforme</label><input name="platform" value="<?= $v('platform', 'Foulo') ?>" required></div>
         <div class="field"><label>Adresse du site</label><input name="base_url" value="<?= $v('base_url', $guessUrl) ?>"><small>Utilisée dans les e-mails et pour les paiements.</small></div>
       </div>
       <h3>4. Votre compte super-administrateur</h3>
@@ -119,7 +119,7 @@ $guessUrl = ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? '') 
       </div>
       <label class="check"><input type="checkbox" name="demo" value="1" <?= isset($_POST['demo']) || !$_POST ? 'checked' : '' ?>> Ajouter des données de démonstration (un organisateur et quelques événements, supprimables ensuite)</label>
       <div style="height:16px"></div>
-      <button class="btn btn-lg btn-block">Installer Entrevo</button>
+      <button class="btn btn-lg btn-block">Installer Foulo</button>
     </form>
     <?php endif; ?>
   <?php endif; ?>

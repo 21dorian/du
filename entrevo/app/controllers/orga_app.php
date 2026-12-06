@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/* 4.3 : appli organisateur (web installable + APK « Entrevo Pro ») : ventes en direct, alertes, vente rapide, message express, ouverture des ventes. */
+/* 4.3 : appli organisateur (web installable + APK « Foulo Pro ») : ventes en direct, alertes, vente rapide, message express, ouverture des ventes. */
 
 function oa_events(int $orgId): array
 {
@@ -144,8 +144,8 @@ function orga_app_push(): never
 function orga_app_manifest(): never
 {
     header('Content-Type: application/manifest+json');
-    echo json_encode(['name' => setting('platform_name', 'Entrevo') . ' Pro', 'short_name' => 'Entrevo Pro', 'start_url' => url('/pro/app'), 'scope' => url('/pro/app'),
-        'display' => 'standalone', 'background_color' => '#FAF9FE', 'theme_color' => '#17112F', 'lang' => 'fr',
+    echo json_encode(['name' => setting('platform_name', 'Foulo') . ' Pro', 'short_name' => 'Foulo Pro', 'start_url' => url('/pro/app'), 'scope' => url('/pro/app'),
+        'display' => 'standalone', 'background_color' => '#FBF9FC', 'theme_color' => '#1B1033', 'lang' => 'fr',
         'icons' => [['src' => url('assets/img/icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png'], ['src' => url('assets/img/icon-512.png'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any maskable']]], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     exit;
 }
@@ -162,8 +162,8 @@ function orga_app_sw(): never
 self.addEventListener('install', function (e) { self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
 self.addEventListener('push', function (e) {
-  var d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: e.data ? e.data.text() : 'Entrevo' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Entrevo', { body: d.body || '', tag: d.tag || undefined, renotify: !!d.tag, icon: $icon, badge: $icon, data: { url: d.url || $home } }));
+  var d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: e.data ? e.data.text() : 'Foulo' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Foulo', { body: d.body || '', tag: d.tag || undefined, renotify: !!d.tag, icon: $icon, badge: $icon, data: { url: d.url || $home } }));
 });
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();

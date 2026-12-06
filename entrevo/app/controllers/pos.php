@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/* 2.6 : API de l'application « Entrevo Caisse » (web app /caisse/ et application native). */
+/* 2.6 : API de l'application « Foulo Caisse » (web app /caisse/ et application native). */
 
 function pos_api(): never
 {
@@ -25,7 +25,7 @@ function pos_api(): never
         if (!empty($in['bar_id']) && (int)$in['bar_id'] !== (int)$d['bar_id'] && val('SELECT id FROM bars WHERE id = ? AND event_id = ?', [(int)$in['bar_id'], $ev['id']])) $d['bar_id'] = (int)$in['bar_id'];
         switch ($a) {
             case 'beat':
-                // 3.0 : battement de cœur du terminal (parc de terminaux d'Entrevo Pay)
+                // 3.0 : battement de cœur du terminal (parc de terminaux de Foulo Pay)
                 update('pos_devices', ['battery' => isset($in['battery']) ? max(0, min(100, (int)$in['battery'])) : null, 'charging' => isset($in['charging']) ? (int)(bool)$in['charging'] : null,
                     'app_version' => mb_substr((string)($in['app_version'] ?? ''), 0, 20) ?: null, 'queue_size' => max(0, (int)($in['queue'] ?? 0)), 'last_seen' => now()] + (empty($in['queue']) ? ['last_sync' => now()] : []), 'id = ?', [$d['id']]);
                 json_out(['ok' => true, 'session' => (bool)Till::session($d), 'time' => date('c')]);

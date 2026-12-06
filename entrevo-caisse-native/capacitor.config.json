@@ -1,13 +1,13 @@
 {
   "appId": "fr.entrevo.caisse",
-  "appName": "Entrevo Caisse",
+  "appName": "Foulo Caisse",
   "webDir": "www",
   "android": {
     "allowMixedContent": false,
-    "backgroundColor": "#17112F"
+    "backgroundColor": "#1B1033"
   },
   "ios": {
-    "backgroundColor": "#17112F",
+    "backgroundColor": "#1B1033",
     "contentInset": "never"
   },
   "server": {

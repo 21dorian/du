@@ -43,7 +43,7 @@ final class Backups
         $tmp = self::dir() . '/.' . $name . '.part';
         $gz = gzopen($tmp, 'wb6');
         if (!$gz) throw new RuntimeException('Impossible d\'écrire dans storage/sauvegardes.');
-        gzwrite($gz, "-- Sauvegarde Entrevo " . app_version() . ' du ' . now() . " (" . $why . ")\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\n\n");
+        gzwrite($gz, "-- Sauvegarde Foulo " . app_version() . ' du ' . now() . " (" . $why . ")\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\n\n");
         foreach (db()->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $table) {
             $create = db()->query("SHOW CREATE TABLE `$table`")->fetch(PDO::FETCH_NUM)[1];
             gzwrite($gz, "DROP TABLE IF EXISTS `$table`;\n" . $create . ";\n");

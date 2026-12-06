@@ -1,4 +1,4 @@
-# Entrevo — configuration Apache / LiteSpeed
+# Foulo — configuration Apache / LiteSpeed
 Options -Indexes
 DirectoryIndex index.php
 

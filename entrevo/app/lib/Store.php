@@ -148,7 +148,7 @@ final class Store
                 . ($c['message'] ? '<blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #d4af37;background:#f5f5f7">' . nl2br(e($c['message'])) . '</blockquote>' : '')
                 . '<p style="font-size:20px;font-family:monospace;letter-spacing:1px"><b>' . e($c['code']) . '</b></p>'
                 . '<p>À saisir dans « Code promo ou carte cadeau » au moment de réserver. Valable jusqu\'au ' . e(date('d/m/Y', strtotime((string)$c['expires_at']))) . '.</p>'
-                . '<p><a href="' . e(abs_url('/o/' . $org['slug'])) . '" style="display:inline-block;background:#17112F;color:#fff;padding:12px 20px;border-radius:980px;text-decoration:none">Voir les événements</a></p>',
+                . '<p><a href="' . e(abs_url('/o/' . $org['slug'])) . '" style="display:inline-block;background:#1B1033;color:#fff;padding:12px 20px;border-radius:980px;text-decoration:none">Voir les événements</a></p>',
                 [['data' => self::giftPdf($c, $org), 'name' => 'carte-cadeau-' . $c['code'] . '.pdf']], $org['email'] ?? null);
             if ($forOther && is_email((string)$o['email'])) Mailer::send((string)$o['email'], 'Ta carte cadeau est partie', '<p>C\'est envoyé : ' . e((string)$c['recipient_name'] ?: (string)$c['recipient_email']) . ' a reçu sa carte cadeau de ' . e(money((int)$c['initial'])) . ' (code ' . e($c['code']) . ').</p>');
         } catch (Throwable $e) { log_line('emails', 'Carte cadeau ' . $c['code'] . ' : ' . $e->getMessage()); }
@@ -198,7 +198,7 @@ final class Store
             Mailer::send((string)$p['email'], 'Ton ' . $type['name'] . ' · ' . $org['name'],
                 '<p>Bonjour ' . e((string)$p['first_name']) . ',</p><p>Bienvenue parmi les abonnés de <b>' . e($org['name']) . '</b> !</p>'
                 . '<p>Ton ' . e($type['name']) . ($p['uses_left'] !== null ? ' (' . (int)$p['uses_left'] . ' entrées)' : '') . ' est actif. Réserve ta place à chaque événement depuis ton espace, en un clic :</p>'
-                . '<p><a href="' . e(abs_url('/pass/' . $p['token'])) . '" style="display:inline-block;background:#17112F;color:#fff;padding:12px 20px;border-radius:980px;text-decoration:none">Mon abonnement</a></p>'
+                . '<p><a href="' . e(abs_url('/pass/' . $p['token'])) . '" style="display:inline-block;background:#1B1033;color:#fff;padding:12px 20px;border-radius:980px;text-decoration:none">Mon abonnement</a></p>'
                 . '<p style="color:#86868b">Numéro d\'abonné : ' . e($p['code']) . '</p>', [], $org['email'] ?? null);
         } catch (Throwable $e) { log_line('emails', 'Pass ' . $p['code'] . ' : ' . $e->getMessage()); }
     }

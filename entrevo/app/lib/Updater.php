@@ -6,7 +6,7 @@ declare(strict_types=1);
  *
  * Format d'un paquet :
  *   maj.json      {"app":"entrevo","version":"1.1.0","version_min":"1.0.0","notes":"…","supprimer":["ancien/fichier.php"]}
- *   fichiers/…    fichiers à ajouter ou remplacer (chemins relatifs à la racine d'Entrevo)
+ *   fichiers/…    fichiers à ajouter ou remplacer (chemins relatifs à la racine de Foulo)
  *
  * Avant l'installation, tous les fichiers touchés sont sauvegardés dans storage/maj/ : retour arrière possible.
  * config.php, storage/ et uploads/ (vos données) ne peuvent jamais être modifiés par une mise à jour.
@@ -60,7 +60,7 @@ final class Updater
             $name = $zip->getNameIndex($i);
             if (preg_match('~^([^/]+/)?maj\.json$~', $name, $m)) { $prefix = $m[1] ?? ''; break; }
         }
-        if ($prefix === null) { $zip->close(); throw new RuntimeException('Fichier « maj.json » introuvable : ce n\'est pas un paquet de mise à jour Entrevo.'); }
+        if ($prefix === null) { $zip->close(); throw new RuntimeException('Fichier « maj.json » introuvable : ce n\'est pas un paquet de mise à jour Foulo.'); }
         $rawMan = (string)$zip->getFromName($prefix . 'maj.json');
         $man = json_decode($rawMan, true);
         if (!is_array($man)) { $zip->close(); throw new RuntimeException('maj.json illisible.'); }
@@ -99,7 +99,7 @@ final class Updater
         if (!function_exists('sodium_crypto_sign_verify_detached')) return 'none'; // extension absente : traité comme non vérifiable
         $bin = base64_decode(trim((string)$sig), true);
         if ($bin === false || strlen($bin) !== SODIUM_CRYPTO_SIGN_BYTES || !sodium_crypto_sign_verify_detached($bin, $rawMan, (string)hex2bin(self::PUBLIC_KEY))) {
-            throw new RuntimeException('Signature invalide : ce paquet n\'a pas été produit par l\'éditeur d\'Entrevo, ou il a été modifié. Installation refusée.');
+            throw new RuntimeException('Signature invalide : ce paquet n\'a pas été produit par l\'éditeur d\'Foulo, ou il a été modifié. Installation refusée.');
         }
         $sums = [];
         foreach ($files as $index => $rel) {
@@ -212,7 +212,7 @@ final class Updater
     /** Sauvegarde SQL complète de la base (téléchargeable par le super-admin). */
     public static function dumpDatabase(): string
     {
-        $out = "-- Sauvegarde Entrevo " . app_version() . ' du ' . now() . "\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\n\n";
+        $out = "-- Sauvegarde Foulo " . app_version() . ' du ' . now() . "\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\n\n";
         foreach (db()->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $table) {
             $create = db()->query("SHOW CREATE TABLE `$table`")->fetch(PDO::FETCH_NUM)[1];
             $out .= "DROP TABLE IF EXISTS `$table`;\n$create;\n";

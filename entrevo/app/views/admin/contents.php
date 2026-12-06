@@ -27,7 +27,7 @@
 <div class="split">
   <form class="card" method="post" id="mailform"><?= csrf_field() ?><input type="hidden" name="action" value="email">
     <div class="field"><label>En-tête</label><div class="seg seg-full"><?php foreach (['light' => 'Clair', 'dark' => 'Noir', 'color' => 'Couleur'] as $k => $l): ?><label class="seg-r"><input type="radio" name="email_header" value="<?= $k ?>" <?= setting('email_header', 'light') === $k ? 'checked' : '' ?>><span><?= $l ?></span></label><?php endforeach; ?></div></div>
-    <div class="field"><label>Couleur des boutons (et de l'en-tête « Couleur »)</label><input type="color" name="email_accent" value="<?= e((string)(setting('email_accent') ?: '#17112F')) ?>"></div>
+    <div class="field"><label>Couleur des boutons (et de l'en-tête « Couleur »)</label><input type="color" name="email_accent" value="<?= e((string)(setting('email_accent') ?: '#1B1033')) ?>"></div>
     <div class="field"><label>Signature</label><textarea name="email_signature" rows="2" placeholder="À très vite,&#10;L'équipe <?= e((string)setting('platform_name')) ?>"><?= e((string)setting('email_signature')) ?></textarea></div>
     <div class="field"><label>Pied de page</label><textarea name="email_footer" rows="2" placeholder="Raison sociale, adresse, SIRET…"><?= e((string)setting('email_footer')) ?></textarea></div>
     <div class="row"><input type="email" name="test_to" placeholder="M'envoyer un aperçu à…" style="max-width:260px"><button class="btn">Enregistrer</button></div>

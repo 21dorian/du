@@ -337,7 +337,7 @@ return [
     ['POST', '/api/scan/event/{id}/ping', 'scan@api_ping'],
     ['POST', '/api/scan/event/{id}/nfc', 'scan@api_nfc'],
     ['POST', '/api/scan/event/{id}/ack', 'scan@api_ack'],
-    // ----- 3.0 : Entrevo Pay (sous-domaine pay. ; /pay ailleurs) -----
+    // ----- 3.0 : Foulo Pay (sous-domaine pay. ; /pay ailleurs) -----
     ['GET|POST', '/pay', 'pay_portal@portal_home'],
     ['GET|POST', '/pay/w/{token}', 'pay_portal@portal_wallet'],
     ['GET', '/pay/w/{token}/qr', 'pay_portal@portal_qr'],

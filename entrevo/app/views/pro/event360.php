@@ -3,7 +3,7 @@ $tk = $D['tk']; $fc = $D['fc']; $cap = $D['cap']; $total = $D['ticketRev'] + $D[
 $fill = $cap ? min(100, (int)round((int)$tk['n'] / $cap * 100)) : null;
 $maxIn = max(array_merge([1], array_column($D['hours'], 'in'))); $maxBar = max(array_merge([1], array_column($D['hours'], 'bar')));
 $base = '/pro/evenements/' . $ev['id']; ?>
-<div class="row between mb"><p class="muted mb0">Billetterie, entrées, bars et cashless réunis. Les chiffres des bars viennent d'Entrevo Pay.</p>
+<div class="row between mb"><p class="muted mb0">Billetterie, entrées, bars et cashless réunis. Les chiffres des bars viennent de Foulo Pay.</p>
   <div class="row"><a class="btn btn-sm btn-light" href="<?= url($base . '/360', ['export' => 'csv']) ?>">Export CSV</a><a class="btn btn-sm" href="<?= e(Pay::url('/pro/e/' . $ev['id'] . '/bilan')) ?>">Bilan des bars ↗</a></div></div>
 <div class="v360-hero card">
   <div><span>Recette totale</span><b><?= e(money($total)) ?></b><small>billetterie <?= e(money($D['ticketRev'])) ?> · bars <?= e(money($D['barRev'])) ?></small></div>

@@ -2,7 +2,7 @@
   "name": "entrevo-caisse",
   "version": "4.8.0",
   "private": true,
-  "description": "Entrevo Caisse : application native (Android, iOS) de la caisse de bar Entrevo, construite avec Capacitor à partir du dossier entrevo/caisse.",
+  "description": "Foulo Caisse : application native (Android, iOS) de la caisse de bar Foulo, construite avec Capacitor à partir du dossier entrevo/caisse.",
   "scripts": {
     "prepare-www": "node scripts/prepare-www.js",
     "android": "node scripts/prepare-www.js && npx cap sync android && node scripts/patch-android.js",

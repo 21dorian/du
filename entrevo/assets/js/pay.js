@@ -1,4 +1,4 @@
-/* Entrevo Pay : tableau de bord en direct (actualisation toutes les 15 s) et petits comportements. */
+/* Foulo Pay : tableau de bord en direct (actualisation toutes les 15 s) et petits comportements. */
 (function () {
   'use strict';
   var root = document.querySelector('[data-live-url]');

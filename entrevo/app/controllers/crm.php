@@ -35,7 +35,7 @@ function admin_crm(): string
         if ($a === 'invite' && $p) {
             if (!is_email((string)$p['email'])) back(['error' => 'Ajoute l\'e-mail du contact.']);
             try { Mailer::send((string)$p['email'], 'Ta billetterie sur ' . setting('platform_name'), '<p>Bonjour ' . e(strtok((string)($p['contact_name'] ?: $p['name']), ' ')) . ',</p><p>' . nl2br(e(trim((string)input('body')) ?: 'Comme convenu, voici le lien pour créer ton espace et ouvrir ta billetterie en quelques minutes.')) . '</p>'
-                . '<p><a href="' . e(abs_url('/inscription', ['ref' => 'p' . $p['id']])) . '" style="display:inline-block;background:#17112F;color:#fff;padding:12px 22px;border-radius:980px;text-decoration:none">Créer mon espace organisateur</a></p>', [], (string)($u['email'] ?? '')); }
+                . '<p><a href="' . e(abs_url('/inscription', ['ref' => 'p' . $p['id']])) . '" style="display:inline-block;background:#1B1033;color:#fff;padding:12px 22px;border-radius:980px;text-decoration:none">Créer mon espace organisateur</a></p>', [], (string)($u['email'] ?? '')); }
             catch (Throwable $e) { back(['error' => 'Envoi impossible : ' . $e->getMessage()]); }
             insert('prospect_notes', ['prospect_id' => $p['id'], 'user_id' => $u['id'], 'kind' => 'mail', 'body' => 'Invitation à créer son espace envoyée.', 'created_at' => now()]);
             if ($p['stage'] === 'lead') update('prospects', ['stage' => 'contacted', 'updated_at' => now()], 'id = ?', [$p['id']]);

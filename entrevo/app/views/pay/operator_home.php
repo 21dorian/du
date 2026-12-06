@@ -2,21 +2,21 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= e($op['name']) ?> · Entrevo Pay</title>
+<title><?= e($op['name']) ?> · Foulo Pay</title>
 <link rel="stylesheet" href="<?= asset('css/app.css') ?>"><link rel="stylesheet" href="<?= asset('css/pay.css') ?>">
 <link rel="icon" href="<?= asset('img/pay.svg') ?>" type="image/svg+xml">
 </head>
 <body class="pay">
 <div class="pay-op">
   <div class="pay-op-top">
-    <span class="pay-logo"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9"/><g transform="translate(6.2 6.2) scale(.7)"><circle class="lg-track" cx="14" cy="14" r="10.5"/><path class="lg-arc" d="M14 3.5a10.5 10.5 0 0 1 10.2 13"/><circle class="lg-dot" cx="24.2" cy="16.5" r="2.5"/></g></svg></span>
+    <span class="pay-logo"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9"/><g transform="translate(6.2 6.2) scale(.7)"><circle class="lg-band" cx="14" cy="14" r="9.5"/><rect class="lg-clip" x="17.2" y="17.2" width="7" height="7" rx="1.6" transform="rotate(45 20.7 20.7)"/></g></svg></span>
     <div class="grow"><small class="pay-crumb">Espace exploitant · <?= e($m['org']['name']) ?></small><h1 style="margin:0;font-size:28px"><?= e($op['name']) ?></h1></div>
     <?php if ($m['role'] !== 'operator'): ?><a class="btn btn-sm btn-light" href="<?= Pay::url('/pro/exploitants') ?>">← Retour</a><?php endif; ?>
     <form method="post" action="<?= Pay::url('/deconnexion') ?>"><?= csrf_field() ?><button class="btn btn-sm btn-light">Déconnexion</button></form>
   </div>
   <?= render_flash() ?>
   <?php if ($events): ?><div class="pchips mb"><?php foreach ($events as $e2): ?><a class="<?= $ev && (int)$ev['id'] === (int)$e2['id'] ? 'on' : '' ?>" href="<?= Pay::url('/exploitant', array_filter(['e' => $e2['id'], 'op' => $m['role'] !== 'operator' ? $op['id'] : null])) ?>"><?= e($e2['name']) ?></a><?php endforeach; ?></div><?php endif; ?>
-  <?php if (!$ev): ?><div class="card pempty">Aucun stand ne t'est encore rattaché. L'organisateur le fait dans Entrevo Pay.</div>
+  <?php if (!$ev): ?><div class="card pempty">Aucun stand ne t'est encore rattaché. L'organisateur le fait dans Foulo Pay.</div>
   <?php else: ?>
   <div class="pk">
     <div class="hero"><span>Ton chiffre d'affaires · <?= e($ev['name']) ?></span><b><?= e(money($S['ttc'])) ?></b><small><?= (int)$S['n'] ?> ventes · HT <?= e(money($S['ht'])) ?></small></div>

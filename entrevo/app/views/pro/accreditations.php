@@ -23,7 +23,7 @@
     </form>
     <form class="card" method="post" enctype="multipart/form-data"><?= csrf_field() ?><input type="hidden" name="action" value="import">
       <h2>Importer des billets externes</h2>
-      <p class="muted u-fs14">Billets vendus ailleurs (Fnac, Ticketmaster, CE…) : importe leurs codes et ils passent au scanner Entrevo. <?= $external ? '<b>' . $external . ' déjà importés.</b>' : '' ?><br>Une ligne par billet : <code>code ; prénom ; nom ; tarif</code></p>
+      <p class="muted u-fs14">Billets vendus ailleurs (Fnac, Ticketmaster, CE…) : importe leurs codes et ils passent au scanner Foulo. <?= $external ? '<b>' . $external . ' déjà importés.</b>' : '' ?><br>Une ligne par billet : <code>code ; prénom ; nom ; tarif</code></p>
       <div class="field"><textarea name="codes" rows="4" placeholder="FNAC123456789 ; Léa ; Martin ; Fosse"></textarea></div>
       <div class="field"><input type="file" name="csv" accept=".csv,.txt"></div>
       <button class="btn btn-block btn-ghost">Importer</button>

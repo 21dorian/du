@@ -1,4 +1,4 @@
-# Entrevo Caisse : application statique
+# Foulo Caisse : application statique
 DirectoryIndex index.html
 <IfModule mod_headers.c>
   <FilesMatch "^(sw\.js|index\.html)$">

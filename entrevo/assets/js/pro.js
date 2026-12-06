@@ -1,4 +1,4 @@
-/* Entrevo — espace pro : recherche globale (Ctrl+K), notifications, toasts. */
+/* Foulo — espace pro : recherche globale (Ctrl+K), notifications, toasts. */
 (function () {
   'use strict';
   var me = document.getElementById('pro-js'), BASE = me.dataset.base, AREA = me.dataset.area;

@@ -11,7 +11,7 @@ function cashless_tab(string $id): string
     $org = require_org();
     require_module('cashless');
     $ev = org_event((int)$id);
-    if (!is_post()) redirect(Pay::path('/pro/e/' . $ev['id'])); // 3.0 : remplacé par Entrevo Pay
+    if (!is_post()) redirect(Pay::path('/pro/e/' . $ev['id'])); // 3.0 : remplacé par Foulo Pay
     if (is_post()) {
         $a = (string)input('action');
         if ($a === 'settings') {
@@ -37,7 +37,7 @@ function cashless_tab(string $id): string
             back(['success' => 'Produit enregistré.']);
         }
         if ($a === 'product_toggle') { q('UPDATE bar_products SET active = 1 - active WHERE id = ? AND event_id = ?', [(int)input('product_id'), $ev['id']]); back(); }
-        // 2.6 : appareils de l'application Entrevo Caisse
+        // 2.6 : appareils de l'application Foulo Caisse
         if ($a === 'device_add') {
             $bar = (int)input('bar_id') ? one('SELECT id FROM bars WHERE id = ? AND event_id = ?', [(int)input('bar_id'), $ev['id']]) : null;
             $d = Pos::createDevice((int)$ev['id'], $bar ? (int)$bar['id'] : null, trim((string)input('name')) ?: 'Caisse ' . ((int)val('SELECT COUNT(*) FROM pos_devices WHERE event_id = ?', [$ev['id']]) + 1), (int)user()['id']);
@@ -80,7 +80,7 @@ function cashless_tab(string $id): string
 // ---------- Caisse bar ----------
 function bar_pos(string $eventId): never
 {
-    // 2.6 : la caisse est désormais l'application Entrevo Caisse
+    // 2.6 : la caisse est désormais l'application Foulo Caisse
     redirect('/caisse/');
 }
 
@@ -129,7 +129,7 @@ function wallet_page(string $token): string
 {
     $w = one('SELECT * FROM wallets WHERE token = ?', [$token]);
     if (!$w || strlen($token) < 20) abort(404);
-    if (!is_post()) redirect(Pay::path('/w/' . $token)); // 3.0 : portail Entrevo Pay
+    if (!is_post()) redirect(Pay::path('/w/' . $token)); // 3.0 : portail Foulo Pay
     $ev = one('SELECT * FROM events WHERE id = ?', [$w['event_id']]);
     $org = one('SELECT * FROM organizers WHERE id = ?', [$ev['organizer_id']]);
     $ended = strtotime((string)($ev['ends_at'] ?: $ev['starts_at'])) + 6 * 3600 < time();

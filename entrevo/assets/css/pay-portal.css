@@ -1,4 +1,4 @@
-/* Entrevo Pay — portail festivalier (3.0), pensé pour le téléphone. */
+/* Foulo Pay — portail festivalier (3.0), pensé pour le téléphone. */
 *{box-sizing:border-box}
 :root{--brand:#5e5ce6;--ink:#111127;--mute:#73738c;--line:#e8e8f0;--bg:#f4f4f8}
 body{margin:0;font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
@@ -14,7 +14,7 @@ a{color:var(--brand)}
 .pp-hero{text-align:center;padding:26px 6px 10px}.pp-hero h1{font-size:30px;letter-spacing:-.03em;margin:0 0 8px}.pp-hero p{color:var(--mute);margin:0}
 input,select{width:100%;font:inherit;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--ink)}
 input:focus{outline:2px solid var(--brand);border-color:transparent}
-.pp-btn{display:block;width:100%;text-align:center;border:0;border-radius:14px;padding:15px;font:600 16px/1 Geist,system-ui,sans-serif;background:var(--brand);color:#fff;cursor:pointer;text-decoration:none;font-family:inherit}
+.pp-btn{display:block;width:100%;text-align:center;border:0;border-radius:14px;padding:15px;font:600 16px/1 Schibsted,system-ui,sans-serif;background:var(--brand);color:#fff;cursor:pointer;text-decoration:none;font-family:inherit}
 .pp-btn.light{background:#f0f0f6;color:var(--ink)}.pp-btn.red{background:#fff0ef;color:#c0281f}
 .pp-stack{display:flex;flex-direction:column;gap:10px}
 .pp-or{text-align:center;color:var(--mute);font-size:13px;margin:4px 0}
@@ -42,15 +42,16 @@ details.pp-card summary{list-style:none;cursor:pointer;font-weight:700;font-size
 details.pp-card summary::after{content:"+";color:var(--mute)}details.pp-card[open] summary::after{content:"−"}
 details.pp-card[open] summary{margin-bottom:12px}
 /* 4.9 — charte « Signal » */
-@font-face{font-family:"Geist";font-weight:400 500;font-display:swap;src:url(../fonts/geist-sans-latin-400-normal.woff2) format("woff2")}
-@font-face{font-family:"Geist";font-weight:600 800;font-display:swap;src:url(../fonts/geist-sans-latin-600-normal.woff2) format("woff2")}
-@font-face{font-family:"Unbounded";font-weight:500 700;font-display:swap;src:url(../fonts/unbounded-latin-600-normal.woff2) format("woff2")}
-:root{--brand:#5B3DF5;--ink:#17112F;--mute:#6A6290;--line:#EEEBFB;--bg:#FAF9FE}
-body{font-family:"Geist",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
-.pp-top{background:#17112F}
-.pp-brand{font-family:"Unbounded","Geist",sans-serif;font-weight:600}
-.pp-brand rect{fill:#2D2160}
-h1,h2{font-family:"Unbounded","Geist",sans-serif;font-weight:600;letter-spacing:-.03em}
+@font-face{font-family:"Schibsted";font-weight:400 900;font-display:swap;src:url(../fonts/schibsted-grotesk-latin-wght.woff2) format("woff2")}
+:root{--brand:#E0156F;--ink:#1B1033;--mute:#6B6385;--line:#F0E9F1;--bg:#FBF9FC}
+body{font-family:Schibsted,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.pp-top{background:#1B1033}
+.pp-brand{font-family:Schibsted,sans-serif;font-weight:600}
+.pp-brand rect{fill:#3A2363}
+h1,h2{font-family:Schibsted,sans-serif;font-weight:600;letter-spacing:-.03em}
 
-/* 4.11 : logo anneau (comme le reste d'Entrevo) à la place du « P » */
-.lg-track{fill:none!important;stroke:rgba(255,255,255,.18)!important;stroke-width:5!important}.lg-arc{fill:none!important;stroke:#9C8BFF!important;stroke-width:5!important;stroke-linecap:round}.lg-dot{fill:#2EE6A6;stroke:none!important}
+/* 4.11 : logo anneau (comme le reste de Foulo) à la place du « P » */
+.lg-track{fill:none!important;stroke:rgba(255,255,255,.18)!important;stroke-width:5!important}.lg-arc{fill:none!important;stroke:#FF8DB8!important;stroke-width:5!important;stroke-linecap:round}.lg-dot{fill:#2EE6A6;stroke:none!important}
+
+/* 4.13 : logo bracelet Foulo */
+.lg-band{fill:none!important;stroke:#FF3D8B!important;stroke-width:5!important}.lg-clip{fill:#FFD23F!important;stroke:none!important}

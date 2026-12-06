@@ -53,7 +53,7 @@ $rateCur = $fun['rate']; $ratePrev = $funPrev['rate'];
       <small>À te reverser</small>
       <b class="big"><?= e(money($balance['balance'])) ?></b>
       <?php if ((int)$balance['collected'] > 0): ?><p>Encaissé en ligne : <?= e(money($balance['collected'])) ?> · commission <?= e(money($balance['commission'])) ?></p>
-      <?php else: ?><p>Rien à reverser pour l'instant : seules les ventes en ligne passent par Entrevo. Le guichet et les invitations n'apparaissent pas ici.</p><?php endif; ?>
+      <?php else: ?><p>Rien à reverser pour l'instant : seules les ventes en ligne passent par Foulo. Le guichet et les invitations n'apparaissent pas ici.</p><?php endif; ?>
       <a class="btn btn-sm btn-accent" href="<?= url('/pro/finances') ?>">Voir les finances →</a>
     </div>
     <?php if ($done < count($checklist)): ?>
@@ -150,7 +150,7 @@ $rateCur = $fun['rate']; $ratePrev = $funPrev['rate'];
 
 <div class="split-3 mt">
   <div class="card soon-teaser">
-    <div class="card-head"><h2>Bientôt dans Entrevo</h2><a href="<?= url('/pro/modules') ?>">Tous les modules →</a></div>
+    <div class="card-head"><h2>Bientôt dans Foulo</h2><a href="<?= url('/pro/modules') ?>">Tous les modules →</a></div>
     <div class="mod-grid">
       <?php foreach ($soon as $k => $f): ?><a class="mod-card is-soon" href="<?= url('/pro/bientot/' . $k) ?>"><span class="mod-ico"><?= feature_icon($f) ?></span><span class="mod-body"><b><?= e($f['name']) ?></b><span><?= e($f['pitch']) ?></span></span><span class="mod-foot"><span class="soon-pill">En développement</span><span class="muted">Voter →</span></span></a><?php endforeach; ?>
     </div>

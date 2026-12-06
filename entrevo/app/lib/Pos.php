@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * 2.6 : application « Entrevo Caisse » (bars et points de vente).
+ * 2.6 : application « Foulo Caisse » (bars et points de vente).
  * - Appareils appairés par un code à 6 chiffres (ou un QR) créé par l'organisateur ; l'appareil reçoit un jeton
  *   (seule son empreinte est gardée) et n'a pas besoin de compte utilisateur. Révocable à tout moment.
  * - Trois moyens de paiement : porte-monnaie cashless (QR du billet ou bracelet NFC), carte bancaire (TPE externe), espèces.
@@ -89,7 +89,7 @@ final class Pos
             'session' => $se ? ['id' => (int)$se['id'], 'bar_id' => (int)$se['bar_id'], 'opened_at' => $se['opened_at'], 'float' => (int)$se['float_amount']] : null,
             'zones' => array_map(fn($z) => ['id' => (int)$z['id'], 'name' => $z['name'], 'profiles' => $z['profile_list'], 'capacity' => (int)$z['capacity'], 'color' => $z['color']], Pay::zones((int)$ev['id'], false)),
             'open_bars' => array_map('intval', array_column(all('SELECT DISTINCT bar_id FROM pos_sessions WHERE event_id = ? AND closed_at IS NULL', [$ev['id']]), 'bar_id')),
-            'platform' => (string)setting('platform_name', 'Entrevo'), 'server_time' => date('c')] + Till::catalog($ev);
+            'platform' => (string)setting('platform_name', 'Foulo'), 'server_time' => date('c')] + Till::catalog($ev);
     }
 
     // ---------- Porte-monnaie ----------

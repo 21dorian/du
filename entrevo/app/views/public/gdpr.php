@@ -1,6 +1,6 @@
 <?php /** @var array $v, $errors; bool $sent */ ?>
 <section class="store-wrap" style="max-width:720px">
-  <span class="eyebrow"><?= e(setting('platform_name', 'Entrevo')) ?></span>
+  <span class="eyebrow"><?= e(setting('platform_name', 'Foulo')) ?></span>
   <h1>Tes données personnelles</h1>
   <?php if ($sent): ?>
     <div class="card"><h2>Vérifie ta boîte mail</h2><p>Nous venons d'envoyer un lien à <b><?= e($v['email']) ?></b> pour confirmer que la demande vient bien de toi. Une fois confirmée, elle est traitée sous un mois au plus.</p></div>

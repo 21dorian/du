@@ -1,5 +1,5 @@
 <?php /** @var array $list, $org; string $subject */ ?>
-<p class="muted lead-sm">Une question, un souci, une demande de module ? Écris à l'équipe <?= e(setting('platform_name', 'Entrevo')) ?> : la réponse arrive ici et par e-mail.</p>
+<p class="muted lead-sm">Une question, un souci, une demande de module ? Écris à l'équipe <?= e(setting('platform_name', 'Foulo')) ?> : la réponse arrive ici et par e-mail.</p>
 <div class="split-3">
   <div class="card table-card">
     <div class="card-head"><h2>Tes demandes</h2></div>

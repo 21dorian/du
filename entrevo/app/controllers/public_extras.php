@@ -145,7 +145,7 @@ function pro_request(string $kind): string
         if (is_email($to)) { try { Mailer::send($to, ($kind === 'demo' ? 'Demande de démo' : 'Demande de migration') . ' : ' . $name, '<p><b>' . e($name) . '</b> (' . e($email) . ')' . (input('org_name') ? ' · ' . e((string)input('org_name')) : '') . '</p><p>' . nl2br(e($msg)) . '</p><p><a href="' . e(abs_url('/admin/demandes')) . '">Voir les demandes</a></p>'); } catch (Throwable $e) { log_line('emails', $e->getMessage()); } }
         redirect('/' . $kind, ['success' => $kind === 'demo' ? 'Merci ! On te recontacte sous 48 h pour caler la démo.' : 'Merci ! On revient vers toi sous 48 h avec un plan de migration.']);
     }
-    return pub('pro_request', ['kind' => $kind], $kind === 'demo' ? 'Démo en visio' : 'Migrer vers ' . (string)setting('platform_name', 'Entrevo'));
+    return pub('pro_request', ['kind' => $kind], $kind === 'demo' ? 'Démo en visio' : 'Migrer vers ' . (string)setting('platform_name', 'Foulo'));
 }
 
 function admin_requests(): string

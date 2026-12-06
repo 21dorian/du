@@ -1,4 +1,4 @@
-/* Entrevo 4.7 — site vitrine : en-tête, menus, onglets, simulateur de tarifs, apparitions douces. */
+/* Foulo 4.7 — site vitrine : en-tête, menus, onglets, simulateur de tarifs, apparitions douces. */
 (function () {
   'use strict';
   var head = document.querySelector('[data-vt-head]');

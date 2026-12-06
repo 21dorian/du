@@ -1,13 +1,13 @@
 {
-  "name": "Entrevo Caisse",
+  "name": "Foulo Caisse",
   "short_name": "Caisse",
   "description": "Caisse de bar : cashless, carte bancaire et espèces.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
   "orientation": "any",
-  "background_color": "#17112F",
-  "theme_color": "#17112F",
+  "background_color": "#1B1033",
+  "theme_color": "#1B1033",
   "lang": "fr",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },

@@ -102,7 +102,7 @@ final class Campaigns
      */
     public static function render(array $c, array $org, ?array $r = null): string
     {
-        $color = '#5B3DF5';
+        $color = '#E0156F';
         $first = $r['first_name'] ?? 'Camille';
         $sub = fn(string $s) => str_replace(['{prenom}', '{prénom}'], (string)$first, $s);
         $btn = fn(string $label, string $url) => '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px 0"><tr><td style="border-radius:12px;background:' . $color . '">'
@@ -149,7 +149,7 @@ final class Campaigns
     private static function inline(string $escaped): string
     {
         $s = preg_replace('~\*\*(.+?)\*\*~u', '<b>$1</b>', $escaped);
-        return (string)preg_replace('~(https?://[^\s<]+)~u', '<a href="$1" style="color:#5B3DF5">$1</a>', (string)$s);
+        return (string)preg_replace('~(https?://[^\s<]+)~u', '<a href="$1" style="color:#E0156F">$1</a>', (string)$s);
     }
 
     public static function text(array $c): string

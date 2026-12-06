@@ -325,7 +325,7 @@ function settings(): string
         if ($tab === 'sms' && input('sms_key_clear')) set_setting('sms_api_key', '');
         if ($tab === 'sms' && input('test_sms')) {
             $to = Sms::normalize((string)input('test_sms'));
-            try { if (!$to) throw new RuntimeException('numéro de mobile invalide'); $st = Sms::send($to, 'Test ' . setting('platform_name') . ' : les SMS marchent.', 'Entrevo', 'test');
+            try { if (!$to) throw new RuntimeException('numéro de mobile invalide'); $st = Sms::send($to, 'Test ' . setting('platform_name') . ' : les SMS marchent.', 'Foulo', 'test');
                 redirect('/admin/reglages?tab=sms', ['success' => $st === 'test' ? 'Pas de clé : SMS écrit dans le journal « sms » (mode test).' : 'SMS de test envoyé.']); }
             catch (Throwable $e) { redirect('/admin/reglages?tab=sms', ['error' => 'Échec : ' . $e->getMessage()]); }
         }
