@@ -12,6 +12,12 @@ const ITEMS := {
 		"kva": 6, "staff": 0, "desc": "Sur la clôture sud. Pré-filtrage, palpation puis scan. Jusqu'à 8 couloirs."},
 	"entryL": {"nom": "Grande entrée (14 couloirs)", "cat": "Accès", "cout": 24000, "w": 30.0, "lanes": 14, "entry": true, "taille": Vector2(38, 12), "centre": Vector2(0, -6),
 		"kva": 10, "staff": 0, "desc": "Sur la clôture sud. Pré-filtrage, palpation puis scan. Jusqu'à 14 couloirs."},
+	"busHub": {"nom": "Gare routière navettes", "cat": "Accès", "cout": 18000, "taille": Vector2(90, 18), "centre": Vector2(0, 0), "out": true, "hub": true, "unique": true,
+		"kva": 3, "staff": 0, "desc": "De l'autre côté de la route, contre la chaussée. Quais de dépose et de reprise séparés, files en barrières par ligne, sas d'embarquement."},
+	"parking": {"nom": "Parking public (380 places)", "cat": "Accès", "cout": 6000, "taille": Vector2(60, 40), "centre": Vector2(0, 0), "out": true, "places": 380, "ptype": "public",
+		"kva": 0, "staff": 0, "desc": "Champ fauché, balisé, éclairé. Entre les routes d'accès, côté sud de la départementale. ~2,4 personnes par voiture."},
+	"parking_pmr": {"nom": "Parking PMR (60 places)", "cat": "Accès", "cout": 2500, "taille": Vector2(30, 22), "centre": Vector2(0, 0), "out": true, "places": 60, "ptype": "pmr",
+		"kva": 0, "staff": 0, "desc": "Places élargies au plus près des entrées. Obligatoire pour l'accessibilité."},
 	"scene_grande": {"nom": "Grande scène", "cat": "Scènes", "cout": 120000, "taille": Vector2(46, 20), "centre": Vector2(0, -6.5),
 		"fosse": [22.0, 46.0], "attrait": 3.0, "kva": 250, "staff": 14,
 		"desc": "Scène 22 m, écrans géants, line arrays, barrière anti-écrasement. Laissez 45 m de libre devant pour le public."},
@@ -68,11 +74,13 @@ const ROLES := [
 	{"k": "crossAg", "n": "Signaleurs de traversée", "d": "Aux passages piétons : arrêtent les voitures pour faire traverser la foule (deux par passage).", "cost": 19, "max": 60},
 	{"k": "polTraffic", "n": "Police · circulation", "d": "Aux passages piétons (deux par passage) : moins de bouchons.", "cost": 55, "max": 40},
 	{"k": "polRoad", "n": "Police · fermetures de route", "d": "Deux policiers par barrage : sans eux, un barrage ne tient pas.", "cost": 55, "max": 40},
+	{"k": "traffic", "n": "Agents de parking", "d": "Guident les voitures dans les parkings : chaque parking absorbe 5 voitures/min, +2,5 par agent (18 max).", "cost": 19, "max": 120},
+	{"k": "shuttleAg", "n": "Agents navettes", "d": "Aux quais de la gare routière : descente plus rapide, files et sas d'embarquement tenus (sinon bousculades).", "cost": 19, "max": 60},
 	{"k": "secuStage", "n": "Sécurité · scènes", "d": "Devant les scènes, contre la pression de la foule.", "cost": 32, "max": 240},
 	{"k": "secuPatrol", "n": "Sécurité · patrouilles", "d": "En binômes : bagarres, intrusions, colis.", "cost": 32, "max": 72},
 	{"k": "medics", "n": "Secouristes", "d": "En binômes depuis le poste de secours.", "cost": 25, "max": 48},
 ]
-const STAFF_DEF := {"scanners": 12, "secuIn": 12, "stewards": 10, "boxOffice": 4, "crossAg": 4, "polTraffic": 0, "polRoad": 0, "secuStage": 20, "secuPatrol": 8, "medics": 8}
+const STAFF_DEF := {"scanners": 12, "secuIn": 12, "stewards": 10, "boxOffice": 4, "crossAg": 8, "polTraffic": 0, "traffic": 8, "shuttleAg": 6, "polRoad": 0, "secuStage": 20, "secuPatrol": 8, "medics": 8}
 const SEARCH := {
 	"light": {"n": "Légère", "speed": 1.15, "catch": 0.35, "cost": 0},
 	"std": {"n": "Standard", "speed": 1.0, "catch": 0.6, "cost": 0},
@@ -85,7 +93,22 @@ const ROAD_MODES := {
 	"oneway": "Sens unique",
 	"filter": "Barrages filtrants (fermée)",
 }
+const BUS := {
+	"mini": {"n": "Minibus", "cap": 22, "costH": 55, "len": 7.0, "dwell": 1.0, "col": Color("E9E4D6")},
+	"std": {"n": "Bus urbain", "cap": 90, "costH": 95, "len": 12.0, "dwell": 1.2, "col": Color("2E6FD8")},
+	"artic": {"n": "Bus articulé", "cap": 140, "costH": 140, "len": 18.0, "dwell": 1.5, "col": Color("D8342E")},
+	"dbl": {"n": "Autocar (places assises)", "cap": 59, "costH": 120, "len": 13.0, "dwell": 2.5, "col": Color("1F9D6A")},
+}
+const LINES := {
+	"gare": {"n": "Gare SNCF", "trip": 18.0, "side": -1, "w": 0.55, "col": Color("2E6FD8"), "d": "Les visiteurs venus en train."},
+	"centre": {"n": "Centre-ville", "trip": 14.0, "side": 1, "w": 0.45, "col": Color("E0A020"), "d": "Hôtels, bars et quartiers du centre."},
+	"relais": {"n": "Parking relais", "trip": 9.0, "side": -1, "w": 0.0, "relay": true, "col": Color("1F9D6A"), "d": "Parking moins cher à l'extérieur (3 €), relié par navette : soulage la route et les parkings."},
+}
+const LINEK := ["gare", "centre", "relais"]
 const CROSS_MODES := {"ped": "Priorité piétons", "bal": "Équilibré", "car": "Priorité voitures"}
+
+static func is_out(id: String) -> bool:
+	return ITEMS.has(id) and ITEMS[id].get("out", false)
 
 static func is_entry(id: String) -> bool:
 	return ITEMS.has(id) and ITEMS[id].get("entry", false)

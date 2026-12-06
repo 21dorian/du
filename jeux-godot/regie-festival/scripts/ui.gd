@@ -251,6 +251,7 @@ func show_hud(g: Node) -> void:
 		hb.add_child(b)
 	hb.add_child(_button("Personnel", _staff_dialog, 14))
 	hb.add_child(_button("Accès", _access_dialog, 14))
+	hb.add_child(_button("Navettes", _transport_dialog, 14))
 	hb.add_child(_button("Billets", _ticket_dialog, 14))
 	hb.add_child(_button("Menu", pause_menu, 14))
 	# notifications
@@ -408,6 +409,10 @@ func refresh_info() -> void:
 	info_box.add_child(d)
 	if Catalog.is_entry(b.id):
 		_entry_info(b)
+	elif b.id == "busHub":
+		_hub_info(b)
+	elif b.id.begins_with("parking"):
+		_lot_info(b)
 	elif Catalog.is_stage(b.id):
 		info_box.add_child(_label("Capacité de la fosse : %d personnes" % b.cap))
 		info_box.add_child(_label("Public actuel : %d" % b.aud))
@@ -454,6 +459,16 @@ func _site_overview() -> void:
 		for b in game.buildings:
 			if Catalog.is_stage(b.id):
 				info_box.add_child(_label("%s : %d / %d" % [Catalog.item(b.id).nom, b.aud, b.cap], 14))
+		var T: Node = game.transport
+		var cars := 0.0
+		for lb in T.lots_list():
+			cars += lb.lot.cars
+		info_box.add_child(_label("Parkings : %d / %d voitures" % [cars, T.park_capacity()], 14, _col(T.park_capacity() - cars, 100, 1)))
+		if T.road.in_q > 20 or T.road.out_q > 20:
+			info_box.add_child(_label("Route : %d voitures en attente (entrée) · %d (sortie)" % [T.road.in_q, T.road.out_q], 14, Color(1, 0.5, 0.35)))
+		for k in T.active_lines(true):
+			var S: Dictionary = T.ln[k]
+			info_box.add_child(_label("Navette %s : %d au départ · %d sur le quai" % [Catalog.LINES[k].n, S.qO, S.qS], 14, _col(-maxf(S.wait, S.waitS), -10, -30)))
 	else:
 		info_box.add_child(_label("Capacité du site : %d" % game.site_capacity()))
 		info_box.add_child(_label("Prévision billets : %d à %d €" % [game.forecast(), game.price]))
@@ -538,11 +553,13 @@ func _report_dialog(r: Dictionary) -> void:
 	g.add_theme_constant_override("h_separation", 40)
 	v.add_child(g)
 	var rows := [["Billets vendus", "%d" % r.expected], ["Pic de fréquentation", "%d" % r.max_present],
-		["Recettes billetterie", Catalog.euros(r.billets)], ["Recettes bars", Catalog.euros(r.bars)], ["Commissions restauration", Catalog.euros(r.resto)],
-		["Programmation", "-" + Catalog.euros(r.prog)], ["Personnel", "-" + Catalog.euros(r.staff)], ["Nettoyage", "-" + Catalog.euros(r.nettoyage)],
+		["Recettes billetterie", Catalog.euros(r.billets)], ["Recettes bars", Catalog.euros(r.bars)], ["Commissions restauration", Catalog.euros(r.resto)], ["Parkings", Catalog.euros(r.get("parking", 0.0))],
+		["Programmation", "-" + Catalog.euros(r.prog)], ["Personnel", "-" + Catalog.euros(r.staff)], ["Nettoyage", "-" + Catalog.euros(r.nettoyage)], ["Navettes", "-" + Catalog.euros(r.get("transport", 0.0))],
 		["Résultat du jour", Catalog.euros(r.recettes - r.depenses)], ["Trésorerie", Catalog.euros(r.money)],
 		["Satisfaction moyenne", "%d %%" % r.avg_sat], ["Réputation", "%+.1f" % r.drep],
-		["Malaises / bagarres", "%d / %d" % [r.malaises, r.bagarres]], ["Abandons de file", "%d" % r.abandons]]
+		["Malaises / bagarres", "%d / %d" % [r.malaises, r.bagarres]], ["Abandons de file", "%d" % r.abandons],
+		["Voyageurs en navette", "%d" % r.get("carried", 0.0)], ["Bloqués sans navette", "%d" % r.get("stranded", 0.0)],
+		["Pire bouchon (voitures)", "%d" % r.get("jam_max", 0.0)], ["Garés dans le quartier", "%d" % r.get("outside", 0.0)]]
 	for row in rows:
 		g.add_child(_label(row[0], 15, Color(0.75, 0.77, 0.82)))
 		g.add_child(_label(row[1], 15))
@@ -744,4 +761,123 @@ func _access_dialog() -> void:
 			game.emit_signal("changed")
 			_access_dialog(), 14))
 		v.add_child(h2)
+	v.add_child(_button("Fermer", close_modals))
+
+# ---------------------------------------------------------------- transports
+func _hub_info(b: Dictionary) -> void:
+	var T: Node = game.transport
+	info_box.add_child(_label("Quais de dépose : %d" % T.drop_bays))
+	for k in Catalog.LINEK:
+		var L: Dictionary = T.lines[k]
+		if not L.on:
+			continue
+		var S: Dictionary = T.ln[k]
+		var sts := {}
+		for bus in S.buses:
+			sts[bus.st] = sts.get(bus.st, 0) + 1
+		info_box.add_child(_label("Ligne %s" % Catalog.LINES[k].n, 15, Catalog.LINES[k].col.lightened(0.3)))
+		info_box.add_child(_label("%d × %s · un bus toutes les %d min" % [L.fleet, Catalog.BUS[L.bus].n, int(T.headway(k))], 13, Color(0.75, 0.77, 0.82)))
+		if game.phase == "open":
+			info_box.add_child(_label("Au départ : %d (attente %d min) · Quai retour : %d" % [S.qO, S.wait, S.qS], 14, _col(-maxf(S.wait, S.waitS), -10, -30)))
+			info_box.add_child(_label("Transportés : %d · à quai %d, sur la route %d" % [S.carried, sts.get("drop", 0) + sts.get("board", 0), sts.get("toSite", 0) + sts.get("toOrigin", 0) + sts.get("queue", 0)], 13))
+	info_box.add_child(_button("Configurer les navettes", _transport_dialog))
+
+func _lot_info(b: Dictionary) -> void:
+	var T: Node = game.transport
+	var cap: float = T.lot_cap(b)
+	info_box.add_child(_label("Occupation : %d / %d voitures" % [b.lot.cars, cap], 15, _col(cap - b.lot.cars, 40, 1)))
+	if b.lot.out > 1:
+		info_box.add_child(_label("File de sortie : %d voitures" % b.lot.out, 14, Color(1, 0.6, 0.4)))
+	info_box.add_child(_label("Débit d'entrée : %.0f voitures/min (agents de parking)" % T.lot_rate(), 13, Color(0.75, 0.77, 0.82)))
+
+func _transport_dialog() -> void:
+	var T: Node = game.transport
+	var prep: bool = game.phase == "prep"
+	close_modals()
+	var v := _modal("Navettes & parkings", 700)
+	if T.hub().is_empty():
+		var w := _label("Pas de gare routière : posez-en une (Construire › Accès) pour faire circuler des navettes.", 14, Color(1, 0.6, 0.4))
+		w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(w)
+	var M: Dictionary = T.modal()
+	v.add_child(_label("Part modale prévue : voiture %d %% · navettes %d %% · relais %d %% · autres (pied, vélo, taxi) %d %%" % [M.car * 100, M.bus * 100, M.relais * 100, M.other * 100], 13, Color(0.75, 0.77, 0.82)))
+	var grid := GridContainer.new()
+	grid.columns = 6
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 6)
+	v.add_child(grid)
+	for k in Catalog.LINEK:
+		var L: Dictionary = T.lines[k]
+		var cb := CheckBox.new()
+		cb.text = Catalog.LINES[k].n
+		cb.button_pressed = L.on
+		cb.tooltip_text = Catalog.LINES[k].d
+		cb.disabled = not prep
+		cb.toggled.connect(func(on: bool):
+			L.on = on
+			game.emit_signal("changed")
+			_transport_dialog())
+		grid.add_child(cb)
+		var ob := OptionButton.new()
+		var bk: Array = Catalog.BUS.keys()
+		for bt in bk:
+			ob.add_item("%s (%d pl.)" % [Catalog.BUS[bt].n, Catalog.BUS[bt].cap])
+		ob.select(bk.find(L.bus))
+		ob.disabled = not prep
+		ob.item_selected.connect(func(i):
+			L.bus = bk[i]
+			_transport_dialog())
+		grid.add_child(ob)
+		grid.add_child(_button("−", func():
+			L.fleet = maxi(1, int(L.fleet) - 1)
+			_transport_dialog(), 15, 34))
+		var fl := _label("%d bus" % L.fleet, 15, ACC)
+		fl.custom_minimum_size.x = 56
+		grid.add_child(fl)
+		grid.add_child(_button("+", func():
+			L.fleet = mini(40, int(L.fleet) + 1)
+			_transport_dialog(), 15, 34))
+		grid.add_child(_label("1 bus / %d min · %s/h" % [int(T.headway(k)), Catalog.euros(L.fleet * Catalog.BUS[L.bus].costH)], 13, Color(0.75, 0.77, 0.82)))
+	v.add_child(_label("Coût des navettes : %s / heure de service (payé en direct)" % Catalog.euros(T.bus_cost_h()), 14))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	h.add_child(_label("Dernier départ du site : %02d:%02d" % [int(T.last_h) % 24, int(fmod(T.last_h, 1.0) * 60)]))
+	for dv in [-0.5, 0.5]:
+		h.add_child(_button("−" if dv < 0 else "+", func():
+			T.last_h = clampf(T.last_h + dv, 24.0, 28.0)
+			_transport_dialog(), 15, 34))
+	h.add_child(_label("   Quais de dépose : %d" % T.drop_bays))
+	for dv2 in [-1, 1]:
+		var bt2 := _button("−" if dv2 < 0 else "+", func():
+			var nv := clampi(T.drop_bays + dv2, 2, 4)
+			if nv > T.drop_bays:
+				game.money -= 4000
+			T.drop_bays = nv
+			var hb: Dictionary = T.hub()
+			if not hb.is_empty():
+				for c in hb.node.get_children():
+					c.queue_free()
+				T.build_out("busHub", hb.node)
+			_transport_dialog(), 15, 34)
+		bt2.disabled = not prep
+		bt2.tooltip_text = "Un quai de plus : 4 000 €"
+		h.add_child(bt2)
+	v.add_child(h)
+	v.add_child(_label("Parkings", 16, ACC))
+	var cars_need: float = game.forecast() * M.car / 2.4
+	v.add_child(_label("%d parking(s), %d places · ~%d voitures attendues" % [T.lots_list().size(), T.park_capacity(), cars_need], 14, _col(T.park_capacity() - cars_need, 50, -1)))
+	var h2 := HBoxContainer.new()
+	h2.add_theme_constant_override("separation", 8)
+	h2.add_child(_label("Prix du parking : %d € / voiture" % T.park_price))
+	for dv3 in [-1, 1]:
+		var bt3 := _button("−" if dv3 < 0 else "+", func():
+			T.park_price = clampi(T.park_price + dv3, 0, 20)
+			_transport_dialog(), 15, 34)
+		bt3.disabled = not prep
+		h2.add_child(bt3)
+	v.add_child(h2)
+	var hint := _label("Plus cher : moins de voitures, plus de covoiturage et de navettes (et de relais si la ligne est ouverte). Les agents de parking (Personnel) font entrer et sortir les voitures plus vite.", 12, Color(0.65, 0.67, 0.72))
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.custom_minimum_size.x = 640
+	v.add_child(hint)
 	v.add_child(_button("Fermer", close_modals))

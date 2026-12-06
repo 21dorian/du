@@ -966,6 +966,8 @@ func _trees() -> void:
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(260, 750)
 		var c := Vector3(cos(a) * r, 0, sin(a) * r)
+		if absf(c.x) < 210 and c.z > 90 and c.z < 320:
+			continue
 		for i in rng.randi_range(12, 45):
 			var o := Vector3(rng.randf_range(-35, 35), 0, rng.randf_range(-20, 20))
 			lists[rng.randi() % meshes.size()].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.9, 1.6)), c + o))
@@ -1166,7 +1168,7 @@ func make(id: String, title := "") -> Node3D:
 		"eau": _water_point()
 		"secours": _tent_post(Color(0.95, 0.95, 0.95), "POSTE DE SECOURS", Color(0.85, 0.05, 0.05), true)
 		"securite": _tent_post(Color(0.12, 0.12, 0.14), "PC SÉCURITÉ", Color(1.0, 0.55, 0.05), false)
-		"entryS", "entry", "entryL":
+		"entryS", "entry", "entryL", "busHub", "parking", "parking_pmr":
 			pass
 		"lampadaire":
 			prop("street_lamp_01", Vector3.ZERO, 0.0, 1.3)

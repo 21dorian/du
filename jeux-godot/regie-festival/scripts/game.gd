@@ -57,6 +57,7 @@ var sel_box: MeshInstance3D
 var wander_mi: MultiMeshInstance3D
 var access: Node3D
 var staff := {}
+var transport: Node
 
 func _ready() -> void:
 	rng.randomize()
@@ -75,13 +76,25 @@ func new_game(name: String, diff: int, ndays: int) -> void:
 	_init_visuals()
 	var eb := _new_building("entry", Vector3(0, 0, 76), 0.0)
 	access.build_entry(eb)
+	_default_transport()
 	access.rebuild_static()
 	emit_signal("notify", "Bienvenue à %s ! Installez scènes, bars, toilettes, secours et groupes électrogènes, puis ouvrez les portes." % fest_name, 0)
 	emit_signal("changed")
 
+## Gare routière face à l'entrée et parkings entre les routes d'accès (comme l'ancien jeu).
+func _default_transport() -> void:
+	_new_building("busHub", Vector3(0, 0, 137), 0.0)
+	_new_building("parking_pmr", Vector3(-30, 0, 160), 0.0)
+	for p in [Vector3(103, 0, 150), Vector3(-103, 0, 150), Vector3(103, 0, 194), Vector3(-103, 0, 194)]:
+		_new_building("parking", p, 0.0)
+	transport.reset_day()
+
 func _init_visuals() -> void:
 	access = preload("res://scripts/access.gd").new()
 	world.add_child(access)
+	transport = preload("res://scripts/transport.gd").new()
+	world.add_child(transport)
+	transport.setup(self, world, access)
 	access.setup(self, world)
 	_rebuild_wanderers()
 
@@ -94,7 +107,8 @@ func save_game() -> bool:
 		bl.append(e)
 	var d := {"v": 2, "name": fest_name, "diff": difficulty, "days": days_total, "day": day, "money": money, "rep": reputation,
 		"price": price, "buildings": bl, "staff": staff, "road": access.road_mode, "cross": access.user_cross, "cross_mode": access.cross_mode,
-		"search": access.search, "rfid": access.rfid}
+		"search": access.search, "rfid": access.rfid,
+		"lines": transport.lines, "last_bus": transport.last_h, "park_price": transport.park_price, "drop_bays": transport.drop_bays}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f == null:
 		return false
@@ -121,6 +135,11 @@ func load_game() -> bool:
 	_init_visuals()
 	access.road_mode = d.get("road", "open"); access.user_cross = d.get("cross", []); access.cross_mode = d.get("cross_mode", {})
 	access.search = d.get("search", "std"); access.rfid = d.get("rfid", false)
+	var ls: Dictionary = d.get("lines", {})
+	for k in ls:
+		if transport.lines.has(k):
+			transport.lines[k] = {"on": bool(ls[k].on), "bus": str(ls[k].bus), "fleet": int(ls[k].fleet)}
+	transport.last_h = float(d.get("last_bus", 26.0)); transport.park_price = int(d.get("park_price", 5)); transport.drop_bays = int(d.get("drop_bays", 2))
 	for e in d.get("buildings", []):
 		var b := _new_building(e["id"], Vector3(e["x"], 0, e["z"]), e["yaw"])
 		b.prog = int(e.get("prog", 1))
@@ -128,6 +147,7 @@ func load_game() -> bool:
 			b["sep"] = e["sep"]; b["box"] = int(e["box"])
 		if Catalog.is_entry(b.id):
 			access.build_entry(b)
+	transport.reset_day()
 	access.rebuild_static()
 	_rebuild_crowds()
 	emit_signal("notify", "Partie chargée : %s, jour %d." % [fest_name, day], 0)
@@ -143,6 +163,10 @@ func _new_building(id: String, pos: Vector3, yaw: float) -> Dictionary:
 	var b := {"id": id, "pos": pos, "yaw": yaw, "node": node, "prog": 1, "aud": 0.0, "cap": 0, "crowd": null, "queue": null,
 		"qpts": 0, "served": 0.0, "cut": 0.0}
 	buildings.append(b)
+	if Catalog.is_out(id) and transport:
+		transport.build_out(id, node)
+		if id.begins_with("parking"):
+			b["lot"] = {"cars": 0.0, "out": 0.0}
 	return b
 
 func footprint(id: String, pos: Vector3, yaw: float) -> Array:
@@ -185,8 +209,12 @@ func can_place(id: String, pos: Vector3, yaw: float, ignore = null) -> String:
 			if b != ignore and Catalog.is_entry(b.id) and absf(b.pos.x - pos.x) < hw + access.half_width(b):
 				return "Trop près d'une autre entrée (les files se mélangeraient)"
 	var fp := footprint(id, pos, yaw)
+	if Catalog.is_out(id):
+		var why: String = transport.can_place_out(id, _obb_corners(fp), ignore)
+		if why != "":
+			return why
 	for c in _obb_corners(fp):
-		if Catalog.is_entry(id):
+		if Catalog.is_entry(id) or Catalog.is_out(id):
 			break
 		if c.x < SITE_MIN.x or c.y < SITE_MIN.y or c.x > SITE_MAX.x or c.y > SITE_MAX.y:
 			return "Hors de l'enceinte du festival"
@@ -207,6 +235,9 @@ func start_placing(id: String) -> void:
 		return
 	placing = id
 	ghost = world.make(id, fest_name.to_upper() if id == "scene_grande" else "")
+	if Catalog.is_out(id):
+		ghost.set_meta("is_ghost", true)
+		transport.build_out(id, ghost)
 	var it: Dictionary = Catalog.item(id)
 	ghost_box = MeshInstance3D.new()
 	var bm := BoxMesh.new(); bm.size = Vector3(it["taille"].x, 0.12, it["taille"].y)
@@ -267,6 +298,9 @@ func update_ghost(screen: Vector2) -> void:
 	if Catalog.is_entry(placing):
 		snap = Vector3(round(p.x), 0, 76.0)
 		ghost_yaw = 0.0
+	elif Catalog.is_out(placing):
+		snap = transport.snap(placing, p)
+		ghost_yaw = 0.0
 	ghost.position = snap
 	ghost.rotation.y = ghost_yaw
 	ghost_reason = can_place(placing, snap, ghost_yaw)
@@ -286,6 +320,7 @@ func confirm_place() -> void:
 	var nb := _new_building(id, ghost.position, ghost_yaw)
 	if Catalog.is_entry(id):
 		access.build_entry(nb)
+	if Catalog.is_entry(id) or Catalog.is_out(id):
 		access.rebuild_static()
 	_rebuild_crowds()
 	emit_signal("notify", "%s installé(e) (%s)." % [Catalog.item(id)["nom"], Catalog.euros(cost)], 0)
@@ -489,6 +524,7 @@ func _reset_day() -> void:
 		queues[k] = 0.0
 		waits[k] = 0.0
 	stats = {"billets": 0.0, "bars": 0.0, "resto": 0.0, "prog": 0.0, "staff": 0.0, "nettoyage": 0.0, "construction": 0.0,
+		"stranded": 0.0, "jam_max": 0.0, "carried": 0.0, "parking": 0.0, "transport": 0.0, "outside": 0.0,
 		"incidents": [], "sat_sum": 0.0, "sat_n": 0, "max_present": 0, "abandons": 0.0, "malaises": 0, "bagarres": 0}
 	for b in buildings:
 		b.aud = 0.0; b.cut = 0.0; b.served = 0.0
@@ -572,6 +608,20 @@ func checklist() -> Array:
 		var need: int = access.crossings().size() * 2
 		if staff.crossAg + staff.polTraffic < need:
 			w.append("Pas assez de signaleurs de traversée (%d pour %d passages) : risque de piéton renversé." % [staff.crossAg + staff.polTraffic, access.crossings().size()])
+	if transport.hub().is_empty():
+		w.append("Pas de gare routière : pas de navettes, tout le monde viendra en voiture.")
+	elif transport.active_lines().is_empty():
+		w.append("Aucune ligne de navettes active.")
+	var f0 := forecast()
+	var cars_need: float = f0 * transport.modal().car / 2.4
+	if cars_need > transport.park_capacity() * 1.02:
+		w.append("Parkings trop petits : ~%d voitures attendues pour %d places." % [cars_need, transport.park_capacity()])
+	if transport.lots_list("pmr").is_empty():
+		w.append("Pas de parking PMR.")
+	if transport.lots_list().size() > 0 and staff.get("traffic", 0) < transport.lots_list().size():
+		w.append("Pas assez d'agents de parking (au moins 1 par parking) : entrée des voitures lente.")
+	if not transport.hub().is_empty() and staff.get("shuttleAg", 0) < 2 * transport.active_lines(true).size():
+		w.append("Agents navettes insuffisants : quais et sas mal tenus.")
 	if access.road_mode == "filter" and staff.polRoad < 4:
 		w.append("Barrages filtrants sans assez de police (4 recommandés).")
 	if power_need() > power_prod(): w.append("Puissance électrique insuffisante (%d/%d kVA) : coupures !" % [power_prod(), power_need()])
@@ -596,6 +646,7 @@ func open_doors() -> void:
 	stats.staff = sc
 	phase = "open"
 	minute = 14 * 60.0
+	transport.start_day()
 	speed = maxi(speed, 1)
 	_paint_ground()
 	emit_signal("notify", "Portes ouvertes ! %d billets vendus (%s). Programmation %s, personnel %s." % [expected, Catalog.euros(expected * price), Catalog.euros(pc), Catalog.euros(sc)], 0)
@@ -648,7 +699,8 @@ func _tick() -> void:
 	var cum := smoothstep(14.0, 22.5, h)
 	var new_arr := maxf(0.0, expected * cum - arrived)
 	arrived += new_arr
-	access.arrive(new_arr)
+	transport.arrive(new_arr)
+	transport.step(minute)
 	var entered: float = access.step(minute)
 	entry_queue = access.queue_total()
 	present += entered
@@ -661,6 +713,7 @@ func _tick() -> void:
 		leave = present
 	present = maxf(0.0, present - leave)
 	access.depart(leave)
+	transport.depart(leave)
 	stats.max_present = maxi(stats.max_present, int(present))
 	# électricité
 	var need := power_need(); var prod := power_prod()
@@ -741,6 +794,7 @@ func _tick() -> void:
 	t -= clampf(waits["manger"] - 10.0, 0.0, 30.0) * 0.4
 	t -= clampf(waits["toilettes"] - 5.0, 0.0, 30.0) * 0.6
 	t -= overflow_ratio * 45.0 * clampf(1.3 - staff.secuStage / maxf(1.0, present / 300.0) * 0.5, 0.5, 1.3)
+	t -= transport.sat_penalty()
 	var ew: float = access.wait_min()
 	t -= clampf(ew - 15.0, 0.0, 45.0) * 0.35
 	t -= dark
@@ -804,6 +858,9 @@ func _incidents(h: float) -> void:
 				break
 
 func _end_day() -> void:
+	transport.end_day()
+	for k in ["stranded", "jam_max", "carried", "parking", "transport", "outside"]:
+		stats[k] = transport.stats[k]
 	var clean := int(stats.max_present * 0.6)
 	money -= clean
 	stats.nettoyage = clean
@@ -823,8 +880,8 @@ func _end_day() -> void:
 	r["expected"] = expected
 	r["money"] = money
 	r["last"] = day >= days_total
-	r["recettes"] = stats.billets + stats.bars + stats.resto
-	r["depenses"] = stats.prog + stats.staff + stats.nettoyage
+	r["recettes"] = stats.billets + stats.bars + stats.resto + stats.parking
+	r["depenses"] = stats.prog + stats.staff + stats.nettoyage + stats.transport
 	emit_signal("day_report", r)
 	emit_signal("changed")
 

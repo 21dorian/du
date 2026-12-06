@@ -25,6 +25,9 @@ var views := {
 	"route": [Vector3(-8, 0, 104), 0.55, -0.42, 62.0],
 	"files": [Vector3(0, 0, 98), 0.12, -0.62, 36.0],
 	"passage": [Vector3(0, 0, 121), 0.85, -0.32, 30.0],
+	"gare": [Vector3(6, 0, 138), PI + 0.5, -0.5, 52.0],
+	"parkings": [Vector3(0, 0, 190), 0.35, -0.62, 175.0],
+	"quais": [Vector3(22, 0, 133), PI + 0.7, -0.55, 32.0],
 }
 var view_names := ["vue", "scene", "foule", "food", "entree", "aerien"]
 var view_i := 0
@@ -77,6 +80,7 @@ func _ready() -> void:
 			match args["dlg"]:
 				"staff": ui._staff_dialog()
 				"access": ui._access_dialog()
+				"transport": ui._transport_dialog()
 	elif args.has("visit"):
 		_start_visit()
 	else:
@@ -104,6 +108,17 @@ func _selftest(secs: float) -> void:
 					print("   entrée %s lanes=%d Q=%d boxQ=%d wait=%.1f rate=%.0f/min" % [b.id, game.access.kinds(b).size(), b.ent.Q, b.ent.boxQ, game.access.entry_wait(b), b.ent.rate])
 				for id in game.access.cross:
 					print("   passage %s %s" % [id, str(game.access.cross[id])])
+				var T: Node = game.transport
+				print("   route: in_q=%.0f out_q=%.0f jam=%.2f dehors=%.0f  modal=%s" % [T.road.in_q, T.road.out_q, T.road.jam, T.road.outside, str(T.modal())])
+				for lb in T.lots_list():
+					print("   %s (%d,%d) %.0f/%d sortie=%.0f" % [lb.id, lb.pos.x, lb.pos.z, lb.lot.cars, T.lot_cap(lb), lb.lot.out])
+				for k in T.ln:
+					var S: Dictionary = T.ln[k]
+					var sts := {}
+					for bb in S.buses:
+						sts[bb.st] = sts.get(bb.st, 0) + 1
+					print("   ligne %s qO=%.0f qS=%.0f transportés=%.0f attente=%.1f/%.1f bus=%s" % [k, S.qO, S.qS, S.carried, S.wait, S.waitS, str(sts)])
+				print("   stats transport ", T.stats)
 	get_tree().quit()
 
 # ---------------------------------------------------------------- modes
@@ -183,7 +198,8 @@ func _demo_layout() -> void:
 		["lampadaire", Vector3(-25, 0, 15), 0.0], ["lampadaire", Vector3(25, 0, 10), 0.0], ["lampadaire", Vector3(-40, 0, 0), 0.0],
 		["lampadaire", Vector3(50, 0, 0), 0.0], ["lampadaire", Vector3(-10, 0, 55), 0.0], ["lampadaire", Vector3(10, 0, 60), 0.0],
 		["lampadaire", Vector3(-60, 0, 30), 0.0], ["lampadaire", Vector3(30, 0, 45), 0.0], ["lampadaire", Vector3(-20, 0, 30), 0.0],
-		["chill", Vector3(15, 0, 50), PI], ["entryS", Vector3(-70, 0, 76), 0.0]]
+		["chill", Vector3(15, 0, 50), PI], ["entryS", Vector3(-70, 0, 76), 0.0],
+		["parking", Vector3(0, 0, 194), 0.0], ["parking", Vector3(0, 0, 238), 0.0], ["parking", Vector3(103, 0, 238), 0.0], ["parking", Vector3(-103, 0, 238), 0.0]]
 	for e in L:
 		var why: String = game.can_place(e[0], e[1], e[2])
 		if why != "":

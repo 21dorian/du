@@ -364,6 +364,9 @@ func crossings() -> Array:
 		add.call(b.pos.x, false)
 	for x in user_cross:
 		add.call(float(x), true)
+	if game.transport:
+		for x in game.transport.cross_points():
+			add.call(float(x), false)
 	xs.sort_custom(func(a, c): return a.x < c.x)
 	return xs
 
@@ -388,6 +391,9 @@ func _rebuild_road() -> void:
 		var gaps := []
 		for c in cs:
 			gaps.append([c.x - 4.2, c.x + 4.2])
+		if side > 0.0 and game.transport:
+			gaps.append_array(game.transport.rail_gaps())
+		gaps.sort_custom(func(p, q): return p[0] < q[0])
 		var cur := -DV + 6
 		var segs := []
 		for g in gaps:
@@ -509,6 +515,15 @@ func wait_min() -> float:
 		r += lane_rate(b)
 	return 0.0 if q < 5 else (q / r if r > 0 else 999.0)
 
+func _nearest_entry(x: float) -> Dictionary:
+	var best: Dictionary = {}
+	for b in entries():
+		if b.ent.closed:
+			continue
+		if best.is_empty() or absf(b.pos.x - x) < absf(best.pos.x - x):
+			best = b
+	return best if not best.is_empty() else entries()[0]
+
 func _nearest_cross(x: float) -> Dictionary:
 	var best := {}
 	var bd := 1e9
@@ -524,7 +539,7 @@ func _cstate(id: String) -> Dictionary:
 	return cross[id]
 
 ## Arrivées de la minute : réparties entre les entrées ouvertes (les files courtes attirent), traversée au passage le plus proche.
-func arrive(n: float) -> void:
+func arrive(n: float, from_x := INF) -> void:
 	arr_rate = lerpf(arr_rate, n, 0.2)
 	var es := entries().filter(func(b): return not b.ent.closed)
 	if es.is_empty() or n <= 0.0:
@@ -540,7 +555,7 @@ func arrive(n: float) -> void:
 		var on_site: float = part * (0.08 if int(b.box) > 0 else 0.0)
 		b.ent.boxQ += on_site
 		b.ent.Q += part - on_site
-		var c := _nearest_cross(b.pos.x)
+		var c := _nearest_cross(b.pos.x if from_x == INF else from_x)
 		if not c.is_empty():
 			_cstate(c.id).acc += part
 
@@ -593,7 +608,7 @@ func _cross_step(minute: float) -> void:
 		st.flow += (st.acc - st.flow) * 0.25
 		st.acc = 0.0
 	var order := cs.duplicate()
-	order.sort_custom(func(a, c): return cross[c.id].flow > cross[a.id].flow)
+	order.sort_custom(func(a, c): return cross[a.id].flow > cross[c.id].flow)
 	var alloc := {}
 	var left: int = int(game.staff.crossAg + game.staff.polTraffic)
 	# 1) au moins deux agents (palettes) par passage, les plus fréquentés d'abord
@@ -692,26 +707,31 @@ func _process(dt: float) -> void:
 	var guard := 0
 	while spawn_acc >= 1.0 and es.size() > 0 and guard < 20:
 		spawn_acc -= 1.0; guard += 1
-		var b: Dictionary = es[rng.randi() % es.size()]
-		var c := _nearest_cross(b.pos.x)
+		var start: Vector3 = game.transport.pick_origin() if game.transport else Vector3(INF, 0, 0)
+		var c := _nearest_cross(start.x if start.x != INF else es[rng.randi() % es.size()].pos.x)
 		if c.is_empty():
 			continue
+		var b: Dictionary = _nearest_entry(c.x)
 		var Q := layout(b)
 		var cx: float = c.x + rng.randf_range(-1.6, 1.6)
-		var start := Vector3(c.x + rng.randf_range(-30, 30), 0, ROAD_Z + rng.randf_range(14, 40))
+		if start.x == INF:
+			start = Vector3(c.x + rng.randf_range(-30, 30), 0, ROAD_Z + rng.randf_range(14, 40))
 		var path := [start, Vector3(cx, 0, ROAD_Z + 6.6), Vector3(cx, 0, ROAD_Z - 6.6), P(b, rng.randf_range(-Q.mouth, Q.mouth), Q.aEnd + 6.5 + rng.randf_range(0, 3))]
 		_spawn(path, c.id, 1)
 	guard = 0
 	while spawn_out >= 1.0 and es.size() > 0 and guard < 20:
 		spawn_out -= 1.0; guard += 1
-		var b: Dictionary = es[rng.randi() % es.size()]
-		var c := _nearest_cross(b.pos.x)
+		var dest: Vector3 = game.transport.pick_dest() if game.transport else Vector3(INF, 0, 0)
+		var c := _nearest_cross(dest.x if dest.x != INF else es[rng.randi() % es.size()].pos.x)
 		if c.is_empty():
 			continue
+		var b: Dictionary = _nearest_entry(c.x)
 		var Q := layout(b)
 		var cx: float = c.x + rng.randf_range(-1.6, 1.6)
 		var a0: Vector2 = Q.exitPt
-		var path := [P(b, a0.x, 7.0), P(b, a0.x + rng.randf_range(-1, 1), a0.y), Vector3(cx, 0, ROAD_Z - 6.6), Vector3(cx, 0, ROAD_Z + 6.6), Vector3(c.x + rng.randf_range(-30, 30), 0, ROAD_Z + rng.randf_range(14, 40))]
+		if dest.x == INF:
+			dest = Vector3(c.x + rng.randf_range(-30, 30), 0, ROAD_Z + rng.randf_range(14, 40))
+		var path := [P(b, a0.x, 7.0), P(b, a0.x + rng.randf_range(-1, 1), a0.y), Vector3(cx, 0, ROAD_Z - 6.6), Vector3(cx, 0, ROAD_Z + 6.6), dest]
 		_spawn(path, c.id, 2)
 	spawn_acc = minf(spawn_acc, 5.0); spawn_out = minf(spawn_out, 5.0)
 	# cycle des passages tenus
