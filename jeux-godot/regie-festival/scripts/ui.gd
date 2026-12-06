@@ -1,0 +1,558 @@
+## Interface : menu principal, nouvelle partie, options, HUD de jeu, construction, billetterie, bilans.
+extends CanvasLayer
+
+signal start_game(name: String, diff: int, days: int)
+signal continue_game
+signal showcase
+signal to_menu
+signal quality(level: int)
+
+const ACC := Color(1.0, 0.72, 0.25)
+const BG := Color(0.06, 0.07, 0.1, 0.92)
+var game: Node = null
+var th := Theme.new()
+var menu_root: Control
+var hud_root: Control
+var modal_layer: Control
+# HUD
+var lbl := {}
+var speed_btns := []
+var cat_box: HBoxContainer
+var catalog_panel: PanelContainer
+var catalog_list: HBoxContainer
+var info_panel: PanelContainer
+var info_box: VBoxContainer
+var notif_box: VBoxContainer
+var phase_btn: Button
+var hint: Label
+var cur_cat := ""
+var quality_level := 2
+
+func _ready() -> void:
+	layer = 10
+	_make_theme()
+	var base := Control.new()
+	base.set_anchors_preset(Control.PRESET_FULL_RECT)
+	base.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	base.theme = th
+	add_child(base)
+	menu_root = Control.new(); menu_root.set_anchors_preset(Control.PRESET_FULL_RECT); menu_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_root = Control.new(); hud_root.set_anchors_preset(Control.PRESET_FULL_RECT); hud_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	modal_layer = Control.new(); modal_layer.set_anchors_preset(Control.PRESET_FULL_RECT); modal_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	base.add_child(menu_root); base.add_child(hud_root); base.add_child(modal_layer)
+	hud_root.visible = false
+
+# ---------------------------------------------------------------- thème
+func _sb(c: Color, radius := 8, border := Color(1, 1, 1, 0.08), bw := 1, pad := 10) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = c
+	s.set_corner_radius_all(radius)
+	s.border_color = border
+	s.set_border_width_all(bw)
+	s.content_margin_left = pad; s.content_margin_right = pad
+	s.content_margin_top = pad * 0.6; s.content_margin_bottom = pad * 0.6
+	return s
+
+func _make_theme() -> void:
+	th.default_font_size = 15
+	th.set_stylebox("panel", "PanelContainer", _sb(BG, 10))
+	th.set_stylebox("normal", "Button", _sb(Color(0.13, 0.15, 0.2), 7))
+	th.set_stylebox("hover", "Button", _sb(Color(0.2, 0.23, 0.3), 7, ACC, 1))
+	th.set_stylebox("pressed", "Button", _sb(Color(0.35, 0.25, 0.08), 7, ACC, 2))
+	th.set_stylebox("focus", "Button", _sb(Color(0, 0, 0, 0), 7, ACC, 1))
+	th.set_stylebox("disabled", "Button", _sb(Color(0.1, 0.1, 0.12), 7))
+	th.set_color("font_color", "Button", Color(0.92, 0.93, 0.95))
+	th.set_color("font_hover_color", "Button", Color.WHITE)
+	th.set_color("font_pressed_color", "Button", ACC)
+	th.set_color("font_disabled_color", "Button", Color(0.45, 0.45, 0.5))
+	th.set_color("font_color", "Label", Color(0.9, 0.91, 0.94))
+	th.set_stylebox("normal", "LineEdit", _sb(Color(0.1, 0.11, 0.15), 6, Color(1, 1, 1, 0.15)))
+	th.set_stylebox("normal", "OptionButton", _sb(Color(0.13, 0.15, 0.2), 7))
+	th.set_stylebox("hover", "OptionButton", _sb(Color(0.2, 0.23, 0.3), 7, ACC, 1))
+	th.set_stylebox("pressed", "OptionButton", _sb(Color(0.2, 0.23, 0.3), 7, ACC, 1))
+	th.set_stylebox("panel", "PopupMenu", _sb(Color(0.1, 0.11, 0.15, 0.98), 6))
+
+func _label(t: String, size := 15, c := Color(0.9, 0.91, 0.94)) -> Label:
+	var l := Label.new()
+	l.text = t
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", c)
+	return l
+
+func _button(t: String, cb: Callable, size := 15, minw := 0.0) -> Button:
+	var b := Button.new()
+	b.text = t
+	b.add_theme_font_size_override("font_size", size)
+	b.custom_minimum_size.x = minw
+	b.pressed.connect(cb)
+	return b
+
+func _panel(parent: Control) -> VBoxContainer:
+	var p := PanelContainer.new()
+	parent.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	p.add_child(v)
+	return v
+
+## Ancre un contrôle dans un coin : il grandit vers l'intérieur de l'écran.
+func _corner(c: Control, right: bool, bottom: bool, mx := 14.0, my := 14.0) -> void:
+	c.anchor_left = 1.0 if right else 0.0
+	c.anchor_right = c.anchor_left
+	c.anchor_top = 1.0 if bottom else 0.0
+	c.anchor_bottom = c.anchor_top
+	c.grow_horizontal = Control.GROW_DIRECTION_BEGIN if right else Control.GROW_DIRECTION_END
+	c.grow_vertical = Control.GROW_DIRECTION_BEGIN if bottom else Control.GROW_DIRECTION_END
+	c.offset_left = -mx if right else mx
+	c.offset_right = c.offset_left
+	c.offset_top = -my if bottom else my
+	c.offset_bottom = c.offset_top
+
+# ---------------------------------------------------------------- modales
+func _modal(title: String, width := 460.0) -> VBoxContainer:
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.55)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	modal_layer.add_child(dim)
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.add_child(cc)
+	var p := PanelContainer.new()
+	p.custom_minimum_size = Vector2(width, 0)
+	p.add_theme_stylebox_override("panel", _sb(Color(0.07, 0.08, 0.11, 0.98), 12, Color(ACC, 0.5), 1, 22))
+	cc.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	p.add_child(v)
+	v.add_child(_label(title, 24, ACC))
+	return v
+
+func close_modals() -> void:
+	for c in modal_layer.get_children():
+		c.queue_free()
+
+func has_modal() -> bool:
+	return modal_layer.get_child_count() > 0
+
+# ---------------------------------------------------------------- menu principal
+func show_menu(can_continue: bool) -> void:
+	close_modals()
+	hud_root.visible = false
+	for c in menu_root.get_children():
+		c.queue_free()
+	menu_root.visible = true
+	var grad := TextureRect.new()
+	var gt := GradientTexture2D.new()
+	var g := Gradient.new()
+	g.set_color(0, Color(0, 0, 0, 0.85)); g.set_color(1, Color(0, 0, 0, 0.0))
+	gt.gradient = g; gt.fill_to = Vector2(1, 0)
+	grad.texture = gt
+	grad.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	grad.custom_minimum_size.x = 620
+	grad.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	grad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu_root.add_child(grad)
+	var v := VBoxContainer.new()
+	v.position = Vector2(70, 110)
+	v.add_theme_constant_override("separation", 12)
+	menu_root.add_child(v)
+	v.add_child(_label("RÉGIE", 72, ACC))
+	v.add_child(_label("FESTIVAL", 72, Color.WHITE))
+	v.add_child(_label("Concevez, programmez et faites tourner votre festival.", 18, Color(0.8, 0.82, 0.88)))
+	var sp := Control.new(); sp.custom_minimum_size.y = 30; v.add_child(sp)
+	var b1 := _button("Nouvelle partie", _new_game_dialog, 22, 320)
+	v.add_child(b1)
+	var b2 := _button("Continuer", func(): emit_signal("continue_game"), 22, 320)
+	b2.disabled = not can_continue
+	v.add_child(b2)
+	v.add_child(_button("Visite libre du site", func(): emit_signal("showcase"), 22, 320))
+	v.add_child(_button("Options", _options_dialog, 22, 320))
+	v.add_child(_button("Quitter", func(): get_tree().quit(), 22, 320))
+	var foot := _label("Modèles et textures : Poly Haven (CC0) · Moteur : Godot 4", 13, Color(1, 1, 1, 0.5))
+	foot.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	foot.position = Vector2(70, -40)
+	menu_root.add_child(foot)
+	b1.grab_focus()
+
+func _new_game_dialog() -> void:
+	var v := _modal("Nouvelle partie")
+	v.add_child(_label("Nom du festival"))
+	var le := LineEdit.new()
+	le.text = "Les Nuits du Parc"
+	le.max_length = 28
+	v.add_child(le)
+	v.add_child(_label("Difficulté"))
+	var od := OptionButton.new()
+	od.add_item("Facile — 450 000 €, bonne réputation")
+	od.add_item("Normal — 300 000 €")
+	od.add_item("Difficile — 180 000 €, festival inconnu")
+	od.select(1)
+	v.add_child(od)
+	v.add_child(_label("Durée"))
+	var dd := OptionButton.new()
+	dd.add_item("1 jour"); dd.add_item("3 jours (week-end)"); dd.add_item("5 jours")
+	dd.select(1)
+	v.add_child(dd)
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_END
+	h.add_theme_constant_override("separation", 10)
+	h.add_child(_button("Annuler", close_modals))
+	h.add_child(_button("Commencer", func():
+		close_modals()
+		emit_signal("start_game", le.text, od.selected, [1, 3, 5][dd.selected]), 17))
+	v.add_child(h)
+
+func _options_dialog() -> void:
+	var v := _modal("Options")
+	v.add_child(_label("Qualité graphique"))
+	var oq := OptionButton.new()
+	oq.add_item("Basse (ordinateur modeste)"); oq.add_item("Moyenne"); oq.add_item("Haute (effets complets)")
+	oq.select(quality_level)
+	oq.item_selected.connect(func(i):
+		quality_level = i
+		emit_signal("quality", i))
+	v.add_child(oq)
+	var fs := CheckBox.new()
+	fs.text = "Plein écran"
+	fs.button_pressed = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	fs.toggled.connect(func(on): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED))
+	v.add_child(fs)
+	v.add_child(_label("Commandes caméra : clic droit = tourner · clic molette ou ZQSD = déplacer · molette = zoom · A/E = pivoter", 13, Color(0.7, 0.72, 0.78)))
+	v.add_child(_button("Fermer", close_modals))
+
+# ---------------------------------------------------------------- HUD
+func show_hud(g: Node) -> void:
+	game = g
+	menu_root.visible = false
+	close_modals()
+	for c in hud_root.get_children():
+		c.queue_free()
+	hud_root.visible = true
+	lbl.clear()
+	speed_btns.clear()
+	# barre du haut
+	var top := PanelContainer.new()
+	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top.add_theme_stylebox_override("panel", _sb(BG, 0, Color(1, 1, 1, 0.06), 1, 12))
+	hud_root.add_child(top)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 22)
+	top.add_child(hb)
+	for k in ["nom", "jour", "heure", "argent", "public", "satisf", "secu", "rep"]:
+		var l := _label("", 16 if k != "nom" else 18, ACC if k == "nom" else Color(0.92, 0.93, 0.95))
+		lbl[k] = l
+		hb.add_child(l)
+	var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; hb.add_child(sp)
+	for i in 4:
+		var b := _button(["II", ">", ">>", ">>>"][i], func(): game.speed = i; refresh(), 15, 44)
+		b.toggle_mode = true
+		speed_btns.append(b)
+		hb.add_child(b)
+	hb.add_child(_button("Billetterie", _ticket_dialog))
+	hb.add_child(_button("Menu", pause_menu))
+	# notifications
+	notif_box = VBoxContainer.new()
+	notif_box.position = Vector2(14, 62)
+	notif_box.custom_minimum_size.x = 430
+	notif_box.add_theme_constant_override("separation", 6)
+	notif_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_root.add_child(notif_box)
+	# barre de construction
+	var bottom := PanelContainer.new()
+	hud_root.add_child(bottom)
+	_corner(bottom, false, true)
+	cat_box = HBoxContainer.new()
+	cat_box.add_theme_constant_override("separation", 8)
+	bottom.add_child(cat_box)
+	cat_box.add_child(_label("CONSTRUIRE ", 14, ACC))
+	for c in Catalog.CATS:
+		cat_box.add_child(_button(c, func(): _toggle_catalog(c)))
+	catalog_panel = PanelContainer.new()
+	hud_root.add_child(catalog_panel)
+	catalog_panel.visible = false
+	catalog_list = HBoxContainer.new()
+	catalog_list.add_theme_constant_override("separation", 8)
+	catalog_panel.add_child(catalog_list)
+	# panneau d'info (droite)
+	info_panel = PanelContainer.new()
+	info_panel.custom_minimum_size = Vector2(330, 0)
+	hud_root.add_child(info_panel)
+	_corner(info_panel, true, false, 14, 64)
+	info_box = VBoxContainer.new()
+	info_box.add_theme_constant_override("separation", 6)
+	info_panel.add_child(info_box)
+	# bouton de phase
+	phase_btn = _button("OUVRIR LES PORTES", _on_phase, 20, 280)
+	phase_btn.custom_minimum_size.y = 52
+	hud_root.add_child(phase_btn)
+	_corner(phase_btn, true, true)
+	hint = _label("", 14, Color(1, 1, 1, 0.9))
+	hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	hint.add_theme_constant_override("shadow_offset_x", 1)
+	hint.add_theme_constant_override("shadow_offset_y", 1)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hud_root.add_child(hint)
+	hint.anchor_left = 0.0; hint.anchor_right = 1.0; hint.anchor_top = 0.0; hint.anchor_bottom = 0.0
+	hint.offset_top = 60; hint.offset_bottom = 84
+	game.notify.connect(add_notif)
+	game.changed.connect(refresh)
+	game.day_report.connect(_report_dialog)
+	game.selection_changed.connect(func(_b): refresh_info())
+	refresh()
+	refresh_info()
+
+func add_notif(text: String, level: int) -> void:
+	if notif_box == null:
+		return
+	if notif_box.get_child_count() > 0:
+		var top := notif_box.get_child(0)
+		if top.get_meta("txt", "") == text and top.modulate.a > 0.5:
+			var n: int = top.get_meta("n", 1) + 1
+			top.set_meta("n", n)
+			(top.get_child(0) as Label).text = ("" if level == 0 else "! ") + text + "  (x%d)" % n
+			return
+	var p := PanelContainer.new()
+	var c: Color = [Color(0.08, 0.1, 0.14, 0.9), Color(0.3, 0.2, 0.03, 0.92), Color(0.4, 0.05, 0.05, 0.94)][level]
+	p.add_theme_stylebox_override("panel", _sb(c, 8, [Color(1, 1, 1, 0.1), ACC, Color(1, 0.3, 0.3)][level], 1, 10))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.set_meta("txt", text)
+	var l := _label(("" if level == 0 else "! ") + text, 14)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 410
+	p.add_child(l)
+	notif_box.add_child(p)
+	notif_box.move_child(p, 0)
+	while notif_box.get_child_count() > 6:
+		var last := notif_box.get_child(notif_box.get_child_count() - 1)
+		notif_box.remove_child(last)
+		last.queue_free()
+	var tw := p.create_tween()
+	tw.tween_interval(9.0 if level == 0 else 16.0)
+	tw.tween_property(p, "modulate:a", 0.0, 1.0)
+	tw.tween_callback(p.queue_free)
+
+func _col(v: float, good: float, bad: float) -> Color:
+	var t := clampf((v - bad) / (good - bad), 0.0, 1.0)
+	return Color(1.0, 0.35, 0.3).lerp(Color(0.45, 1.0, 0.55), t)
+
+func refresh() -> void:
+	if game == null or not hud_root.visible:
+		return
+	lbl.nom.text = game.fest_name
+	lbl.jour.text = "Jour %d/%d" % [game.day, game.days_total]
+	lbl.heure.text = game.clock_text() + ("  (préparation)" if game.phase == "prep" else "")
+	lbl.argent.text = Catalog.euros(game.money)
+	lbl.argent.add_theme_color_override("font_color", Color(1, 0.4, 0.35) if game.money < 0 else Color(0.92, 0.93, 0.95))
+	if game.phase == "open":
+		lbl.public.text = "Public %d / %d  (entrée %d)" % [game.present, game.expected, game.entry_queue]
+	else:
+		lbl.public.text = "Prévision %d" % game.forecast()
+	lbl.satisf.text = "Satisfaction %d%%" % game.sat
+	lbl.satisf.add_theme_color_override("font_color", _col(game.sat, 75, 40))
+	lbl.secu.text = "Sécurité %d%%" % int(clampf(game.sec_ratio, 0, 2) * 50) if game.phase == "open" else "Agents %d" % (8 + 25 * game.count("securite"))
+	lbl.rep.text = "Réputation %d" % game.reputation
+	for i in speed_btns.size():
+		speed_btns[i].button_pressed = game.speed == i
+		speed_btns[i].disabled = game.phase != "open"
+	cat_box.get_parent().visible = game.phase == "prep"
+	if game.phase != "prep":
+		catalog_panel.visible = false
+	phase_btn.visible = game.phase == "prep"
+	phase_btn.text = "OUVRIR LES PORTES  (jour %d)" % game.day
+	if game.placing != "":
+		var it: Dictionary = Catalog.item(game.placing)
+		hint.text = "%s — %s   ·   clic gauche : poser · R : tourner · Maj : poser plusieurs · Échap : annuler" % [it.nom, Catalog.euros(it.cout)]
+	elif game.phase == "prep":
+		hint.text = "Cliquez une installation pour la gérer · Choisissez une catégorie en bas pour construire"
+	else:
+		hint.text = ""
+	if game.phase == "open" and Engine.get_frames_drawn() % 2 == 0:
+		refresh_info()
+
+func _toggle_catalog(cat: String) -> void:
+	if catalog_panel.visible and cur_cat == cat:
+		catalog_panel.visible = false
+		return
+	cur_cat = cat
+	for c in catalog_list.get_children():
+		c.queue_free()
+	for id in Catalog.ids_in(cat):
+		var it: Dictionary = Catalog.item(id)
+		var b := _button("%s\n%s" % [it.nom, Catalog.euros(it.cout)], func():
+			game.start_placing(id)
+			catalog_panel.visible = false, 14, 150)
+		b.tooltip_text = it.desc
+		b.custom_minimum_size.y = 58
+		catalog_list.add_child(b)
+	catalog_panel.visible = true
+	_corner(catalog_panel, false, true, 14, 76)
+	catalog_panel.reset_size()
+
+func refresh_info() -> void:
+	if info_box == null:
+		return
+	for c in info_box.get_children():
+		c.queue_free()
+	var b = game.selected
+	if b == null:
+		_site_overview()
+		return
+	var it: Dictionary = Catalog.item(b.id)
+	info_box.add_child(_label(it.nom, 19, ACC))
+	var d := _label(it.desc, 13, Color(0.75, 0.77, 0.82))
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size.x = 300
+	info_box.add_child(d)
+	if Catalog.is_stage(b.id):
+		info_box.add_child(_label("Capacité de la fosse : %d personnes" % b.cap))
+		info_box.add_child(_label("Public actuel : %d" % b.aud))
+		if b.cut > 0:
+			info_box.add_child(_label("COUPURE DE COURANT", 15, Color(1, 0.4, 0.3)))
+		info_box.add_child(_label("Programmation du jour", 15, ACC))
+		var ob := OptionButton.new()
+		for i in Catalog.PROG.size():
+			var pr: Dictionary = Catalog.PROG[i]
+			ob.add_item("%s — %s (attrait x%.1f)" % [pr.nom, Catalog.euros(pr.cout[b.id]), pr.mult])
+		ob.select(b.prog)
+		ob.disabled = game.phase != "prep"
+		ob.item_selected.connect(func(i):
+			b.prog = i
+			game.emit_signal("changed"))
+		info_box.add_child(ob)
+	elif it.has("service"):
+		var cat: String = it.service
+		info_box.add_child(_label("Débit : %d / heure" % it.debit))
+		if game.phase == "open":
+			info_box.add_child(_label("Attente moyenne : %d min" % game.waits[cat], 15, _col(-game.waits[cat], -3, -20)))
+	if it.has("prod"):
+		info_box.add_child(_label("Production : %d kVA" % it.prod))
+	if it.get("kva", 0) > 0:
+		info_box.add_child(_label("Consommation : %d kVA" % it.kva, 13, Color(0.7, 0.72, 0.78)))
+	if game.phase == "prep":
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 8)
+		h.add_child(_button("Déplacer", func(): game.move_building(b)))
+		h.add_child(_button("Démonter (%s)" % Catalog.euros(it.cout * (0.7 if game.day == 1 else 0.4)), func(): game.sell(b)))
+		info_box.add_child(h)
+	info_box.add_child(_button("Fermer", func(): game.select(null)))
+
+func _site_overview() -> void:
+	info_box.add_child(_label("Tableau de bord", 19, ACC))
+	var need: float = game.power_need(); var prod: float = game.power_prod()
+	info_box.add_child(_label("Électricité : %d / %d kVA" % [need, prod], 15, _col(prod - need, 50, -1)))
+	if game.phase == "open":
+		var names := {"boire": "Bars", "manger": "Restauration", "toilettes": "Toilettes", "eau": "Points d'eau"}
+		for k in names:
+			var w: float = game.waits[k]
+			info_box.add_child(_label("%s : %s" % [names[k], ("%d min d'attente" % w) if w < 90 else "aucun !"], 15, _col(-w, -3, -20)))
+		info_box.add_child(_label("Débordement des fosses : %d%%" % (game.overflow_ratio * 100), 15, _col(-game.overflow_ratio, 0, -0.3)))
+		for b in game.buildings:
+			if Catalog.is_stage(b.id):
+				info_box.add_child(_label("%s : %d / %d" % [Catalog.item(b.id).nom, b.aud, b.cap], 14))
+	else:
+		info_box.add_child(_label("Capacité du site : %d" % game.site_capacity()))
+		info_box.add_child(_label("Prévision billets : %d à %d €" % [game.forecast(), game.price]))
+		info_box.add_child(_label("Programmation : %s" % Catalog.euros(game.prog_cost())))
+		info_box.add_child(_label("Personnel : %s" % Catalog.euros(game.staff_cost())))
+		var w: Array = game.checklist()
+		if w.size() > 0:
+			info_box.add_child(_label("À vérifier", 15, ACC))
+			for t in w:
+				var l := _label("• " + t, 13, Color(1, 0.75, 0.55))
+				l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				l.custom_minimum_size.x = 300
+				info_box.add_child(l)
+
+func _on_phase() -> void:
+	var w: Array = game.checklist()
+	var v := _modal("Ouvrir les portes — jour %d" % game.day, 520)
+	v.add_child(_label("Billets prévus : %d × %d € = %s" % [game.forecast(), game.price, Catalog.euros(game.forecast() * game.price)]))
+	v.add_child(_label("Programmation : -%s   ·   Personnel : -%s" % [Catalog.euros(game.prog_cost()), Catalog.euros(game.staff_cost())]))
+	if w.size() > 0:
+		v.add_child(_label("Points faibles (le festival ouvrira quand même, mais des problèmes vont survenir) :", 14, ACC))
+		for t in w:
+			var l := _label("• " + t, 14, Color(1, 0.75, 0.55))
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.custom_minimum_size.x = 470
+			v.add_child(l)
+	else:
+		v.add_child(_label("Tout semble prêt. Bon festival !", 15, Color(0.5, 1, 0.6)))
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_END
+	h.add_theme_constant_override("separation", 10)
+	h.add_child(_button("Pas encore", close_modals))
+	h.add_child(_button("Ouvrir !", func():
+		close_modals()
+		game.open_doors(), 17))
+	v.add_child(h)
+
+func _ticket_dialog() -> void:
+	var v := _modal("Billetterie", 480)
+	var info := _label("")
+	var sl := HSlider.new()
+	sl.min_value = 15; sl.max_value = 120; sl.step = 1
+	sl.value = game.price
+	sl.editable = game.phase == "prep"
+	var upd := func():
+		info.text = "Prix du billet : %d €\nPrévision : %d billets  →  %s\nCapacité du site : %d" % [sl.value, game.forecast(), Catalog.euros(game.forecast() * sl.value), game.site_capacity()]
+	sl.value_changed.connect(func(x):
+		game.price = int(x)
+		upd.call()
+		game.emit_signal("changed"))
+	upd.call()
+	v.add_child(info)
+	v.add_child(sl)
+	if game.phase != "prep":
+		v.add_child(_label("Les prix sont figés pendant l'ouverture.", 13, ACC))
+	v.add_child(_label("Plus c'est cher, moins de monde vient. La réputation et la programmation font monter la demande.", 13, Color(0.7, 0.72, 0.78)))
+	v.add_child(_button("Fermer", close_modals))
+
+func pause_menu() -> void:
+	if has_modal():
+		close_modals()
+		return
+	var prev: int = game.speed
+	game.speed = 0
+	refresh()
+	var v := _modal("Pause", 360)
+	v.add_child(_button("Reprendre", func():
+		close_modals()
+		game.speed = prev
+		refresh(), 18))
+	v.add_child(_button("Sauvegarder", func(): game.save_game(), 18))
+	v.add_child(_button("Options", _options_dialog, 18))
+	v.add_child(_button("Menu principal", func():
+		close_modals()
+		emit_signal("to_menu"), 18))
+	v.add_child(_button("Quitter le jeu", func(): get_tree().quit(), 18))
+
+func _report_dialog(r: Dictionary) -> void:
+	var v := _modal("Bilan du jour %d" % r.day, 560)
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", 40)
+	v.add_child(g)
+	var rows := [["Billets vendus", "%d" % r.expected], ["Pic de fréquentation", "%d" % r.max_present],
+		["Recettes billetterie", Catalog.euros(r.billets)], ["Recettes bars", Catalog.euros(r.bars)], ["Commissions restauration", Catalog.euros(r.resto)],
+		["Programmation", "-" + Catalog.euros(r.prog)], ["Personnel", "-" + Catalog.euros(r.staff)], ["Nettoyage", "-" + Catalog.euros(r.nettoyage)],
+		["Résultat du jour", Catalog.euros(r.recettes - r.depenses)], ["Trésorerie", Catalog.euros(r.money)],
+		["Satisfaction moyenne", "%d %%" % r.avg_sat], ["Réputation", "%+.1f" % r.drep],
+		["Malaises / bagarres", "%d / %d" % [r.malaises, r.bagarres]], ["Abandons de file", "%d" % r.abandons]]
+	for row in rows:
+		g.add_child(_label(row[0], 15, Color(0.75, 0.77, 0.82)))
+		g.add_child(_label(row[1], 15))
+	if r.incidents.size() > 0:
+		v.add_child(_label("Incidents marquants", 15, ACC))
+		for t in r.incidents.slice(0, 6):
+			v.add_child(_label("• " + t, 13, Color(1, 0.7, 0.6)))
+	if r.last:
+		var score: int = int(r.money / 1000.0 + r.avg_sat * 5.0 + game.reputation * 4.0)
+		v.add_child(_label("Fin du festival ! Score : %d" % score, 22, ACC))
+		v.add_child(_button("Retour au menu", func():
+			close_modals()
+			emit_signal("to_menu"), 18))
+	else:
+		v.add_child(_button("Préparer le jour %d" % (r.day + 1), func():
+			close_modals()
+			game.next_day(), 18))
