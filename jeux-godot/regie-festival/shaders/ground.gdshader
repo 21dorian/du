@@ -26,7 +26,7 @@ void fragment() {
 	float big = n2(wpos.xz * 0.03) * 0.6 + n2(wpos.xz * 0.11) * 0.4;
 	vec3 g1 = texture(grass_alb, uv).rgb;
 	vec3 g2 = texture(grass2_alb, uv2).rgb;
-	vec3 grass = mix(g1, g2, smoothstep(0.35, 0.75, big));
+	vec3 grass = mix(g1, g2, smoothstep(0.35, 0.75, big) * 0.45);
 	grass *= mix(0.8, 1.05, n2(wpos.xz * 0.5)) * vec3(0.72, 0.92, 0.5);
 	vec2 muv = wpos.xz * tile * 0.8;
 	vec3 mud = texture(mud_alb, muv).rgb;

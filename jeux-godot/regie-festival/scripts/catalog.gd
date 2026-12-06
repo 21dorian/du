@@ -1,0 +1,76 @@
+## Catalogue des installations : coûts, emprises, capacités.
+## taille = emprise au sol (x, z) en mètres, centre = décalage du centre de l'emprise par rapport à l'origine du modèle.
+class_name Catalog
+extends RefCounted
+
+const CATS := ["Scènes", "Bars & restauration", "Sanitaires", "Sécurité & secours", "Technique", "Confort"]
+
+const ITEMS := {
+	"scene_grande": {"nom": "Grande scène", "cat": "Scènes", "cout": 120000, "taille": Vector2(46, 20), "centre": Vector2(0, -6.5),
+		"fosse": [22.0, 46.0], "attrait": 3.0, "kva": 250, "staff": 14,
+		"desc": "Scène 22 m, écrans géants, line arrays, barrière anti-écrasement. Laissez 45 m de libre devant pour le public."},
+	"scene_moyenne": {"nom": "Scène moyenne", "cat": "Scènes", "cout": 45000, "taille": Vector2(21, 15), "centre": Vector2(0, -4.5),
+		"fosse": [14.0, 28.0], "attrait": 1.6, "kva": 120, "staff": 7,
+		"desc": "Scène 14 m. Prévoir ~28 m de libre devant."},
+	"scene_dj": {"nom": "Scène DJ", "cat": "Scènes", "cout": 18000, "taille": Vector2(16, 12), "centre": Vector2(0, -3.5),
+		"fosse": [9.0, 18.0], "attrait": 0.8, "kva": 60, "staff": 4,
+		"desc": "Petite scène électro. ~18 m de libre devant."},
+	"bar": {"nom": "Bar conteneur", "cat": "Bars & restauration", "cout": 6000, "taille": Vector2(7, 4.5), "centre": Vector2(0, 0.6),
+		"service": "boire", "debit": 700, "marge": 3.5, "kva": 15, "staff": 10, "desc": "Bières, softs. 10 serveurs, ~700 boissons/h, marge 3,50 €."},
+	"truck_burgers": {"nom": "Food truck Burgers", "cat": "Bars & restauration", "cout": 900, "taille": Vector2(7.6, 4.2), "centre": Vector2(0.2, 0.8),
+		"service": "manger", "debit": 120, "marge": 2.8, "kva": 20, "staff": 0, "desc": "Commission 25 % sur un panier moyen de 11 €."},
+	"truck_tacos": {"nom": "Food truck Tacos", "cat": "Bars & restauration", "cout": 900, "taille": Vector2(7.6, 4.2), "centre": Vector2(0.2, 0.8),
+		"service": "manger", "debit": 120, "marge": 2.5, "kva": 20, "staff": 0, "desc": "Commission 25 %."},
+	"truck_crepes": {"nom": "Food truck Crêpes", "cat": "Bars & restauration", "cout": 700, "taille": Vector2(7.6, 4.2), "centre": Vector2(0.2, 0.8),
+		"service": "manger", "debit": 150, "marge": 1.6, "kva": 15, "staff": 0, "desc": "Rapide mais petit panier."},
+	"truck_pizza": {"nom": "Food truck Pizza", "cat": "Bars & restauration", "cout": 900, "taille": Vector2(7.6, 4.2), "centre": Vector2(0.2, 0.8),
+		"service": "manger", "debit": 100, "marge": 3.0, "kva": 25, "staff": 0, "desc": "Commission 25 %."},
+	"truck_frites": {"nom": "Food truck Frites", "cat": "Bars & restauration", "cout": 700, "taille": Vector2(7.6, 4.2), "centre": Vector2(0.2, 0.8),
+		"service": "manger", "debit": 180, "marge": 1.4, "kva": 25, "staff": 0, "desc": "Très gros débit."},
+	"truck_veggie": {"nom": "Food truck Veggie", "cat": "Bars & restauration", "cout": 800, "taille": Vector2(7.6, 4.2), "centre": Vector2(0.2, 0.8),
+		"service": "manger", "debit": 110, "marge": 2.6, "kva": 15, "staff": 0, "desc": "Commission 25 %. Bonus satisfaction."},
+	"toilettes": {"nom": "Bloc sanitaire", "cat": "Sanitaires", "cout": 5000, "taille": Vector2(15, 3.5), "centre": Vector2(0, 0.4),
+		"service": "toilettes", "debit": 450, "kva": 1, "staff": 2, "desc": "10 cabines + urinoirs, ~450 passages/h. Compter 1 bloc pour 1 500 personnes."},
+	"eau": {"nom": "Point d'eau potable", "cat": "Sanitaires", "cout": 1200, "taille": Vector2(4, 2.5), "centre": Vector2(0, 0.2),
+		"service": "eau", "debit": 900, "kva": 0, "staff": 0, "desc": "Gratuit pour le public. Réduit les malaises par forte chaleur."},
+	"secours": {"nom": "Poste de secours", "cat": "Sécurité & secours", "cout": 5000, "taille": Vector2(7, 6), "centre": Vector2(0, 0.2),
+		"kva": 5, "staff": 6, "desc": "Prend en charge les malaises et blessures. 1 poste pour ~8 000 personnes."},
+	"securite": {"nom": "PC sécurité", "cat": "Sécurité & secours", "cout": 4000, "taille": Vector2(7, 6), "centre": Vector2(0, 0.2),
+		"agents": 25, "kva": 5, "staff": 25, "desc": "+25 agents de sécurité : fouilles plus rapides, moins de bagarres."},
+	"groupe": {"nom": "Groupe électrogène 400 kVA", "cat": "Technique", "cout": 2500, "taille": Vector2(6, 4.2), "centre": Vector2(0.15, 0),
+		"prod": 400, "kva": 0, "staff": 0, "desc": "Alimente scènes, bars et food trucks. Sans assez de puissance : coupures."},
+	"lampadaire": {"nom": "Lampadaire", "cat": "Technique", "cout": 400, "taille": Vector2(1.2, 1.2), "centre": Vector2(0, 0),
+		"lumiere": 16.0, "kva": 1, "staff": 0, "desc": "Éclaire les allées la nuit (sécurité et confort)."},
+	"tables": {"nom": "Tables de pique-nique", "cat": "Confort", "cout": 900, "taille": Vector2(10, 6.5), "centre": Vector2(0.4, 0),
+		"confort": 40, "kva": 0, "staff": 0, "desc": "40 places assises près de la restauration."},
+	"chill": {"nom": "Espace chill", "cat": "Confort", "cout": 1500, "taille": Vector2(12, 6), "centre": Vector2(0, -0.6),
+		"confort": 30, "kva": 0, "staff": 0, "desc": "Banquettes et plantes : lieu de repos."},
+}
+
+const PROG := [
+	{"nom": "Découverte", "mult": 0.6, "cout": {"scene_grande": 8000, "scene_moyenne": 3000, "scene_dj": 1200}},
+	{"nom": "Confirmé", "mult": 1.0, "cout": {"scene_grande": 30000, "scene_moyenne": 12000, "scene_dj": 4000}},
+	{"nom": "Tête d'affiche", "mult": 1.8, "cout": {"scene_grande": 110000, "scene_moyenne": 40000, "scene_dj": 15000}},
+]
+
+static func item(id: String) -> Dictionary:
+	return ITEMS[id]
+
+static func ids_in(cat: String) -> Array:
+	var out := []
+	for k in ITEMS:
+		if ITEMS[k]["cat"] == cat:
+			out.append(k)
+	return out
+
+static func is_stage(id: String) -> bool:
+	return id.begins_with("scene_")
+
+static func euros(v: float) -> String:
+	var n := int(round(absf(v)))
+	var s := str(n)
+	var out := ""
+	while s.length() > 3:
+		out = " " + s.substr(s.length() - 3) + out
+		s = s.substr(0, s.length() - 3)
+	return ("-" if v < 0 else "") + s + out + " €"

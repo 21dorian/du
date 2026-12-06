@@ -9,6 +9,7 @@ var night_mats: Array = []     # [matériau, énergie d'émission nuit]
 var night_lights: Array = []   # [lumière, énergie nuit]
 var crowd_mats: Array = []
 var mat_cache := {}
+var root: Node3D = self   # parent courant des constructions
 var night := 0.0
 var t := 0.0
 const PALETTE := [Color(1, 0.15, 0.55), Color(0.2, 0.45, 1), Color(1, 0.75, 0.2), Color(0.3, 1, 0.8), Color(0.75, 0.25, 1), Color(1, 1, 1)]
@@ -57,14 +58,18 @@ func shader_mat(path: String) -> ShaderMaterial:
 	m.shader = load(path)
 	return m
 
-func add_light(l: Light3D, pos: Vector3, e: float, parent: Node3D = self) -> Light3D:
+func add_light(l: Light3D, pos: Vector3, e: float, parent: Node3D = null) -> Light3D:
+	if parent == null:
+		parent = root
 	l.position = pos
 	l.light_energy = e
 	parent.add_child(l)
 	night_lights.append([l, e])
 	return l
 
-func omni(pos: Vector3, c: Color, e: float, r: float, parent: Node3D = self) -> OmniLight3D:
+func omni(pos: Vector3, c: Color, e: float, r: float, parent: Node3D = null) -> OmniLight3D:
+	if parent == null:
+		parent = root
 	var o := OmniLight3D.new()
 	o.light_color = c
 	o.omni_range = r
@@ -73,7 +78,9 @@ func omni(pos: Vector3, c: Color, e: float, r: float, parent: Node3D = self) -> 
 	add_light(o, pos, e, parent)
 	return o
 
-func label(txt: String, pos: Vector3, size: float, c := Color.WHITE, parent: Node3D = self, yaw := 0.0) -> Label3D:
+func label(txt: String, pos: Vector3, size: float, c := Color.WHITE, parent: Node3D = null, yaw := 0.0) -> Label3D:
+	if parent == null:
+		parent = root
 	var l := Label3D.new()
 	l.text = txt
 	l.pixel_size = size / 100.0
@@ -86,7 +93,9 @@ func label(txt: String, pos: Vector3, size: float, c := Color.WHITE, parent: Nod
 	parent.add_child(l)
 	return l
 
-func prop(name: String, pos: Vector3, yaw := 0.0, s := 1.0, parent: Node3D = self) -> Node3D:
+func prop(name: String, pos: Vector3, yaw := 0.0, s := 1.0, parent: Node3D = null) -> Node3D:
+	if parent == null:
+		parent = root
 	var path := MOD + name + "/" + name + ".gltf"
 	if not ResourceLoader.exists(path):
 		return null
@@ -110,6 +119,9 @@ func model_mesh(name: String) -> Mesh:
 func build() -> void:
 	rng.seed = 20260705
 	_ground()
+	_build_showcase_items()
+
+func _build_showcase_items() -> void:
 	_stage(Vector3(0, 0, -52), 0.0, 22.0, 14.0, 1.8, 13.0, "SCÈNE PRINCIPALE", true)
 	_stage(Vector3(78, 0, -8), -PI / 2, 14.0, 10.0, 1.4, 9.5, "SCÈNE CHAPITEAU", false)
 	_foh(Vector3(0, 0, -20))
@@ -124,7 +136,19 @@ func build() -> void:
 	_grass_tufts()
 	_scatter_props()
 
-func _ground() -> void:
+## Site vierge pour une partie : terrain, clôture, entrée, route, végétation. Les installations sont posées par le joueur.
+func build_base() -> void:
+	rng.seed = 20260705
+	_ground(true)
+	_entrance(Vector3(0, 0, 76), false)
+	_fences(false)
+	_trees()
+	_hills()
+	_grass_tufts()
+
+var wear_tex: ImageTexture
+var ground_mat: ShaderMaterial
+func _ground(blank := false) -> void:
 	# masque d'usure : herbe piétinée devant les scènes, aux bars et sur les cheminements
 	var res := 512
 	var img := Image.create(res, res, false, Image.FORMAT_RF)
@@ -138,6 +162,12 @@ func _ground() -> void:
 	var lines := [[Vector2(0, 75), Vector2(0, 15), 4.5], [Vector2(-50, 15), Vector2(60, 15), 4.0],
 		[Vector2(60, 15), Vector2(55, -8), 4.0], [Vector2(-32, 30), Vector2(-32, 15), 3.5],
 		[Vector2(48, 36), Vector2(30, 15), 3.0], [Vector2(-46, 0), Vector2(-46, 15), 3.0]]
+	if blank:
+		res = 8
+		blobs = [[Vector2(0, 70), Vector2(20, 8), 0.8]]
+		lines = []
+		img = Image.create(res, res, false, Image.FORMAT_RF)
+		px = size / res
 	for y in res:
 		for x in res:
 			var p := orig + Vector2(x + 0.5, y + 0.5) * px
@@ -160,7 +190,9 @@ func _ground() -> void:
 	m.set_shader_parameter("mud_alb", load(TEX + "brown_mud_02/diff.jpg"))
 	m.set_shader_parameter("mud_nor", load(TEX + "brown_mud_02/nor.jpg"))
 	m.set_shader_parameter("mud_arm", load(TEX + "brown_mud_02/arm.jpg"))
-	m.set_shader_parameter("wear_mask", ImageTexture.create_from_image(img))
+	wear_tex = ImageTexture.create_from_image(img)
+	m.set_shader_parameter("wear_mask", wear_tex)
+	ground_mat = m
 	m.set_shader_parameter("mask_origin", orig)
 	m.set_shader_parameter("mask_size", Vector2(size, size))
 	var pm := PlaneMesh.new()
@@ -170,7 +202,7 @@ func _ground() -> void:
 	g.mesh = pm
 	g.material_override = m
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(g)
+	root.add_child(g)
 	# route et esplanade
 	var road := MeshInstance3D.new()
 	var rm := PlaneMesh.new(); rm.size = Vector2(700, 11)
@@ -179,14 +211,14 @@ func _ground() -> void:
 	road.material_override = pbr("asphalt_02", Color.WHITE, 1.0)
 	(road.material_override as ORMMaterial3D).uv1_triplanar = true
 	(road.material_override as ORMMaterial3D).uv1_scale = Vector3(0.2, 0.2, 0.2)
-	add_child(road)
+	root.add_child(road)
 	var lines_k := MeshKit.new()
 	for i in 70:
 		var x := -350.0 + i * 10.0
 		lines_k.boxp(Vector3(x, 0.045, 112), Vector3(4.0, 0.01, 0.15))
 	for s in [-1, 1]:
 		lines_k.boxp(Vector3(0, 0.045, 112 + s * 5.1), Vector3(700, 0.01, 0.15))
-	add_child(lines_k.node(col(Color(0.85, 0.85, 0.8), 0.8), false))
+	root.add_child(lines_k.node(col(Color(0.85, 0.85, 0.8), 0.8), false))
 	var esp := MeshInstance3D.new()
 	var em := PlaneMesh.new(); em.size = Vector2(60, 28)
 	esp.mesh = em
@@ -195,14 +227,48 @@ func _ground() -> void:
 	pmat.uv1_triplanar = true
 	pmat.uv1_scale = Vector3(0.35, 0.35, 0.35)
 	esp.material_override = pmat
-	add_child(esp)
+	root.add_child(esp)
+
+## Repeint l'usure du sol (zones piétinées) : blobs = [centre, rayons, force], lines = [a, b, largeur].
+func paint_wear(blobs: Array, lines: Array) -> void:
+	var res := 200
+	var orig := Vector2(-200, -200); var size := 400.0
+	var px := size / res
+	var img := Image.create(res, res, false, Image.FORMAT_RF)
+	var data := PackedFloat32Array()
+	data.resize(res * res)
+	for b in blobs:
+		var c: Vector2 = b[0]; var r: Vector2 = b[1]
+		var x0 := int(clampf((c.x - r.x * 1.2 - orig.x) / px, 0, res - 1)); var x1 := int(clampf((c.x + r.x * 1.2 - orig.x) / px, 0, res - 1))
+		var y0 := int(clampf((c.y - r.y * 1.2 - orig.y) / px, 0, res - 1)); var y1 := int(clampf((c.y + r.y * 1.2 - orig.y) / px, 0, res - 1))
+		for y in range(y0, y1 + 1):
+			for x in range(x0, x1 + 1):
+				var q := (orig + Vector2(x + 0.5, y + 0.5) * px - c) / r
+				var w: float = b[2] * clampf(1.15 - q.length(), 0.0, 1.0) * 1.6
+				data[y * res + x] = maxf(data[y * res + x], w)
+	for l in lines:
+		var a: Vector2 = l[0]; var bb: Vector2 = l[1]; var wd: float = l[2]
+		var ab := bb - a
+		var mn := Vector2(minf(a.x, bb.x), minf(a.y, bb.y)) - Vector2(wd, wd)
+		var mx := Vector2(maxf(a.x, bb.x), maxf(a.y, bb.y)) + Vector2(wd, wd)
+		for y in range(int(clampf((mn.y - orig.y) / px, 0, res - 1)), int(clampf((mx.y - orig.y) / px, 0, res - 1)) + 1):
+			for x in range(int(clampf((mn.x - orig.x) / px, 0, res - 1)), int(clampf((mx.x - orig.x) / px, 0, res - 1)) + 1):
+				var p := orig + Vector2(x + 0.5, y + 0.5) * px
+				var h := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
+				var dd := (p - (a + ab * h)).length()
+				data[y * res + x] = maxf(data[y * res + x], clampf(1.0 - dd / wd, 0.0, 1.0) * 0.9)
+	for i in data.size():
+		data[i] = clampf(data[i], 0.0, 1.0)
+	img.set_data(res, res, false, Image.FORMAT_RF, data.to_byte_array())
+	wear_tex = ImageTexture.create_from_image(img)
+	ground_mat.set_shader_parameter("wear_mask", wear_tex)
 
 # ---------------------------------------------------------------- scènes
-func _stage(pos: Vector3, yaw: float, w: float, d: float, dh: float, rh: float, title: String, big: bool) -> void:
+func _stage(pos: Vector3, yaw: float, w: float, d: float, dh: float, rh: float, title: String, big: bool) -> Node3D:
 	var s := Node3D.new()
 	s.position = pos
 	s.rotation.y = yaw
-	add_child(s)
+	root.add_child(s)
 	var black := col(Color(0.025, 0.025, 0.03), 0.95, 0.0, true)
 	var alu := col(Color(0.78, 0.8, 0.82), 0.35, 0.9)
 	# plateau
@@ -400,6 +466,7 @@ func _stage(pos: Vector3, yaw: float, w: float, d: float, dh: float, rh: float, 
 	prop("portable_generator", Vector3(xw + 3, 0, zb - 2), 0.3, 1.6, s)
 	prop("utility_box_01", Vector3(-xw - 2, 0, zb - 1), 0.0, 1.0, s)
 	prop("flood_lights", Vector3(xw + 4, 1.0, zb - 4), PI, 1.2, s)
+	return s
 
 var beam_meshes := {}
 func _beam_mesh(l: float, ang: float) -> ArrayMesh:
@@ -414,22 +481,22 @@ func _beam_mesh(l: float, ang: float) -> ArrayMesh:
 func _foh(p: Vector3) -> void:
 	var k := MeshKit.new(0.5)
 	k.boxp(p + Vector3(0, 0.25, 0), Vector3(7, 0.5, 5))
-	add_child(k.node(pbr("brown_planks_05", Color(0.5, 0.48, 0.45))))
+	root.add_child(k.node(pbr("brown_planks_05", Color(0.5, 0.48, 0.45))))
 	var kt := MeshKit.new()
 	for c in [Vector3(-3.4, 0, -2.4), Vector3(3.4, 0, -2.4), Vector3(-3.4, 0, 2.4), Vector3(3.4, 0, 2.4)]:
 		kt.tube(p + c + Vector3(0, 0.5, 0), p + c + Vector3(0, 3.2, 0), 0.04)
-	add_child(kt.node(col(Color(0.8, 0.8, 0.8), 0.3, 0.9)))
+	root.add_child(kt.node(col(Color(0.8, 0.8, 0.8), 0.3, 0.9)))
 	var kr := MeshKit.new()
 	kr.quad(p + Vector3(-3.6, 3.2, -2.6), p + Vector3(3.6, 3.2, -2.6), p + Vector3(3.6, 4.0, 0), p + Vector3(-3.6, 4.0, 0), Vector3(0, 1, -0.3).normalized())
 	kr.quad(p + Vector3(-3.6, 4.0, 0), p + Vector3(3.6, 4.0, 0), p + Vector3(3.6, 3.2, 2.6), p + Vector3(-3.6, 3.2, 2.6), Vector3(0, 1, 0.3).normalized())
-	add_child(kr.node(col(Color(0.92, 0.92, 0.9), 0.8, 0.0, true)))
+	root.add_child(kr.node(col(Color(0.92, 0.92, 0.9), 0.8, 0.0, true)))
 	var kd := MeshKit.new()
 	kd.boxp(p + Vector3(-1.2, 0.95, -1.0), Vector3(2.0, 0.9, 1.0))
 	kd.boxp(p + Vector3(1.4, 0.95, -1.0), Vector3(1.6, 0.9, 1.0))
-	add_child(kd.node(col(Color(0.1, 0.1, 0.11), 0.5)))
+	root.add_child(kd.node(col(Color(0.1, 0.1, 0.11), 0.5)))
 	omni(p + Vector3(0, 2.6, 0), Color(0.5, 0.6, 1.0), 0.8, 6.0)
 	_heras_line([p + Vector3(-5, 0, -4), p + Vector3(5, 0, -4), p + Vector3(5, 0, 4), p + Vector3(-5, 0, 4), p + Vector3(-5, 0, -4)], 1.1)
-	_people(self, [[p + Vector3(-1.2, 0.5, -0.3), 0.0], [p + Vector3(1.3, 0.5, -0.2), 0.0], [p + Vector3(0, 0.5, 1.0), 0.0]], 0.0, Color(0.1, 0.1, 0.12))
+	_people(root, [[p + Vector3(-1.2, 0.5, -0.3), 0.0], [p + Vector3(1.3, 0.5, -0.2), 0.0], [p + Vector3(0, 0.5, 1.0), 0.0]], 0.0, Color(0.1, 0.1, 0.12))
 
 # ---------------------------------------------------------------- humains
 var human_mesh: ArrayMesh
@@ -512,7 +579,7 @@ func _crowd() -> void:
 					items.append([tr, _shirt(), Color(rng.randf(), typ, rng.randf(), rng.randf())])
 				x += sp
 			z += sp
-		_crowd_mm(self, items, 1.0)
+		_crowd_mm(root, items, 1.0)
 	# promeneurs : bars, food court, allées
 	var calm := []
 	var zones := [[Vector3(-32, 0, 36), 16.0, 120], [Vector3(-46, 0, -18), 8.0, 50], [Vector3(42, 0, -38), 7.0, 30], [Vector3(0, 0, 45), 5.0, 40],
@@ -532,13 +599,13 @@ func _crowd() -> void:
 				continue
 			var tr := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.9, 1.1)), p)
 			calm.append([tr, _shirt(), Color(rng.randf(), 0.0, rng.randf(), rng.randf())])
-	_crowd_mm(self, calm, 0.25)
+	_crowd_mm(root, calm, 0.25)
 
 # ---------------------------------------------------------------- bars, restauration
 func _container(p: Vector3, yaw: float, tint: Color, title: String) -> Node3D:
 	var n := Node3D.new()
 	n.position = p; n.rotation.y = yaw
-	add_child(n)
+	root.add_child(n)
 	var k := MeshKit.new(0.5)
 	k.boxp(Vector3(0, 1.3, -0.6), Vector3(6.06, 2.59, 1.2))   # demi-container arrière (ouvert côté public)
 	k.boxp(Vector3(0, 2.52, 0.6), Vector3(6.06, 0.15, 1.2))
@@ -592,7 +659,7 @@ func _wheels(n: Node3D, xs: Array, half: float, r: float, w := 0.28) -> void:
 func _truck(p: Vector3, yaw: float, body: Color, title: String, accent: Color) -> void:
 	var n := Node3D.new()
 	n.position = p; n.rotation.y = yaw
-	add_child(n)
+	root.add_child(n)
 	# carrosserie arrondie : caisse + cabine (côté service = +z)
 	var k := MeshKit.new()
 	k.rbox(Vector3(-0.7, 1.98, 0), Vector3(4.9, 2.55, 2.3), 0.18)
@@ -670,7 +737,7 @@ func _food_court(c: Vector3) -> void:
 	var kp := MeshKit.new()
 	for p in poles:
 		kp.tube(p, p + Vector3(0, 5, 0), 0.07, 6)
-	add_child(kp.node(pbr("brown_planks_05", Color(0.6, 0.5, 0.4))))
+	root.add_child(kp.node(pbr("brown_planks_05", Color(0.6, 0.5, 0.4))))
 	var spans := [[0, 4], [4, 1], [3, 5], [5, 2], [0, 5], [4, 3], [4, 2], [1, 5], [0, 3], [1, 2]]
 	var kc := MeshKit.new()
 	var bulbs := []
@@ -686,12 +753,12 @@ func _food_court(c: Vector3) -> void:
 			prev = q
 			if i % 2 == 0 and i < nseg:
 				bulbs.append(q - Vector3(0, 0.08, 0))
-	add_child(kc.node(col(Color(0.02, 0.02, 0.02), 0.8), false))
+	root.add_child(kc.node(col(Color(0.02, 0.02, 0.02), 0.8), false))
 	var kb := MeshKit.new()
 	for q in bulbs:
 		kb.sphere(q, Vector3(0.06, 0.07, 0.06), 3, 5)
 	var bm := kb.node(glow(Color(1.0, 0.72, 0.35), 6.0, 0.4), false)
-	add_child(bm)
+	root.add_child(bm)
 	for p in [c + Vector3(-9, 3.6, 0), c + Vector3(9, 3.6, 0)]:
 		omni(p, Color(1.0, 0.7, 0.4), 1.8, 14.0)
 
@@ -704,15 +771,15 @@ func _toilets(p: Vector3) -> void:
 		k.boxp(c + Vector3(0, 1.15, 0), Vector3(1.15, 2.3, 1.2))
 		kr.boxp(c + Vector3(0, 2.35, 0), Vector3(1.2, 0.1, 1.25))
 		kd.boxp(c + Vector3(0, 1.05, 0.61), Vector3(0.85, 1.9, 0.03))
-	add_child(k.node(col(Color(0.1, 0.35, 0.75), 0.4, 0.0)))
-	add_child(kr.node(col(Color(0.92, 0.92, 0.92), 0.5)))
-	add_child(kd.node(col(Color(0.08, 0.28, 0.6), 0.5)))
+	root.add_child(k.node(col(Color(0.1, 0.35, 0.75), 0.4, 0.0)))
+	root.add_child(kr.node(col(Color(0.92, 0.92, 0.92), 0.5)))
+	root.add_child(kd.node(col(Color(0.08, 0.28, 0.6), 0.5)))
 	label("TOILETTES", p + Vector3(0, 3.2, 0.7), 0.6, Color.WHITE)
 	var kp := MeshKit.new()
 	kp.tube(p + Vector3(-7.2, 0, 0.7), p + Vector3(-7.2, 3.6, 0.7), 0.05)
 	kp.tube(p + Vector3(7.2, 0, 0.7), p + Vector3(7.2, 3.6, 0.7), 0.05)
 	kp.boxp(p + Vector3(0, 3.2, 0.65), Vector3(4, 0.7, 0.05))
-	add_child(kp.node(col(Color(0.1, 0.1, 0.12), 0.6)))
+	root.add_child(kp.node(col(Color(0.1, 0.1, 0.12), 0.6)))
 	omni(p + Vector3(0, 3.0, 2.0), Color(0.85, 0.9, 1.0), 1.2, 10.0)
 
 # ---------------------------------------------------------------- accès, clôtures
@@ -735,30 +802,32 @@ func _heras_line(pts: Array, h := 2.0, banner := false) -> void:
 			km.quad(p0 + Vector3(0, base + h, 0), p1 + Vector3(0, base + h, 0), p1 + Vector3(0, base, 0), p0 + Vector3(0, base, 0), nrm, Vector2.ZERO, Vector2(p0.distance_to(p1) / 3.5, 1.0))
 			var dir := (p1 - p0).normalized()
 			kfeet.box(Transform3D(Basis.looking_at(nrm, Vector3.UP), p0 + Vector3(0, 0.07, 0)), Vector3(0.2, 0.14, 0.65))
-	add_child(kf.node(col(Color(0.7, 0.72, 0.74), 0.35, 0.85)))
+	root.add_child(kf.node(col(Color(0.7, 0.72, 0.74), 0.35, 0.85)))
 	var fm := shader_mat("res://shaders/fence.gdshader")
 	fm.set_shader_parameter("cells", Vector2(35.0, 20.0 * h / 2.0))
 	fm.set_shader_parameter("banner", 1.0 if banner else 0.0)
-	add_child(km.node(fm))
-	add_child(kfeet.node(col(Color(0.5, 0.5, 0.48), 0.9)))
+	root.add_child(km.node(fm))
+	root.add_child(kfeet.node(col(Color(0.5, 0.5, 0.48), 0.9)))
 
-func _fences() -> void:
+func _fences(backstage := true) -> void:
 	var x0 := -98.0; var x1 := 108.0; var z0 := -92.0; var z1 := 76.0
 	_heras_line([Vector3(-16, 0, z1), Vector3(x0, 0, z1), Vector3(x0, 0, z0), Vector3(x1, 0, z0), Vector3(x1, 0, z1), Vector3(16, 0, z1)], 2.0, true)
+	if not backstage:
+		return
 	# arrière-scène (backstage) séparé
 	_heras_line([Vector3(-30, 0, -70), Vector3(30, 0, -70)])
 	_heras_line([Vector3(92, 0, -30), Vector3(92, 0, 14)])
 
-func _entrance(p: Vector3) -> void:
+func _entrance(p: Vector3, with_queue := true) -> void:
 	var alu := col(Color(0.8, 0.82, 0.84), 0.35, 0.9)
 	var k := MeshKit.new()
 	k.truss(p + Vector3(-15, 0, 0), p + Vector3(-15, 6.5, 0), 0.39)
 	k.truss(p + Vector3(15, 0, 0), p + Vector3(15, 6.5, 0), 0.39)
 	k.truss(p + Vector3(-15.2, 6.5, 0), p + Vector3(15.2, 6.5, 0), 0.39)
-	add_child(k.node(alu))
+	root.add_child(k.node(alu))
 	var kb := MeshKit.new()
 	kb.boxp(p + Vector3(0, 7.6, 0), Vector3(16, 1.8, 0.1))
-	add_child(kb.node(col(Color(0.08, 0.05, 0.15), 0.8)))
+	root.add_child(kb.node(col(Color(0.08, 0.05, 0.15), 0.8)))
 	label("RÉGIE FESTIVAL", p + Vector3(0, 7.75, 0.07), 1.4, Color(1, 0.8, 0.3), self, 0.0)
 	label("RÉGIE FESTIVAL", p + Vector3(0, 7.75, -0.07), 1.4, Color(1, 0.8, 0.3), self, PI)
 	label("ENTRÉE", p + Vector3(0, 7.05, 0.07), 0.5, Color.WHITE)
@@ -773,16 +842,17 @@ func _entrance(p: Vector3) -> void:
 		var c := p + Vector3(-10.0 + i * 4.0, 0, 3.5)
 		kt.quad(c + Vector3(-1.5, 2.4, -1.2), c + Vector3(1.5, 2.4, -1.2), c + Vector3(1.5, 3.1, 0), c + Vector3(-1.5, 3.1, 0), Vector3(0, 1, -0.5).normalized())
 		kt.quad(c + Vector3(-1.5, 3.1, 0), c + Vector3(1.5, 3.1, 0), c + Vector3(1.5, 2.4, 1.2), c + Vector3(-1.5, 2.4, 1.2), Vector3(0, 1, 0.5).normalized())
-	add_child(kt.node(col(Color(0.95, 0.95, 0.95), 0.8, 0.0, true)))
+	root.add_child(kt.node(col(Color(0.95, 0.95, 0.95), 0.8, 0.0, true)))
 	var agents := []
 	for i in 6:
 		agents.append([p + Vector3(-10.0 + i * 4.0 + 0.8, 0, 3.6), 0.0])
-	_people(self, agents, 0.0, Color(1.0, 0.55, 0.05))
+	_people(root, agents, 0.0, Color(1.0, 0.55, 0.05))
 	var queue := []
-	for i in 6:
+	for i in (6 if with_queue else 0):
 		for j in rng.randi_range(4, 12):
 			queue.append([p + Vector3(-10.0 + i * 4.0 + rng.randf_range(-0.4, 0.4), 0, 5.5 + j * 0.75), 0.0])
-	_people(self, queue, 0.0, Color(0, 0, 0, 0))
+	if queue.size() > 0:
+		_people(root, queue, 0.0, Color(0, 0, 0, 0))
 	for x in [-24.0, -18.0, 18.0, 24.0]:
 		prop("planter_box_01", p + Vector3(x, 0, 8), 0.0, 1.5)
 	for x in range(-27, 28, 3):
@@ -797,7 +867,7 @@ func _entrance(p: Vector3) -> void:
 		_car(Vector3(40 + i * 9.0 + rng.randf() * 2, 0, 114.5), -PI / 2 if i % 3 else PI / 2)
 
 func _coach(p: Vector3, yaw: float, c: Color) -> void:
-	var n := Node3D.new(); n.position = p; n.rotation.y = yaw; add_child(n)
+	var n := Node3D.new(); n.position = p; n.rotation.y = yaw; root.add_child(n)
 	var k := MeshKit.new()
 	k.rbox(Vector3(0, 1.85, 0), Vector3(2.55, 3.1, 12.0), 0.35)
 	n.add_child(k.node(col(c, 0.25, 0.35)))
@@ -821,7 +891,7 @@ func _coach(p: Vector3, yaw: float, c: Color) -> void:
 	_wheels(n2, [-3.6, -2.4, 4.0], 1.28, 0.5, 0.3)
 
 func _car(p: Vector3, yaw: float) -> void:
-	var n := Node3D.new(); n.position = p; n.rotation.y = yaw; add_child(n)
+	var n := Node3D.new(); n.position = p; n.rotation.y = yaw; root.add_child(n)
 	var cc: Color = [Color(0.8, 0.8, 0.82), Color(0.05, 0.05, 0.06), Color(0.6, 0.05, 0.05), Color(0.1, 0.2, 0.45), Color(0.9, 0.9, 0.9), Color(0.35, 0.36, 0.38)][rng.randi() % 6]
 	var k := MeshKit.new()
 	k.rbox(Vector3(0, 0.68, 0), Vector3(1.8, 0.66, 4.3), 0.22)
@@ -904,7 +974,7 @@ func _trees() -> void:
 			mm.set_instance_transform(j, lists[i][j])
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
-		add_child(mi)
+		root.add_child(mi)
 
 ## Collines lointaines (anneau bruité) pour casser l'horizon plat.
 func _hills() -> void:
@@ -942,7 +1012,7 @@ func _hills() -> void:
 	var m := col(Color(0.16, 0.26, 0.09), 0.95, 0.0, true)
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+	root.add_child(mi)
 
 func _grass_tufts() -> void:
 	var gm := model_mesh("grass_medium_01")
@@ -970,7 +1040,7 @@ func _grass_tufts() -> void:
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+	root.add_child(mi)
 
 func _scatter_props() -> void:
 	# lampadaires le long des allées
@@ -1010,12 +1080,14 @@ func _scatter_props() -> void:
 		m.set_shader_parameter("col2", PALETTE[(i + 2) % PALETTE.size()])
 		f.material_override = m
 		f.position = p + Vector3(0.65, 6.2, 0)
-		add_child(f)
-	add_child(kp.node(col(Color(0.85, 0.85, 0.85), 0.3, 0.9)))
+		root.add_child(f)
+	root.add_child(kp.node(col(Color(0.85, 0.85, 0.85), 0.3, 0.9)))
 
 # ---------------------------------------------------------------- animation
 func set_night(v: float) -> void:
 	night = v
+	night_lights = night_lights.filter(func(e): return is_instance_valid(e[0]))
+	spots = spots.filter(func(e): return is_instance_valid(e[0]))
 	for nm in night_mats:
 		(nm[0] as StandardMaterial3D).emission_energy_multiplier = nm[1] * lerpf(nm[2], 1.0, v)
 	for nl in night_lights:
@@ -1033,6 +1105,8 @@ func _process(dt: float) -> void:
 	var mode := bar % 3
 	for i in spots.size():
 		var s: Array = spots[i]
+		if not is_instance_valid(s[0]):
+			continue
 		var pivot: Node3D = s[0]
 		var ph: float = s[1]
 		var st: Node3D = s[2]
@@ -1062,3 +1136,129 @@ func _process(dt: float) -> void:
 		var bm: ShaderMaterial = s[7]
 		bm.set_shader_parameter("color", cc)
 		bm.set_shader_parameter("intensity", 0.09 * smoothstep(0.2, 0.9, night) * strobe)
+
+# ================================================================ mode jeu : installations plaçables
+## Construit l'installation `id` à l'origine d'un nouveau nœud (le jeu le positionne et l'oriente ensuite).
+func make(id: String, title := "") -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	var prev := root
+	root = n
+	match id:
+		"scene_grande": _stage(Vector3.ZERO, 0.0, 22.0, 14.0, 1.8, 13.0, title if title != "" else "SCÈNE PRINCIPALE", true)
+		"scene_moyenne": _stage(Vector3.ZERO, 0.0, 14.0, 10.0, 1.4, 9.5, title if title != "" else "SCÈNE 2", false)
+		"scene_dj": _stage(Vector3.ZERO, 0.0, 9.0, 7.0, 1.2, 7.0, title if title != "" else "DJ", false)
+		"bar": _container(Vector3.ZERO, 0.0, [Color(0.75, 0.15, 0.12), Color(0.15, 0.35, 0.6), Color(0.2, 0.5, 0.3), Color(0.9, 0.7, 0.2)][rng.randi() % 4], "BAR")
+		"truck_burgers": _truck(Vector3.ZERO, 0.0, Color(0.8, 0.12, 0.1), "BURGERS", Color(1, 0.85, 0.2))
+		"truck_tacos": _truck(Vector3.ZERO, 0.0, Color(0.1, 0.45, 0.35), "TACOS", Color(1, 0.6, 0.2))
+		"truck_crepes": _truck(Vector3.ZERO, 0.0, Color(0.95, 0.85, 0.7), "CRÊPES", Color(0.7, 0.2, 0.3))
+		"truck_pizza": _truck(Vector3.ZERO, 0.0, Color(0.15, 0.15, 0.17), "PIZZA", Color(0.95, 0.3, 0.15))
+		"truck_frites": _truck(Vector3.ZERO, 0.0, Color(1.0, 0.75, 0.1), "FRITES", Color(0.8, 0.1, 0.1))
+		"truck_veggie": _truck(Vector3.ZERO, 0.0, Color(0.4, 0.6, 0.25), "VEGGIE", Color(1, 1, 1))
+		"toilettes": _toilets(Vector3.ZERO)
+		"eau": _water_point()
+		"secours": _tent_post(Color(0.95, 0.95, 0.95), "POSTE DE SECOURS", Color(0.85, 0.05, 0.05), true)
+		"securite": _tent_post(Color(0.12, 0.12, 0.14), "PC SÉCURITÉ", Color(1.0, 0.55, 0.05), false)
+		"lampadaire":
+			prop("street_lamp_01", Vector3.ZERO, 0.0, 1.3)
+			omni(Vector3(0, 4.8, 0), Color(1.0, 0.8, 0.55), 1.8, 16.0)
+		"groupe":
+			prop("portable_generator", Vector3(-0.8, 0, 0), 0.0, 1.8)
+			prop("portable_generator", Vector3(0.8, 0, 0), 0.0, 1.8)
+			prop("Barrel_01", Vector3(2.0, 0, 0.3), 0.0, 1.0)
+			_heras_line([Vector3(-2.5, 0, -1.8), Vector3(2.8, 0, -1.8), Vector3(2.8, 0, 1.8), Vector3(-2.5, 0, 1.8)], 1.2)
+		"tables":
+			for ix in 2:
+				for iz in 2:
+					prop("wooden_picnic_table", Vector3(-1.8 + ix * 3.6, 0, -1.6 + iz * 3.2), PI / 2, 1.0)
+			prop("metal_trash_can", Vector3(4.0, 0, 0), 0.0)
+		"chill":
+			for i in 4:
+				prop("modular_street_seating", Vector3(-3.3 + i * 2.2, 0.28, 0), 0.0, 1.0)
+			prop("potted_plant_01", Vector3(-5, 0, 0), 0.0, 1.4)
+			prop("potted_plant_01", Vector3(5, 0, 0), 0.0, 1.4)
+			prop("shrub_02", Vector3(0, 0, -2.5), 0.0, 1.2)
+	root = prev
+	return n
+
+func _water_point() -> void:
+	var k := MeshKit.new()
+	k.rbox(Vector3(0, 0.45, 0), Vector3(2.4, 0.9, 0.6), 0.08)
+	root.add_child(k.node(col(Color(0.75, 0.78, 0.8), 0.3, 0.8)))
+	var kt := MeshKit.new()
+	for i in 4:
+		kt.tube(Vector3(-0.9 + i * 0.6, 0.9, 0), Vector3(-0.9 + i * 0.6, 1.15, 0.15), 0.025)
+	kt.tube(Vector3(0, 0.9, -0.2), Vector3(0, 2.6, -0.2), 0.05)
+	root.add_child(kt.node(col(Color(0.8, 0.8, 0.82), 0.25, 0.95)))
+	var ks := MeshKit.new()
+	ks.boxp(Vector3(0, 2.6, -0.2), Vector3(1.6, 0.5, 0.06))
+	root.add_child(ks.node(col(Color(0.1, 0.45, 0.85), 0.5)))
+	label("EAU POTABLE", Vector3(0, 2.6, -0.16), 0.32, Color.WHITE)
+	prop("plastic_crate_01", Vector3(1.6, 0, 0.4), 0.3)
+
+func _tent_post(canvas: Color, title: String, accent: Color, cross: bool) -> void:
+	var k := MeshKit.new()
+	for c in [Vector3(-3, 0, -2.4), Vector3(3, 0, -2.4), Vector3(-3, 0, 2.4), Vector3(3, 0, 2.4)]:
+		k.tube(c, c + Vector3(0, 2.5, 0), 0.04)
+	root.add_child(k.node(col(Color(0.8, 0.8, 0.8), 0.3, 0.9)))
+	var kr := MeshKit.new()
+	kr.quad(Vector3(-3.1, 2.5, -2.5), Vector3(3.1, 2.5, -2.5), Vector3(3.1, 3.4, 0), Vector3(-3.1, 3.4, 0), Vector3(0, 1, -0.4).normalized())
+	kr.quad(Vector3(-3.1, 3.4, 0), Vector3(3.1, 3.4, 0), Vector3(3.1, 2.5, 2.5), Vector3(-3.1, 2.5, 2.5), Vector3(0, 1, 0.4).normalized())
+	kr.boxp(Vector3(0, 1.25, -2.45), Vector3(6.0, 2.5, 0.03))
+	for sx in [-1, 1]:
+		kr.boxp(Vector3(sx * 3.0, 1.25, 0), Vector3(0.03, 2.5, 4.8))
+	root.add_child(kr.node(col(canvas, 0.85, 0.0, true)))
+	var kb := MeshKit.new()
+	kb.boxp(Vector3(0, 2.75, 2.55), Vector3(4.6, 0.5, 0.04))
+	root.add_child(kb.node(col(accent, 0.6)))
+	label(title, Vector3(0, 2.75, 2.58), 0.34, Color.WHITE)
+	if cross:
+		var kc := MeshKit.new()
+		kc.boxp(Vector3(0, 3.55, 0), Vector3(0.9, 0.25, 0.05), Color.WHITE, 0.0)
+		kc.boxp(Vector3(0, 3.55, 0), Vector3(0.25, 0.9, 0.05))
+		root.add_child(kc.node(glow(Color(1, 0.05, 0.05), 1.5, 0.6)))
+		var kbed := MeshKit.new()
+		for i in 2:
+			kbed.rbox(Vector3(-1.5 + i * 3.0, 0.45, -1.0), Vector3(0.8, 0.12, 1.9), 0.04)
+		root.add_child(kbed.node(col(Color(0.2, 0.5, 0.7), 0.6)))
+	else:
+		var kd := MeshKit.new()
+		kd.boxp(Vector3(0, 0.45, -1.2), Vector3(3.0, 0.9, 0.8))
+		root.add_child(kd.node(col(Color(0.15, 0.15, 0.17), 0.5)))
+		var ks := MeshKit.new()
+		for i in 3:
+			ks.boxp(Vector3(-1.0 + i * 1.0, 1.15, -1.3), Vector3(0.6, 0.38, 0.04))
+		root.add_child(ks.node(glow(Color(0.4, 0.7, 1.0), 1.2, 0.8)))
+	omni(Vector3(0, 2.2, 0.5), Color(1.0, 0.95, 0.9), 1.2, 7.0)
+	var staff := []
+	for i in 3:
+		staff.append([Vector3(-1.5 + i * 1.5, 0, 1.2), 0.0])
+	_people(root, staff, 0.0, accent)
+
+# ---------------------------------------------------------------- foule pilotée par la simulation
+## Crée une foule préallouée : `points` = [Transform3D], la simulation règle ensuite le nombre visible.
+func crowd_group(points: Array, energy: float, uniform_shirt := Color(0, 0, 0, 0)) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	mm.mesh = _human()
+	mm.instance_count = points.size()
+	for i in points.size():
+		mm.set_instance_transform(i, points[i])
+		mm.set_instance_color(i, uniform_shirt if uniform_shirt.a > 0.5 else _shirt())
+		var typ := 0.0
+		if energy > 0.5:
+			typ = 1.0 if rng.randf() < 0.35 else (2.0 if rng.randf() < 0.12 else 0.0)
+		mm.set_instance_custom_data(i, Color(rng.randf(), typ, rng.randf(), rng.randf()))
+	mm.visible_instance_count = 0
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	var m := shader_mat("res://shaders/crowd.gdshader")
+	m.set_shader_parameter("energy", energy)
+	mi.material_override = m
+	add_child(mi)
+	return mi
+
+func human_transform(p: Vector3, yaw: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * rng.randf_range(0.9, 1.1)), p)

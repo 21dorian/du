@@ -11,7 +11,6 @@ var sun: DirectionalLight3D
 var moon: DirectionalLight3D
 var cam: Camera3D
 var world: Node3D
-var ui: Label
 var yaw := 0.4
 var pitch := -0.45
 var dist := 150.0
@@ -26,21 +25,55 @@ var views := {
 }
 var view_names := ["vue", "scene", "foule", "food", "entree", "aerien"]
 var view_i := 0
+var mode := "menu"   # menu, play, visit
+var ui: CanvasLayer
+var game: Node
+var info: Label
+var args := {}
 
 func _ready() -> void:
-	var args := {}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	_make_env()
-	world = preload("res://scripts/world.gd").new()
-	add_child(world)
-	world.build()
 	cam = Camera3D.new()
 	cam.fov = 55.0
 	cam.far = 3000.0
 	add_child(cam)
 	_make_ui()
+	ui = preload("res://scripts/ui.gd").new()
+	add_child(ui)
+	ui.start_game.connect(_start_game)
+	ui.continue_game.connect(_continue_game)
+	ui.showcase.connect(_start_visit)
+	ui.to_menu.connect(_go_menu)
+	ui.quality.connect(set_quality)
+	if args.has("hour"):
+		hour = float(args["hour"])
+	if args.has("play"):
+		_start_game("Les Nuits du Parc", 1, 3)
+		_demo_layout()
+		if args.has("open"):
+			game.open_doors()
+			game.speed = 1
+			if args.has("jump"):
+				while game.phase == "open" and game.minute < float(args["jump"]) * 60.0:
+					game._tick()
+				game.speed = 0
+				game._update_crowd_visuals()
+				ui.refresh()
+		if args.has("cat"):
+			ui._toggle_catalog(args["cat"])
+		if args.has("ghost"):
+			game.start_placing(args["ghost"])
+			await get_tree().process_frame
+			game.update_ghost(get_viewport().get_visible_rect().size * Vector2(0.55, 0.5))
+		if args.has("sel"):
+			game.select(game.buildings[int(args["sel"])])
+	elif args.has("visit"):
+		_start_visit()
+	else:
+		_go_menu()
 	if args.has("hour"):
 		hour = float(args["hour"])
 	if args.has("view"):
@@ -48,10 +81,117 @@ func _ready() -> void:
 	_apply_time()
 	_update_cam()
 	if args.has("shot"):
-		_shoot(args["shot"], int(args.get("frames", "40")))
+		_shoot(args["shot"], int(args.get("frames", "40")), float(args.get("wait", "0")))
+	if args.has("test"):
+		_selftest(float(args["test"]))
 
-func _shoot(path: String, frames: int) -> void:
-	ui.visible = false
+func _selftest(secs: float) -> void:
+	var t := 0.0
+	while t < secs:
+		await get_tree().create_timer(1.0).timeout
+		t += 1.0
+		if game:
+			print("t=%d %s phase=%s present=%d/%d queue=%d sat=%d money=%d waits=%s over=%.2f" % [t, game.clock_text(), game.phase, game.present, game.expected, game.entry_queue, game.sat, game.money, str(game.waits), game.overflow_ratio])
+	get_tree().quit()
+
+# ---------------------------------------------------------------- modes
+func _clear_world() -> void:
+	if game:
+		game.queue_free()
+		game = null
+	if world:
+		world.queue_free()
+		world = null
+
+func _go_menu() -> void:
+	_clear_world()
+	mode = "menu"
+	world = preload("res://scripts/world.gd").new()
+	add_child(world)
+	world.build()
+	hour = 22.6
+	time_speed = 0.0
+	target = Vector3(0, 4, -30); yaw = 0.5; pitch = -0.12; dist = 55.0
+	info.visible = false
+	ui.show_menu(load("res://scripts/game.gd").has_save())
+
+func _start_visit() -> void:
+	_clear_world()
+	mode = "visit"
+	world = preload("res://scripts/world.gd").new()
+	add_child(world)
+	world.build()
+	hour = 17.0
+	_set_view("vue")
+	info.visible = true
+	ui.menu_root.visible = false
+	ui.hud_root.visible = false
+	ui.close_modals()
+
+func _new_play_world() -> void:
+	_clear_world()
+	mode = "play"
+	world = preload("res://scripts/world.gd").new()
+	add_child(world)
+	world.build_base()
+	game = preload("res://scripts/game.gd").new()
+	game.world = world
+	game.cam = cam
+	add_child(game)
+	info.visible = false
+	target = Vector3(0, 0, 10); yaw = 0.0; pitch = -0.75; dist = 140.0
+
+func _start_game(name: String, diff: int, days: int) -> void:
+	_new_play_world()
+	game.new_game(name, diff, days)
+	ui.show_hud(game)
+
+func _continue_game() -> void:
+	_new_play_world()
+	ui.show_hud(game)
+	if not game.load_game():
+		ui.add_notif("Sauvegarde illisible : nouvelle partie.", 1)
+		game.new_game("Mon Festival", 1, 3)
+
+## Implantation de démonstration (captures automatiques).
+func _demo_layout() -> void:
+	var L := [["scene_grande", Vector3(0, 0, -52), 0.0], ["scene_moyenne", Vector3(78, 0, -8), -PI / 2], ["scene_dj", Vector3(-62, 0, -62), PI / 4],
+		["bar", Vector3(-50, 0, -36), PI / 2], ["bar", Vector3(-50, 0, -24), PI / 2], ["bar", Vector3(-50, 0, -12), PI / 2],
+		["bar", Vector3(44, 0, -44), -PI / 2], ["bar", Vector3(44, 0, -32), -PI / 2], ["bar", Vector3(20, 0, 22), PI],
+		["truck_burgers", Vector3(-45, 0, 25), 0.0], ["truck_tacos", Vector3(-36, 0, 25), 0.0], ["truck_pizza", Vector3(-27, 0, 25), 0.0],
+		["truck_crepes", Vector3(-54, 0, 25), 0.0], ["truck_frites", Vector3(-45, 0, 46), PI], ["truck_veggie", Vector3(-36, 0, 46), PI],
+		["truck_burgers", Vector3(-27, 0, 46), PI], ["truck_frites", Vector3(-54, 0, 46), PI], ["truck_tacos", Vector3(-63, 0, 46), PI],
+		["truck_pizza", Vector3(-63, 0, 25), 0.0], ["tables", Vector3(-36, 0, 35.5), 0.0], ["tables", Vector3(-50, 0, 35.5), 0.0],
+		["toilettes", Vector3(40, 0, 40), 0.0], ["toilettes", Vector3(40, 0, 32), 0.0], ["toilettes", Vector3(-82, 0, 0), PI / 2],
+		["toilettes", Vector3(-82, 0, -25), PI / 2], ["toilettes", Vector3(65, 0, 20), 0.0], ["toilettes", Vector3(-20, 0, 45), 0.0],
+		["eau", Vector3(20, 0, 30), 0.0], ["eau", Vector3(-15, 0, 0), PI / 2], ["eau", Vector3(55, 0, -25), 0.0],
+		["secours", Vector3(30, 0, 55), PI], ["secours", Vector3(-70, 0, 15), PI / 2], ["securite", Vector3(-30, 0, 58), PI], ["securite", Vector3(60, 0, 55), PI],
+		["groupe", Vector3(-20, 0, -82), 0.0], ["groupe", Vector3(-12, 0, -82), 0.0], ["groupe", Vector3(95, 0, -40), PI / 2],
+		["lampadaire", Vector3(5, 0, 40), 0.0], ["lampadaire", Vector3(-5, 0, 20), 0.0], ["lampadaire", Vector3(5, 0, 0), 0.0],
+		["lampadaire", Vector3(-25, 0, 15), 0.0], ["lampadaire", Vector3(25, 0, 10), 0.0], ["lampadaire", Vector3(-40, 0, 0), 0.0],
+		["lampadaire", Vector3(50, 0, 0), 0.0], ["lampadaire", Vector3(-10, 0, 55), 0.0], ["lampadaire", Vector3(10, 0, 60), 0.0],
+		["lampadaire", Vector3(-60, 0, 30), 0.0], ["lampadaire", Vector3(30, 0, 45), 0.0], ["lampadaire", Vector3(-20, 0, 30), 0.0],
+		["chill", Vector3(15, 0, 50), PI]]
+	for e in L:
+		var why: String = game.can_place(e[0], e[1], e[2])
+		if why != "":
+			print("demo: ", e[0], " ", e[1], " -> ", why)
+		game._new_building(e[0], e[1], e[2])
+	game._rebuild_crowds()
+	game.emit_signal("changed")
+
+func set_quality(q: int) -> void:
+	env.ssil_enabled = q >= 2
+	env.ssao_enabled = q >= 1
+	env.volumetric_fog_enabled = q >= 1
+	env.glow_enabled = true
+	sun.shadow_enabled = q >= 1
+	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 8192][q], true)
+	get_viewport().msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q]
+
+func _shoot(path: String, frames: int, wait := 0.0) -> void:
+	if wait > 0.0:
+		await get_tree().create_timer(wait).timeout
 	for i in frames:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
@@ -147,12 +287,12 @@ func _apply_time() -> void:
 func _make_ui() -> void:
 	var cl := CanvasLayer.new()
 	add_child(cl)
-	ui = Label.new()
-	ui.position = Vector2(16, 12)
-	ui.add_theme_color_override("font_color", Color.WHITE)
-	ui.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
-	ui.add_theme_font_size_override("font_size", 16)
-	cl.add_child(ui)
+	info = Label.new()
+	info.position = Vector2(16, 12)
+	info.add_theme_color_override("font_color", Color.WHITE)
+	info.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	info.add_theme_font_size_override("font_size", 16)
+	cl.add_child(info)
 
 func _update_cam() -> void:
 	pitch = clampf(pitch, -1.45, 0.05)
@@ -163,6 +303,37 @@ func _update_cam() -> void:
 	cam.look_at_from_position(p, target, Vector3.UP)
 
 func _unhandled_input(e: InputEvent) -> void:
+	if mode == "play" and game:
+		if e is InputEventMouseMotion and game.placing != "":
+			game.update_ghost(e.position)
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			if game.placing != "":
+				game.update_ghost(e.position)
+				game.confirm_place()
+			else:
+				game.pick(e.position)
+		if e is InputEventKey and e.pressed and not e.echo:
+			if e.keycode == KEY_R and game.placing != "":
+				game.rotate_ghost(-PI / 12 if e.shift_pressed else PI / 12)
+				game.update_ghost(get_viewport().get_mouse_position())
+				return
+			if e.keycode == KEY_ESCAPE:
+				if game.placing != "":
+					game.cancel_placing()
+				elif game.selected != null:
+					game.select(null)
+				else:
+					ui.pause_menu()
+				return
+			if e.keycode == KEY_SPACE and game.phase == "open":
+				game.speed = 0 if game.speed > 0 else 1
+				ui.refresh()
+				return
+	elif mode == "visit" and e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE:
+		_go_menu()
+		return
+	if mode == "menu":
+		return
 	if e is InputEventMouseMotion:
 		if e.button_mask & MOUSE_BUTTON_MASK_RIGHT:
 			yaw -= e.relative.x * 0.005
@@ -177,17 +348,29 @@ func _unhandled_input(e: InputEvent) -> void:
 			dist *= 1.1
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
-			KEY_T: time_speed = 0.0 if time_speed > 0.0 else 0.25
-			KEY_1: hour = 10.0
-			KEY_2: hour = 16.0
-			KEY_3: hour = 21.0
-			KEY_4: hour = 23.5
+			KEY_T: if mode == "visit": time_speed = 0.0 if time_speed > 0.0 else 0.25
+			KEY_1: if mode == "visit": hour = 10.0
+			KEY_2: if mode == "visit": hour = 16.0
+			KEY_3: if mode == "visit": hour = 21.0
+			KEY_4: if mode == "visit": hour = 23.5
 			KEY_C:
-				view_i = (view_i + 1) % view_names.size()
-				_set_view(view_names[view_i])
-			KEY_F1: ui.visible = not ui.visible
+				if mode == "visit":
+					view_i = (view_i + 1) % view_names.size()
+					_set_view(view_names[view_i])
+			KEY_F1: info.visible = not info.visible
 
 func _process(dt: float) -> void:
+	if world == null:
+		return
+	if mode == "menu":
+		yaw += dt * 0.03
+		_apply_time()
+		_update_cam()
+		return
+	if mode == "play" and game:
+		hour = 13.0 if game.phase == "prep" else fmod(game.minute / 60.0, 24.0)
+		if game.phase == "report":
+			hour = 2.0
 	var mv := Vector3.ZERO
 	if Input.is_physical_key_pressed(KEY_W): mv.z -= 1
 	if Input.is_physical_key_pressed(KEY_S): mv.z += 1
@@ -196,8 +379,8 @@ func _process(dt: float) -> void:
 	if Input.is_physical_key_pressed(KEY_Q): yaw += dt * 1.2
 	if Input.is_physical_key_pressed(KEY_E): yaw -= dt * 1.2
 	target += Basis(Vector3.UP, yaw) * mv * dt * maxf(10.0, dist * 0.6)
-	if time_speed > 0.0:
+	if time_speed > 0.0 and mode == "visit":
 		hour = fmod(hour + dt * time_speed, 24.0)
 	_apply_time()
 	_update_cam()
-	ui.text = "RÉGIE FESTIVAL — vitrine   %02d:%02d   (T temps · 1-4 heure · C vue · clic droit tourner · molette zoom · ZQSD déplacer)" % [int(hour), int(fmod(hour, 1.0) * 60.0)]
+	info.text = "Échap : menu · RÉGIE FESTIVAL — vitrine   %02d:%02d   (T temps · 1-4 heure · C vue · clic droit tourner · molette zoom · ZQSD déplacer)" % [int(hour), int(fmod(hour, 1.0) * 60.0)]
