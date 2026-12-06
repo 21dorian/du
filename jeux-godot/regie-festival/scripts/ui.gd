@@ -237,20 +237,22 @@ func show_hud(g: Node) -> void:
 	top.add_theme_stylebox_override("panel", _sb(BG, 0, Color(1, 1, 1, 0.06), 1, 12))
 	hud_root.add_child(top)
 	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 22)
+	hb.add_theme_constant_override("separation", 16)
 	top.add_child(hb)
 	for k in ["nom", "jour", "heure", "argent", "public", "satisf", "secu", "rep"]:
-		var l := _label("", 16 if k != "nom" else 18, ACC if k == "nom" else Color(0.92, 0.93, 0.95))
+		var l := _label("", 15 if k != "nom" else 17, ACC if k == "nom" else Color(0.92, 0.93, 0.95))
 		lbl[k] = l
 		hb.add_child(l)
 	var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; hb.add_child(sp)
 	for i in 4:
-		var b := _button(["II", ">", ">>", ">>>"][i], func(): game.speed = i; refresh(), 15, 44)
+		var b := _button(["II", ">", ">>", ">>>"][i], func(): game.speed = i; refresh(), 14, 38)
 		b.toggle_mode = true
 		speed_btns.append(b)
 		hb.add_child(b)
-	hb.add_child(_button("Billetterie", _ticket_dialog))
-	hb.add_child(_button("Menu", pause_menu))
+	hb.add_child(_button("Personnel", _staff_dialog, 14))
+	hb.add_child(_button("Accès", _access_dialog, 14))
+	hb.add_child(_button("Billets", _ticket_dialog, 14))
+	hb.add_child(_button("Menu", pause_menu, 14))
 	# notifications
 	notif_box = VBoxContainer.new()
 	notif_box.position = Vector2(14, 62)
@@ -345,13 +347,13 @@ func refresh() -> void:
 	lbl.argent.text = Catalog.euros(game.money)
 	lbl.argent.add_theme_color_override("font_color", Color(1, 0.4, 0.35) if game.money < 0 else Color(0.92, 0.93, 0.95))
 	if game.phase == "open":
-		lbl.public.text = "Public %d / %d  (entrée %d)" % [game.present, game.expected, game.entry_queue]
+		lbl.public.text = "Public %d/%d · file %d (%d min)" % [game.present, game.expected, game.entry_queue, game.access.wait_min()]
 	else:
 		lbl.public.text = "Prévision %d" % game.forecast()
 	lbl.satisf.text = "Satisfaction %d%%" % game.sat
 	lbl.satisf.add_theme_color_override("font_color", _col(game.sat, 75, 40))
-	lbl.secu.text = "Sécurité %d%%" % int(clampf(game.sec_ratio, 0, 2) * 50) if game.phase == "open" else "Agents %d" % (8 + 25 * game.count("securite"))
-	lbl.rep.text = "Réputation %d" % game.reputation
+	lbl.secu.text = "Sécu %d%%" % int(clampf(game.sec_ratio, 0, 2) * 50) if game.phase == "open" else "Agents %d" % (8 + 25 * game.count("securite"))
+	lbl.rep.text = "Rép. %d" % game.reputation
 	for i in speed_btns.size():
 		speed_btns[i].button_pressed = game.speed == i
 		speed_btns[i].disabled = game.phase != "open"
@@ -404,7 +406,9 @@ func refresh_info() -> void:
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	d.custom_minimum_size.x = 300
 	info_box.add_child(d)
-	if Catalog.is_stage(b.id):
+	if Catalog.is_entry(b.id):
+		_entry_info(b)
+	elif Catalog.is_stage(b.id):
 		info_box.add_child(_label("Capacité de la fosse : %d personnes" % b.cap))
 		info_box.add_child(_label("Public actuel : %d" % b.aud))
 		if b.cut > 0:
@@ -556,3 +560,188 @@ func _report_dialog(r: Dictionary) -> void:
 		v.add_child(_button("Préparer le jour %d" % (r.day + 1), func():
 			close_modals()
 			game.next_day(), 18))
+
+# ---------------------------------------------------------------- entrée
+func _entry_info(b: Dictionary) -> void:
+	var A: Node = game.access
+	var ks: Array = A.kinds(b)
+	var nstd := ks.count("std")
+	info_box.add_child(_label("%d couloirs dont %d de contrôle standard" % [ks.size(), nstd]))
+	if game.phase == "open":
+		var w: float = A.entry_wait(b)
+		info_box.add_child(_label("File d'attente : %d personnes" % int(b.ent.Q), 15))
+		info_box.add_child(_label("Attente estimée : %d min" % int(w), 15, _col(-w, -10, -40)))
+		info_box.add_child(_label("Débit actuel : %d entrées / min" % int(b.ent.rate), 15))
+		if int(b.box) > 0:
+			info_box.add_child(_label("Billetterie sur place : %d en file" % int(b.ent.boxQ), 14))
+		var cb := _button("ROUVRIR L'ENTRÉE" if b.ent.closed else "Fermer l'entrée", func():
+			b.ent.closed = not b.ent.closed
+			game.notify.emit("Entrée %s." % ("fermée : le public est redirigé" if b.ent.closed else "rouverte"), 1 if b.ent.closed else 0)
+			refresh_info())
+		info_box.add_child(cb)
+	else:
+		info_box.add_child(_label("Débit théorique : %d entrées / min" % int(A.lane_rate(b)), 15))
+	info_box.add_child(_label("Couloirs dédiés", 15, ACC))
+	var names := {"vip": "VIP / invités", "pmr": "PMR (accessibilité)", "press": "Presse / artistes", "exit": "Sortie séparée"}
+	for k in names:
+		var c := CheckBox.new()
+		c.text = names[k]
+		c.button_pressed = b.sep.get(k, false)
+		c.disabled = game.phase != "prep"
+		c.toggled.connect(func(on: bool):
+			b.sep[k] = on
+			A.build_entry(b)
+			A.rebuild_static()
+			game.emit_signal("changed")
+			refresh_info())
+		info_box.add_child(c)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	h.add_child(_label("Guichets billetterie : %d" % int(b.box)))
+	for dv in [-1, 1]:
+		var bt := _button("−" if dv < 0 else "+", func():
+			b.box = clampi(int(b.box) + dv, 0, 3)
+			A.build_entry(b)
+			A.rebuild_static()
+			game.emit_signal("changed")
+			refresh_info(), 15, 34)
+		bt.disabled = game.phase != "prep"
+		h.add_child(bt)
+	info_box.add_child(h)
+
+# ---------------------------------------------------------------- personnel
+func _staff_dialog() -> void:
+	var v := _modal("Personnel", 640)
+	var info := _label("", 14, Color(0.75, 0.77, 0.82))
+	v.add_child(info)
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 4)
+	v.add_child(grid)
+	var counts := {}
+	var upd := func():
+		for r in Catalog.ROLES:
+			counts[r.k].text = str(game.staff.get(r.k, 0))
+		info.text = "Coût du personnel pour la journée : %s   ·   Public prévu : %d" % [Catalog.euros(game.staff_cost()), game.forecast() if game.phase == "prep" else game.expected]
+		game.emit_signal("changed")
+	for r in Catalog.ROLES:
+		var n := _label(r.n, 15)
+		n.tooltip_text = r.d
+		n.mouse_filter = Control.MOUSE_FILTER_PASS
+		n.custom_minimum_size.x = 260
+		grid.add_child(n)
+		grid.add_child(_label("%d €/h" % r.cost, 13, Color(0.7, 0.72, 0.78)))
+		var step: int = 2 if r.k in ["crossAg", "polTraffic", "polRoad", "secuPatrol", "medics"] else (1 if r.max < 100 else 4)
+		grid.add_child(_button("−", func():
+			game.staff[r.k] = maxi(0, game.staff.get(r.k, 0) - step)
+			upd.call(), 15, 34))
+		var c := _label("0", 16, ACC)
+		c.custom_minimum_size.x = 40
+		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		counts[r.k] = c
+		grid.add_child(c)
+		grid.add_child(_button("+", func():
+			game.staff[r.k] = mini(r.max, game.staff.get(r.k, 0) + step)
+			upd.call(), 15, 34))
+	var hint2 := _label("Survolez un poste pour sa description. Les effectifs peuvent être modifiés pendant le festival (renforts).", 12, Color(0.65, 0.67, 0.72))
+	hint2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(hint2)
+	upd.call()
+	v.add_child(_button("Fermer", close_modals))
+
+# ---------------------------------------------------------------- accès & route
+func _access_dialog() -> void:
+	var A: Node = game.access
+	var prep: bool = game.phase == "prep"
+	close_modals()
+	var v := _modal("Accès & route", 620)
+	v.add_child(_label("Route départementale devant le site", 15, ACC))
+	var road := OptionButton.new()
+	var rk: Array = Catalog.ROAD_MODES.keys()
+	for k in rk:
+		road.add_item(Catalog.ROAD_MODES[k])
+	road.select(rk.find(A.road_mode))
+	road.disabled = not prep
+	road.item_selected.connect(func(i):
+		A.road_mode = rk[i]
+		A.rebuild_static()
+		game.emit_signal("changed")
+		_access_dialog())
+	v.add_child(road)
+	var rd := {"open": "Circulation normale : les traversées coupent le trafic.", "lane": "Une voie fermée par des cônes, circulation alternée : traversées plus sûres.",
+		"oneway": "Sens unique : moitié moins de voitures aux passages.", "filter": "Route fermée par barrages filtrants (+3 600 €, 2 policiers par barrage) : traversée libre."}
+	var l1 := _label(rd[A.road_mode], 13, Color(0.75, 0.77, 0.82))
+	l1.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(l1)
+	v.add_child(_label("Fouille aux entrées", 15, ACC))
+	var se := OptionButton.new()
+	var sk: Array = Catalog.SEARCH.keys()
+	for k in sk:
+		var S: Dictionary = Catalog.SEARCH[k]
+		se.add_item("%s — vitesse x%.2f, détection %d%%%s" % [S.n, S.speed, int(S.catch * 100), ("  (+%s)" % Catalog.euros(S.cost)) if S.cost > 0 else ""])
+	se.select(sk.find(A.search))
+	se.item_selected.connect(func(i):
+		A.search = sk[i]
+		game.emit_signal("changed"))
+	v.add_child(se)
+	var rf := CheckBox.new()
+	rf.text = "Billets RFID (bracelets) : contrôle +35 % plus rapide (~0,40 € / billet)"
+	rf.button_pressed = A.rfid
+	rf.disabled = not prep
+	rf.toggled.connect(func(on: bool):
+		A.rfid = on
+		game.emit_signal("changed"))
+	v.add_child(rf)
+	v.add_child(_label("Passages piétons", 15, ACC))
+	var cs: Array = A.crossings()
+	var need: int = cs.size() * 2
+	var have: int = game.staff.crossAg + game.staff.polTraffic
+	var l2 := _label("%d passage(s) · %d signaleurs/policiers affectés (2 = palettes, 4 = barrières, 6 = chaîne humaine)" % [cs.size(), have], 13, _col(have - need, 2, -1))
+	l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(l2)
+	var cm: Array = Catalog.CROSS_MODES.keys()
+	for c in cs:
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 8)
+		var st: Dictionary = A.cross.get(c.id, {})
+		var where := "x = %d m%s" % [int(c.x), "" if c.user else " (face à une entrée)"]
+		var l := _label(where, 14)
+		l.custom_minimum_size.x = 210
+		h.add_child(l)
+		var ob := OptionButton.new()
+		for k in cm:
+			ob.add_item(Catalog.CROSS_MODES[k])
+		ob.select(cm.find(A.cross_mode.get(c.id, "bal")))
+		ob.item_selected.connect(func(i):
+			A.cross_mode[c.id] = cm[i]
+			game.emit_signal("changed"))
+		h.add_child(ob)
+		if game.phase == "open" and st.size() > 0:
+			h.add_child(_label("%d agents · attente %.1f min" % [int(st.get("ag", 0)), float(st.get("wait", 0))], 13, Color(0.75, 0.77, 0.82)))
+		if c.user and prep:
+			h.add_child(_button("Retirer", func():
+				A.user_cross.erase(int(c.x))
+				A.user_cross.erase(float(c.x))
+				A.rebuild_static()
+				game.emit_signal("changed")
+				_access_dialog(), 13))
+		v.add_child(h)
+	if prep:
+		var h2 := HBoxContainer.new()
+		h2.add_theme_constant_override("separation", 8)
+		var sl := HSlider.new()
+		sl.min_value = -110; sl.max_value = 110; sl.step = 2; sl.value = 40
+		sl.custom_minimum_size.x = 260
+		var lx := _label("x = 40 m", 14)
+		sl.value_changed.connect(func(x): lx.text = "x = %d m" % int(x))
+		h2.add_child(_label("Nouveau passage :", 14))
+		h2.add_child(sl)
+		h2.add_child(lx)
+		h2.add_child(_button("Ajouter", func():
+			A.user_cross.append(int(sl.value))
+			A.rebuild_static()
+			game.emit_signal("changed")
+			_access_dialog(), 14))
+		v.add_child(h2)
+	v.add_child(_button("Fermer", close_modals))

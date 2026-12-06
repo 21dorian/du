@@ -3,9 +3,15 @@
 class_name Catalog
 extends RefCounted
 
-const CATS := ["Scènes", "Bars & restauration", "Sanitaires", "Sécurité & secours", "Technique", "Confort"]
+const CATS := ["Accès", "Scènes", "Bars & restauration", "Sanitaires", "Sécurité & secours", "Technique", "Confort"]
 
 const ITEMS := {
+	"entryS": {"nom": "Petite entrée (4 couloirs)", "cat": "Accès", "cout": 8000, "w": 10.0, "lanes": 4, "entry": true, "taille": Vector2(18, 12), "centre": Vector2(0, -6),
+		"kva": 4, "staff": 0, "desc": "Sur la clôture sud. Pré-filtrage, palpation puis scan du billet. Jusqu'à 4 couloirs."},
+	"entry": {"nom": "Entrée moyenne (8 couloirs)", "cat": "Accès", "cout": 14000, "w": 18.0, "lanes": 8, "entry": true, "taille": Vector2(26, 12), "centre": Vector2(0, -6),
+		"kva": 6, "staff": 0, "desc": "Sur la clôture sud. Pré-filtrage, palpation puis scan. Jusqu'à 8 couloirs."},
+	"entryL": {"nom": "Grande entrée (14 couloirs)", "cat": "Accès", "cout": 24000, "w": 30.0, "lanes": 14, "entry": true, "taille": Vector2(38, 12), "centre": Vector2(0, -6),
+		"kva": 10, "staff": 0, "desc": "Sur la clôture sud. Pré-filtrage, palpation puis scan. Jusqu'à 14 couloirs."},
 	"scene_grande": {"nom": "Grande scène", "cat": "Scènes", "cout": 120000, "taille": Vector2(46, 20), "centre": Vector2(0, -6.5),
 		"fosse": [22.0, 46.0], "attrait": 3.0, "kva": 250, "staff": 14,
 		"desc": "Scène 22 m, écrans géants, line arrays, barrière anti-écrasement. Laissez 45 m de libre devant pour le public."},
@@ -52,6 +58,37 @@ const PROG := [
 	{"nom": "Confirmé", "mult": 1.0, "cout": {"scene_grande": 30000, "scene_moyenne": 12000, "scene_dj": 4000}},
 	{"nom": "Tête d'affiche", "mult": 1.8, "cout": {"scene_grande": 110000, "scene_moyenne": 40000, "scene_dj": 15000}},
 ]
+
+## Personnel (repris de l'ancien jeu) : coût horaire, bornes, description.
+const ROLES := [
+	{"k": "scanners", "n": "Contrôle billets", "d": "Un scanneur par portique ouvert (~14 billets/min, 19 en RFID).", "cost": 19, "max": 144},
+	{"k": "secuIn", "n": "Sécurité · entrées", "d": "Palpation : un agent par portique ouvert (~4,6 pers./min).", "cost": 32, "max": 180},
+	{"k": "stewards", "n": "Signaleurs", "d": "Orientent le public dans les allées et les files.", "cost": 19, "max": 180},
+	{"k": "boxOffice", "n": "Billetterie sur place", "d": "Caissiers aux entrées : un peu plus d'une vente par minute chacun.", "cost": 18, "max": 90},
+	{"k": "crossAg", "n": "Signaleurs de traversée", "d": "Aux passages piétons : arrêtent les voitures pour faire traverser la foule (deux par passage).", "cost": 19, "max": 60},
+	{"k": "polTraffic", "n": "Police · circulation", "d": "Aux passages piétons (deux par passage) : moins de bouchons.", "cost": 55, "max": 40},
+	{"k": "polRoad", "n": "Police · fermetures de route", "d": "Deux policiers par barrage : sans eux, un barrage ne tient pas.", "cost": 55, "max": 40},
+	{"k": "secuStage", "n": "Sécurité · scènes", "d": "Devant les scènes, contre la pression de la foule.", "cost": 32, "max": 240},
+	{"k": "secuPatrol", "n": "Sécurité · patrouilles", "d": "En binômes : bagarres, intrusions, colis.", "cost": 32, "max": 72},
+	{"k": "medics", "n": "Secouristes", "d": "En binômes depuis le poste de secours.", "cost": 25, "max": 48},
+]
+const STAFF_DEF := {"scanners": 12, "secuIn": 12, "stewards": 10, "boxOffice": 4, "crossAg": 4, "polTraffic": 0, "polRoad": 0, "secuStage": 20, "secuPatrol": 8, "medics": 8}
+const SEARCH := {
+	"light": {"n": "Légère", "speed": 1.15, "catch": 0.35, "cost": 0},
+	"std": {"n": "Standard", "speed": 1.0, "catch": 0.6, "cost": 0},
+	"strong": {"n": "Renforcée", "speed": 0.72, "catch": 0.85, "cost": 0},
+	"dogs": {"n": "Renforcée + chiens", "speed": 0.68, "catch": 0.95, "cost": 1800},
+}
+const ROAD_MODES := {
+	"open": "Ouverte (double sens)",
+	"lane": "Une voie fermée (alternée)",
+	"oneway": "Sens unique",
+	"filter": "Barrages filtrants (fermée)",
+}
+const CROSS_MODES := {"ped": "Priorité piétons", "bal": "Équilibré", "car": "Priorité voitures"}
+
+static func is_entry(id: String) -> bool:
+	return ITEMS.has(id) and ITEMS[id].get("entry", false)
 
 static func item(id: String) -> Dictionary:
 	return ITEMS[id]
