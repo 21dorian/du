@@ -1,4 +1,4 @@
-# Entrevo — billetterie & contrôle d'accès
+# Foulo — billetterie & contrôle d'accès
 
 Plateforme de billetterie multi-organisateurs complète :
 
@@ -118,14 +118,14 @@ Couleurs : **vert** = entre, **orange** = déjà entré / pas entré (sortie), *
 - Les bandeaux « message du PC » et « bracelet NFC » s'affichaient vides en permanence sur l'écran de scan depuis la 4.3.
 - La mise à jour par morceaux accepte les petits fichiers en un seul envoi.
 
-## Nouveautés 4.7 — un vrai site vitrine pour vendre Entrevo
+## Nouveautés 4.7 — un vrai site vitrine pour vendre Foulo
 
 **Nouvelle page d'accueil et site vitrine**
 - **Accueil** (`/`) : présentation du produit aux organisateurs, avec de vraies captures du logiciel. On y trouve :
   - le parcours en 4 étapes (vendre, accueillir, encaisser, piloter) ;
-  - les 6 grands domaines du produit, Entrevo Pay, le jour J et les solutions par métier ;
+  - les 6 grands domaines du produit, Foulo Pay, le jour J et les solutions par métier ;
   - les tarifs, la migration, les événements en vente, les questions fréquentes et des boutons « Créer ma billetterie » et « Demander une démo ».
-- **Fonctionnalités** (`/fonctionnalites`) : vue d'ensemble, catalogue complet des modules disponibles et une page détaillée par domaine (billetterie, contrôle d'accès et jour J, Entrevo Pay, remplir sa salle, pilotage, applis).
+- **Fonctionnalités** (`/fonctionnalites`) : vue d'ensemble, catalogue complet des modules disponibles et une page détaillée par domaine (billetterie, contrôle d'accès et jour J, Foulo Pay, remplir sa salle, pilotage, applis).
 - **Solutions** : festivals, salles et théâtres, associations, salons, sport et conférences.
 - **Tarifs** (`/tarifs`) :
   - les formules publiques de Super-admin › Formules (prix mensuel, commission, modules inclus) et une offre sur mesure ;
@@ -190,26 +190,26 @@ Couleurs : **vert** = entre, **orange** = déjà entré / pas entré (sortie), *
 - **Bloquer des places** (artistes, partenaires, option d'un groupe) : retirées de la vente, puis remises en vente ou **transformées en invitations** nominatives.
 - **Limite de billets par acheteur** sur tout l'événement (toutes commandes confondues).
 
-**Entrevo Pay : annuler depuis le back-office**
+**Foulo Pay : annuler depuis le back-office**
 - Journal des ventes : **annuler une vente** à tout moment (plus seulement 10 minutes en caisse), en totalité ou **article par article**, avec motif ; le cashless est recrédité, l'espèce ou la carte est notée « à rendre », le stock revient, la trace reste dans le journal.
 - **Recharges** : annulation d'une recharge en ligne (remboursée chez le prestataire de paiement) ou en caisse (retirée du porte-monnaie si elle n'a pas été dépensée).
 - **Click & collect** : annulation d'une commande, recréditée sur la carte du festivalier, qui la voit « annulée » sur son téléphone.
 
 ## Nouveautés 4.3 — appli organisateur et contrôle d'accès pro
 
-**Appli organisateur** (`/pro/app`, installable depuis le navigateur, ou APK « Entrevo Pro »)
+**Appli organisateur** (`/pro/app`, installable depuis le navigateur, ou APK « Foulo Pro »)
 - **Direct** : billets vendus et jauge, recettes du jour et nette, personnes sur place, ventes des 14 derniers jours, remplissage par tarif, dernières commandes ; mise à jour toutes les 15 secondes.
 - **Notifications** sur le téléphone, même appli fermée (Web Push) : chaque vente, palier atteint (tous les 10 à 1 000 billets), tarif ou événement complet, demande de remboursement, jauge à 90 % puis 100 %, résumé du soir. Chaque type se coupe séparément.
 - **Vente rapide** : billets, encaissement espèces / carte / chèque ou offert, envoi des billets par e-mail.
 - **Message express** à tous les participants (ou à ceux déjà entrés), **ouverture / clôture des ventes**, partage du lien, accès au scan et au PC sécurité.
 
 **Contrôle d'accès pro**
-- **Bracelets NFC** : associer un bracelet à un billet (scanner le billet, puis approcher le bracelet), puis faire entrer avec le seul bracelet ; fonctionne hors ligne une fois associé. Lecture avec Chrome Android ou l'APK Entrevo Pro ; les bracelets cashless déjà reliés à un billet sont reconnus aussi.
+- **Bracelets NFC** : associer un bracelet à un billet (scanner le billet, puis approcher le bracelet), puis faire entrer avec le seul bracelet ; fonctionne hors ligne une fois associé. Lecture avec Chrome Android ou l'APK Foulo Pro ; les bracelets cashless déjà reliés à un billet sont reconnus aussi.
 - **Liste des invités** : invitations et accréditations, qui est arrivé, faire entrer sans QR code.
 - **Jauge en direct** dans l'en-tête (orange à 90 %, rouge à 100 %), **débit** par minute, **file d'attente** signalée par chaque porte et **temps d'attente estimé**.
 - **Messages urgents du PC sécurité** en plein écran avec **accusé de lecture** ; le PC voit combien d'appareils l'ont lu.
 
-**APK Entrevo Pro** : une seule appli Android pour l'organisateur et les contrôleurs, avec le lecteur NFC du téléphone et les notifications Android.
+**APK Foulo Pro** : une seule appli Android pour l'organisateur et les contrôleurs, avec le lecteur NFC du téléphone et les notifications Android.
 
 ## Nouveautés 4.2.1 — audit accessibilité, design et code
 
@@ -294,7 +294,7 @@ Couleurs : **vert** = entre, **orange** = déjà entré / pas entré (sortie), *
 
 ## Nouveautés 4.0 — tout ce qui était « en développement » est disponible
 
-**Entrevo Pay : contrôle d'accès par profil**
+**Foulo Pay : contrôle d'accès par profil**
 - Section **Accès** : des **zones** (VIP, backstage, camping, loges…) avec les **profils autorisés** (public, staff, VIP, artistes, presse, technique), une **jauge** et une couleur ; compteur en direct, alerte à 90 %, remise à zéro, journal des passages.
 - Appli caisse : nouveau rôle **« Contrôle d'accès »** → choix de la zone → scan du bracelet (NFC) ou du QR code, en **entrée ou en sortie**. Refus automatique si le profil n'est pas autorisé, si le bracelet est bloqué ou si la zone est pleine ; « déjà entré » avec possibilité de forcer.
 
@@ -339,11 +339,11 @@ Couleurs : **vert** = entre, **orange** = déjà entré / pas entré (sortie), *
 - **Offre ciblée** : crée en un clic un code promo réservé au segment (réduction, date limite, une utilisation par personne) et télécharge la liste avec le code et le lien, prête pour une campagne e-mail.
 - **Fiche festivalier** : niveau et progression, valeur totale, parcours événement par événement (billets, présence, dépenses billetterie et bars), ce qu'il ou elle consomme, porte-monnaie cashless. Accessible aussi depuis Participants.
 
-**Entrevo Pay : prévisions de rupture**
+**Foulo Pay : prévisions de rupture**
 - Pour chaque produit suivi et chaque bar : **vitesse de vente** (30 min, 1 h ou 2 h), **heure de rupture estimée**, **réassort suggéré** pour tenir 1 à 4 h, demandes des bars ; « Livré » ajoute le stock et clôt la demande.
 - Les ruptures de moins d'une heure apparaissent dans les **alertes du direct**.
 
-**Entrevo Pay : analyse des ventes**
+**Foulo Pay : analyse des ventes**
 - **Carte de chaleur** chiffre d'affaires par heure et par point de vente, **par journée** (ventes, CA, panier, heure de pointe), **panier moyen** par profil de festivalier et par moyen de paiement, articles par ticket.
 - **Produits souvent achetés ensemble** (pistes de formules).
 - **Comparaison avec une autre édition** : CA, ventes, panier, présents, dépense par présent et produits.
@@ -355,7 +355,7 @@ Couleurs : **vert** = entre, **orange** = déjà entré / pas entré (sortie), *
 - **Rembourser un ticket**, en partie ou en totalité, à tout moment : depuis « Dernières ventes » ou avec le numéro du ticket. On choisit les articles et les quantités ; le cashless est recrédité automatiquement, la carte se rembourse sur le terminal, les espèces se rendent. Le stock revient, la TVA et le chiffre d'affaires sont corrigés. Droit « rembourser un ticket » ou code d'un responsable.
 - **Stock du bar** depuis le menu : stock de chaque produit suivi, **demande de réassort** envoyée à la régie, **déclaration de perte** (casse, périmé, offert hors caisse, vol) avec le droit « déclarer casse et pertes » ou le code d'un responsable.
 
-**Entrevo Pay**
+**Foulo Pay**
 - **Réassorts & pertes** : les demandes des bars arrivent en direct ; un clic les livre depuis la réserve ou depuis un autre bar (le stock suit). Pertes déclarées par motif, valorisées au prix d'achat ; valeur du stock restant.
 - **Bilan de l'événement** (et PDF) : ventes, TVA, marge, pourboires, remboursements ; cashless complet (recharges, crédits offerts, dépenses, soldes remboursés, corrections, soldes restants) avec **contrôle de rapprochement** ; clôtures validées et écart de caisse cumulé ; consignes conservées, pertes ; exploitants.
 - **Journal des actions** : chaque opération sensible (solde modifié, blocage, transfert, reversement, réassort, accès d'équipe, terminal) avec son auteur, sa date et son adresse IP.
@@ -365,13 +365,13 @@ Couleurs : **vert** = entre, **orange** = déjà entré / pas entré (sortie), *
 - **Prix d'achat HT** sur chaque produit (catalogue). Les formules additionnent le prix d'achat de leurs composants.
 - Rapport : **marge brute** et taux, tableau par produit (CA TTC, HT, coût, marge) ; pourboires et tickets remboursés.
 
-## Nouveautés 3.0 — Entrevo Pay, l'espace cashless séparé
+## Nouveautés 3.0 — Foulo Pay, l'espace cashless séparé
 
 **Une application à part, sur son sous-domaine**
-- **Entrevo Pay** a sa propre adresse (ex. `pay.mondomaine.fr`), sa propre connexion et son propre design, séparés de la billetterie. Même installation et même base : billets, bracelets et soldes restent liés, une seule mise à jour.
-- Mise en place : crée le sous-domaine chez l'hébergeur en le faisant pointer vers le **même dossier** qu'Entrevo, active le certificat SSL, puis saisis-le dans Super-admin › Réglages › Plateforme. Sans sous-domaine, Entrevo Pay reste accessible sur `/pay`.
+- **Foulo Pay** a sa propre adresse (ex. `pay.mondomaine.fr`), sa propre connexion et son propre design, séparés de la billetterie. Même installation et même base : billets, bracelets et soldes restent liés, une seule mise à jour.
+- Mise en place : crée le sous-domaine chez l'hébergeur en le faisant pointer vers le **même dossier** que Foulo, active le certificat SSL, puis saisis-le dans Super-admin › Réglages › Plateforme. Sans sous-domaine, Foulo Pay reste accessible sur `/pay`.
 - Sur le sous-domaine : le **portail festivalier** à la racine, l'**espace pro** sur `/pro`, l'**espace exploitant** sur `/exploitant`. L'application caisse reste sur `/caisse/`.
-- Dans la billetterie, « Bars & caisses » et « Cashless » ouvrent désormais Entrevo Pay.
+- Dans la billetterie, « Bars & caisses » et « Cashless » ouvrent désormais Foulo Pay.
 
 **Qui s'y connecte**
 - L'organisateur (mêmes identifiants), en administrateur.
@@ -479,7 +479,7 @@ Couleurs : **vert** = entre, **orange** = déjà entré / pas entré (sortie), *
 - Chiffre d'affaires TTC et HT, **TVA par taux**, par jour, par point de vente et par catégorie ; moyens de paiement (paiements fractionnés répartis), offerts et remises ; consignes encaissées, rendues et conservées ; recharges et soldes remboursés sur place.
 - Export **CSV** et **rapport PDF** ; filtres par jour et par point de vente. Les ventes offertes et les crédits ne comptent plus dans la TVA collectée.
 
-## Nouveautés 2.7 — Entrevo Caisse Pro, la caisse événementielle complète
+## Nouveautés 2.7 — Foulo Caisse Pro, la caisse événementielle complète
 
 **Espace de gestion « Bars & caisses »** (Événement › Jour J), avec 11 pages :
 - **Tableau de bord en direct** : chiffre d'affaires, ventes par moyen de paiement, par heure, par point de vente, meilleures ventes, caisses ouvertes avec espèces en tiroir (alerte « caisse pleine »), alertes de stock, gobelets en circulation. Mise à jour automatique.
@@ -493,7 +493,7 @@ Couleurs : **vert** = entre, **orange** = déjà entré / pas entré (sortie), *
 - **Ventes** : journal filtrable (bar, serveur, moyen de paiement, jour, produit), offerts et remises, export CSV.
 - **Appareils** et **Réglages** : moyens de paiement, connexion obligatoire des serveurs, sessions de caisse, TVA par défaut, motifs d'offert, photos et grandes touches, ticket de caisse.
 
-**Application Entrevo Caisse**
+**Application Foulo Caisse**
 - Connexion du serveur par **code PIN**, ouverture de caisse avec fond, verrouillage et changement de serveur.
 - Touches avec **photos**, couleurs de catégorie, **variantes**, prix du bar, happy hour affiché, stock restant.
 - **Offrir** un article ou tout le panier avec un motif, **remise** sur le panier : validation par le code d'un responsable si le serveur n'en a pas le droit.
@@ -502,7 +502,7 @@ Couleurs : **vert** = entre, **orange** = déjà entré / pas entré (sortie), *
 - **Ticket de caisse** : QR code à scanner par le client (ticket en ligne, téléchargeable) et envoi **par e-mail** ; numérotation continue ; détail de la TVA.
 - Menu caisse : remises en banque, apports, **clôture Z** avec comptage et écart ; dernières ventes avec ticket et annulation (stock remis, cashless recrédité).
 
-## Nouveautés 2.6 — Entrevo Caisse, l'application des bars
+## Nouveautés 2.6 — Foulo Caisse, l'application des bars
 
 Une **application dédiée** aux bars et points de vente, séparée du site : le site y renvoie (Cashless & bars, et l'ancienne adresse /bar/…).
 

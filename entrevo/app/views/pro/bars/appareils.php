@@ -51,4 +51,4 @@ $byBar = []; foreach ($devices as $d) if ($d['bar_id'] && $d['last_seen'] && str
 
 <div class="card mt"><h2>Installer l'application</h2>
   <div class="split"><div><b>Web app (tablette ou téléphone)</b><p class="muted">Ouvre <span class="mono"><?= e(abs_url('/caisse/')) ?></span> dans le navigateur de l'appareil, puis « Ajouter à l'écran d'accueil » : elle s'ouvre en plein écran et fonctionne sans réseau pour la carte et les espèces.</p></div>
-  <div><b>Application Android</b><p class="muted">Pour les bracelets NFC et le terminal Nepting. Installe le fichier « Entrevo Caisse » fourni par ta plateforme, puis scanne le QR code d'appairage de l'appareil.</p></div></div></div>
+  <div><b>Application Android</b><p class="muted">Pour les bracelets NFC et le terminal Nepting. Installe le fichier « Foulo Caisse » fourni par ta plateforme, puis scanne le QR code d'appairage de l'appareil.</p></div></div></div>

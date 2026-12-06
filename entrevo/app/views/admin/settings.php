@@ -14,7 +14,7 @@ $secret = fn($k) => setting($k) ? '•••••• (enregistré, laisser vide
       <div class="field"><label>E-mail de contact</label><input type="email" name="contact_email" value="<?= $s('contact_email') ?>"><small>Reçoit les alertes (nouvel organisateur…).</small></div>
       <div class="field"><label>Adresse du site</label><input name="base_url" value="<?= $s('base_url') ?>" placeholder="https://billetterie.mondomaine.fr"><small>Utilisée dans les e-mails et pour revenir des paiements.</small></div>
       <div class="field"><label>Couleur d'accent</label><input type="color" name="primary_color" value="<?= $s('primary_color') ?>"></div>
-      <div class="field"><label for="home_mode">Page d'accueil du site</label><select id="home_mode" name="home_mode"><option value="vitrine" <?= setting('home_mode', 'vitrine') !== 'agenda' ? 'selected' : '' ?>>Site vitrine (présentation d'Entrevo aux organisateurs)</option><option value="agenda" <?= setting('home_mode') === 'agenda' ? 'selected' : '' ?>>Agenda des événements (pour les spectateurs)</option></select><small>L'agenda reste toujours accessible sur /evenements, le site vitrine sur /fonctionnalites et /tarifs.</small></div>
+      <div class="field"><label for="home_mode">Page d'accueil du site</label><select id="home_mode" name="home_mode"><option value="vitrine" <?= setting('home_mode', 'vitrine') !== 'agenda' ? 'selected' : '' ?>>Site vitrine (présentation de Foulo aux organisateurs)</option><option value="agenda" <?= setting('home_mode') === 'agenda' ? 'selected' : '' ?>>Agenda des événements (pour les spectateurs)</option></select><small>L'agenda reste toujours accessible sur /evenements, le site vitrine sur /fonctionnalites et /tarifs.</small></div>
       <div class="field"><label>Places bloquées pendant le paiement (minutes)</label><input type="number" name="pending_minutes" min="5" max="60" value="<?= $s('pending_minutes') ?>"></div>
     </div>
     <label class="check"><input type="checkbox" name="signup_open" value="1" <?= $c('signup_open') ?>> Inscription libre des organisateurs</label>
@@ -45,7 +45,7 @@ $secret = fn($k) => setting($k) ? '•••••• (enregistré, laisser vide
     <h2>Factures de commission</h2>
     <p class="muted">Tes informations d'émetteur, imprimées sur chaque facture.</p>
     <div class="grid2">
-      <div class="field"><label>Raison sociale</label><input name="invoice_name" value="<?= $s('invoice_name') ?>" placeholder="Entrevo SAS"></div>
+      <div class="field"><label>Raison sociale</label><input name="invoice_name" value="<?= $s('invoice_name') ?>" placeholder="Foulo SAS"></div>
       <div class="field"><label>Préfixe des numéros</label><input name="invoice_prefix" value="<?= e((string)setting('invoice_prefix', 'COM')) ?>" maxlength="8"></div>
     </div>
     <div class="field"><label>Adresse</label><textarea name="invoice_address" rows="2"><?= $s('invoice_address') ?></textarea></div>
@@ -140,7 +140,7 @@ $secret = fn($k) => setting($k) ? '•••••• (enregistré, laisser vide
     <h2>Limites</h2>
     <div class="grid2">
       <div class="field"><label>Événements à venir par organisateur</label><input type="number" name="max_events" min="0" value="<?= (int)setting('max_events', '0') ?>"><small>0 = illimité. Évite les abus des comptes gratuits.</small></div>
-      <div class="field"><label>Sous-domaine Entrevo Pay (cashless)</label><input name="pay_host" value="<?= e((string)setting('pay_host', '')) ?>" placeholder="pay.mondomaine.fr"><small>Crée le sous-domaine chez ton hébergeur (Dyjix : Domaines › Sous-domaines) en le faisant pointer vers le même dossier qu'Entrevo, active le certificat SSL, puis saisis-le ici. Vide : Entrevo Pay reste sur <?= e(abs_url('/pay')) ?>.</small></div>
+      <div class="field"><label>Sous-domaine Foulo Pay (cashless)</label><input name="pay_host" value="<?= e((string)setting('pay_host', '')) ?>" placeholder="pay.mondomaine.fr"><small>Crée le sous-domaine chez ton hébergeur (Dyjix : Domaines › Sous-domaines) en le faisant pointer vers le même dossier que Foulo, active le certificat SSL, puis saisis-le ici. Vide : Foulo Pay reste sur <?= e(abs_url('/pay')) ?>.</small></div>
       <div class="field"><label>Poids maximum des images</label><div class="input-suffix"><input type="number" name="max_upload_mb" min="1" max="50" value="<?= (int)(setting('max_upload_mb', '5') ?: 5) ?>"><span>Mo</span></div><small>Limité aussi par l'hébergement (<?= e((string)ini_get('upload_max_filesize')) ?>).</small></div>
     </div>
   </div>

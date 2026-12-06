@@ -1,6 +1,6 @@
 <?php
 /** 4.7 : page d'accueil du site vitrine. @var array $areas, $sols, $plans, $journey, $faq, $events; int $modules; bool $signup */
-$pname = (string)setting('platform_name', 'Entrevo');
+$pname = (string)setting('platform_name', 'Foulo');
 $p0 = $plans[0] ?? null;
 ?>
 <section class="vt-hero vt-hero-signal">
@@ -8,6 +8,7 @@ $p0 = $plans[0] ?? null;
     <circle cx="450" cy="450" r="400" class="hr-line"/><circle cx="450" cy="450" r="330" class="hr-line"/>
     <circle cx="450" cy="450" r="365" class="hr-track"/>
     <circle cx="450" cy="450" r="365" class="hr-arc" stroke-dasharray="955 2293" transform="rotate(-90 450 450)"/>
+    <rect x="601" y="734" width="64" height="64" rx="12" class="hr-clip" transform="rotate(45 633 766)"/>
     <circle cx="450" cy="450" r="400" class="hr-ticks" stroke-dasharray="1.5 19.4" transform="rotate(-90 450 450)"/>
   </svg>
   <div class="vt-wrap vt-hero-grid">
@@ -76,11 +77,11 @@ $p0 = $plans[0] ?? null;
 
 <section class="vt-sec vt-sec-dark" aria-labelledby="vt-pay">
   <div class="vt-wrap">
-    <header class="vt-sechead"><p class="vt-eyebrow">Entrevo Pay</p><h2 id="vt-pay">Le cashless de tes bars, relié à ta billetterie</h2>
+    <header class="vt-sechead"><p class="vt-eyebrow">Foulo Pay</p><h2 id="vt-pay">Le cashless de tes bars, relié à ta billetterie</h2>
       <p>Caisse Android, bracelets ou cartes NFC, recharges en ligne, click &amp; collect, stocks et clôtures de caisse. Tu suis le chiffre d'affaires de chaque bar en direct.</p></header>
-    <?= Vitrine::shot('cashless', 'Entrevo Pay : chiffre d\'affaires des bars en direct, moyens de paiement et alertes de rupture') ?>
+    <?= Vitrine::shot('cashless', 'Foulo Pay : chiffre d\'affaires des bars en direct, moyens de paiement et alertes de rupture') ?>
     <div class="vt-stats3"><div><b>Hors ligne</b><span>Les caisses continuent de vendre sans réseau</span></div><div><b>Temps réel</b><span>Ventes, soldes et stocks à la seconde</span></div><div><b>Traçable</b><span>Offerts, annulations et remboursements avec motif</span></div></div>
-    <p class="vt-center"><a class="vt-btn vt-btn-light" href="<?= url('/fonctionnalites/cashless') ?>">Découvrir Entrevo Pay</a></p>
+    <p class="vt-center"><a class="vt-btn vt-btn-light" href="<?= url('/fonctionnalites/cashless') ?>">Découvrir Foulo Pay</a></p>
   </div>
 </section>
 

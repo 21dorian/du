@@ -1,6 +1,6 @@
 <?php
 /** 4.7 : mise en page du site vitrine. @var string $content, $title; ?string $description, $canonical, $og_image, $active */
-$pname = (string)setting('platform_name', 'Entrevo'); $u = user();
+$pname = (string)setting('platform_name', 'Foulo'); $u = user();
 $signup = setting('signup_open') === '1';
 $desc = $description ?? ($pname . ' : billetterie en ligne, contrôle d\'accès et cashless pour les festivals, salles, associations et salons.');
 $canon = abs_url($canonical ?? route_path());
@@ -21,7 +21,7 @@ $fullTitle = ($title ?? '') !== '' ? $title . ' · ' . $pname : $pname . ' · Bi
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="<?= asset('img/icon.svg') ?>" type="image/svg+xml">
 <link rel="stylesheet" href="<?= asset('css/vitrine.css') ?>">
-<style>:root{--vt-accent:<?= e(setting('primary_color', '#5B3DF5')) ?>}</style>
+<style>:root{--vt-accent:<?= e(setting('primary_color', '#E0156F')) ?>}</style>
 <script type="application/ld+json"><?= json_encode(['@context' => 'https://schema.org', '@type' => 'SoftwareApplication', 'name' => $pname, 'applicationCategory' => 'BusinessApplication', 'operatingSystem' => 'Web, Android',
   'description' => $desc, 'url' => abs_url('/'), 'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'EUR', 'description' => 'Billets gratuits sans frais']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
 <?= I18n::js() ?>

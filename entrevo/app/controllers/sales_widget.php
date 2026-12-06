@@ -19,7 +19,7 @@ function widget_frame_headers(): void
 function widget_settings(array $ev): array
 {
     $j = json_decode((string)($ev['widget_json'] ?? ''), true);
-    return (is_array($j) ? $j : []) + ['color' => (string)setting('primary_color', '#5B3DF5'), 'button' => 'Réserver mes billets', 'radius' => 18, 'theme' => 'light', 'show_image' => 1, 'show_desc' => 0, 'products' => 1, 'promo' => 1];
+    return (is_array($j) ? $j : []) + ['color' => (string)setting('primary_color', '#E0156F'), 'button' => 'Réserver mes billets', 'radius' => 18, 'theme' => 'light', 'show_image' => 1, 'show_desc' => 0, 'products' => 1, 'promo' => 1];
 }
 
 /** 4.11 : événement protégé par mot de passe ou avec file d'attente : le widget ne vend pas directement (sinon il contournait ces protections). */
@@ -40,7 +40,7 @@ function widget_full(string $slug): string
     if (widget_gated($ev)) {
         $link = e(abs_url('/e/' . $ev['slug']));
         return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . e($ev['name']) . '</title><link rel="stylesheet" href="' . asset('css/app.css') . '"></head>'
-            . '<body style="margin:0;padding:24px;font-family:Geist,system-ui,sans-serif;background:transparent"><p style="margin:0 0 14px"><b>' . e($ev['name']) . '</b><br><span class="muted">La billetterie de cet événement est protégée' . (!empty($ev['queue_enabled']) ? ' (file d\'attente)' : '') . ' : la réservation se fait sur sa page.</span></p>'
+            . '<body style="margin:0;padding:24px;font-family:Schibsted,system-ui,sans-serif;background:transparent"><p style="margin:0 0 14px"><b>' . e($ev['name']) . '</b><br><span class="muted">La billetterie de cet événement est protégée' . (!empty($ev['queue_enabled']) ? ' (file d\'attente)' : '') . ' : la réservation se fait sur sa page.</span></p>'
             . '<a class="btn" href="' . $link . '" target="_blank" rel="noopener">Accéder à la billetterie</a></body></html>';
     }
     $sessions = array_values(array_filter(Tickets::sessions((int)$ev['id']), fn($x) => strtotime((string)($x['ends_at'] ?: $x['starts_at'])) >= time()));
@@ -137,7 +137,7 @@ function widget_script(): never
     x.onclick = close; o.addEventListener('click', function(e){ if (e.target === o) close(); }); document.addEventListener('keydown', esc); }
   function init(){ document.querySelectorAll('[data-entrevo-event]').forEach(function(el){ if (el.dataset.entrevoReady) return; el.dataset.entrevoReady = 1; var slug = el.getAttribute('data-entrevo-event');
       if ((el.getAttribute('data-mode') || 'inline') === 'button') { var b = document.createElement('button'); b.type = 'button'; b.textContent = el.getAttribute('data-label') || 'Réserver mes billets';
-        var c = el.getAttribute('data-color') || '#5B3DF5'; b.style.cssText = 'background:' + c + ';color:#fff;border:0;border-radius:999px;padding:14px 26px;font:600 16px -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer;box-shadow:0 8px 24px ' + c + '55';
+        var c = el.getAttribute('data-color') || '#E0156F'; b.style.cssText = 'background:' + c + ';color:#fff;border:0;border-radius:999px;padding:14px 26px;font:600 16px -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer;box-shadow:0 8px 24px ' + c + '55';
         b.onclick = function(){ overlay(slug); }; el.appendChild(b); }
       else { var f = frame(slug); f.setAttribute('data-entrevo', ''); el.appendChild(f); } }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
@@ -153,7 +153,7 @@ function widget_admin(string $id): string
     require_org();
     $ev = org_event((int)$id);
     if (is_post()) {
-        $ws = ['color' => preg_match('~^#[0-9a-f]{6}$~i', (string)input('color')) ? (string)input('color') : '#5B3DF5', 'button' => mb_substr(trim((string)input('button')), 0, 40) ?: 'Réserver mes billets',
+        $ws = ['color' => preg_match('~^#[0-9a-f]{6}$~i', (string)input('color')) ? (string)input('color') : '#E0156F', 'button' => mb_substr(trim((string)input('button')), 0, 40) ?: 'Réserver mes billets',
             'radius' => max(0, min(28, (int)input('radius'))), 'theme' => input('theme') === 'dark' ? 'dark' : 'light', 'show_image' => checked('show_image'), 'show_desc' => checked('show_desc'), 'products' => checked('products'), 'promo' => checked('promo')];
         update('events', ['widget_json' => json_encode($ws, JSON_UNESCAPED_UNICODE)], 'id = ?', [$ev['id']]);
         redirect('/pro/evenements/' . $ev['id'] . '/widget', ['success' => 'Widget enregistré : les changements s\'appliquent tout de suite sur ton site.']);

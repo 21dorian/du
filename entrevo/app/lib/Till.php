@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * 2.7 : moteur de la caisse événementielle (Entrevo Caisse Pro).
+ * 2.7 : moteur de la caisse événementielle (Foulo Caisse Pro).
  * - Catalogue : catégories (couleur, TVA), produits avec photo, variantes, prix par bar, consigne, stock.
  * - Prix calculés par le serveur à chaque vente : variantes, prix du bar, happy hours et remises programmées,
  *   remise manuelle, articles offerts, consignes (ajoutées, rendues, non remboursables).

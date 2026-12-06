@@ -1,4 +1,4 @@
-/* Entrevo — tiroir d'achat : Billets → Toi → Récap → Paiement, sans quitter la page de l'événement. */
+/* Foulo — tiroir d'achat : Billets → Toi → Récap → Paiement, sans quitter la page de l'événement. */
 (function () {
   'use strict';
   var I18N = window.ENTREVO_I18N || {}; function T(x) { return I18N[x] || x; }

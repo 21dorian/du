@@ -106,7 +106,7 @@ final class OrderOps
             update('orders', ['expires_at' => date('Y-m-d H:i:s', time() + 3 * 86400)], 'id = ?', [$n['id']]);
             $link = abs_url('/paiement/' . $n['ref'], ['t' => $n['token']]);
             self::mail($o, $ev, $org, 'Complète ta commande ' . $o['ref'], '<p>L\'organisateur a ajouté <b>' . $qty . ' × ' . e($rate['name']) . '</b> à ta commande pour <b>' . e($ev['name']) . '</b>.</p><p>Montant à régler : <b>' . e(money((int)$n['total'])) . '</b> (valable 3 jours).</p>'
-                . '<p><a href="' . e($link) . '" style="display:inline-block;background:#5B3DF5;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:600">Payer et recevoir mes billets</a></p>');
+                . '<p><a href="' . e($link) . '" style="display:inline-block;background:#E0156F;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:600">Payer et recevoir mes billets</a></p>');
             Audit::log('order.complement', $qty . ' × ' . $rate['name'] . ' · lien de paiement ' . money((int)$n['total']) . ' · ' . $n['ref'], (int)$ev['id'], (int)$o['id']);
             return 'Lien de paiement envoyé (' . money((int)$n['total']) . ', commande ' . $n['ref'] . ').';
         }

@@ -13,7 +13,7 @@ if ($wl) { $platformName = $pname; $pname = (string)$wl['name']; if (empty($site
 <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
 <?php if ($wl && !empty($wl['logo'])): ?><link rel="icon" href="<?= e(url($wl['logo'])) ?>"><?php else: ?><link rel="icon" href="<?= asset('img/icon.svg') ?>" type="image/svg+xml"><?php endif; ?>
 <?php $siteOn = !empty($site) && class_exists('Site') && Site::on($site); $siteS = $siteOn ? Site::settings($site) : []; ?>
-<style>:root{--primary:<?= e($siteOn && !empty($site['accent']) && preg_match('~^#[0-9a-fA-F]{6}$~', (string)$site['accent']) ? $site['accent'] : setting('primary_color', '#5B3DF5')) ?>}</style>
+<style>:root{--primary:<?= e($siteOn && !empty($site['accent']) && preg_match('~^#[0-9a-fA-F]{6}$~', (string)$site['accent']) ? $site['accent'] : setting('primary_color', '#E0156F')) ?>}</style>
 <?php if (!empty($org_tracking)) echo view('partials/tracking', ['o' => $org_tracking]); ?>
 <?= I18n::js() ?>
 </head>

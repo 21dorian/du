@@ -1,10 +1,10 @@
 {
   "appId": "fr.entrevo.pro",
-  "appName": "Entrevo Pro",
+  "appName": "Foulo Pro",
   "webDir": "www",
   "android": {
     "allowMixedContent": false,
-    "backgroundColor": "#FAF9FE"
+    "backgroundColor": "#FBF9FC"
   },
   "server": {
     "androidScheme": "https",

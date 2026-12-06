@@ -19,7 +19,7 @@ function route_path(): string
         $p = '/' . trim(rawurldecode($uri), '/');
         // 2.5 : marque blanche — la racine d'un domaine personnalisé sert la page de l'organisateur
         if (in_array($p, ['/', '/evenements'], true) && class_exists('WhiteLabel') && ($wl = WhiteLabel::org())) $p = '/o/' . $wl['slug'];
-        // 3.0 : sous-domaine Entrevo Pay — toutes les adresses sont servies par l'espace cashless
+        // 3.0 : sous-domaine Foulo Pay — toutes les adresses sont servies par l'espace cashless
         elseif (class_exists('Pay') && Pay::isHost()) {
             $shared = ['/pay', '/assets', '/caisse', '/api/caisse', '/recu', '/paiement', '/commande', '/uploads', '/cron', '/connexion/code', '/mot-de-passe'];
             $keep = false; foreach ($shared as $x) if ($p === $x || str_starts_with($p, $x . '/')) $keep = true;
@@ -56,7 +56,7 @@ I18n::boot($path); // 4.2 : billetterie FR / EN
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 // 2.6 : application caisse native (Capacitor) — requêtes d'une autre origine, authentifiées par jeton d'appareil (sans cookie)
-if ($path === '/api/caisse' || $path === '/sante') { // 4.3 : /sante sert aussi au premier lancement de l'appli Entrevo Pro
+if ($path === '/api/caisse' || $path === '/sante') { // 4.3 : /sante sert aussi au premier lancement de l'appli Foulo Pro
     $origin = (string)($_SERVER['HTTP_ORIGIN'] ?? '');
     if (in_array($origin, ['capacitor://localhost', 'https://localhost', 'http://localhost', 'ionic://localhost'], true)) {
         header('Access-Control-Allow-Origin: ' . $origin);

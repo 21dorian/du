@@ -25,7 +25,7 @@ final class Wallet
 
     private static function rgb(string $hex): string
     {
-        $hex = preg_match('~^#[0-9a-f]{6}$~i', $hex) ? $hex : '#17112F';
+        $hex = preg_match('~^#[0-9a-f]{6}$~i', $hex) ? $hex : '#1B1033';
         return 'rgb(' . hexdec(substr($hex, 1, 2)) . ', ' . hexdec(substr($hex, 3, 2)) . ', ' . hexdec(substr($hex, 5, 2)) . ')';
     }
 
@@ -38,7 +38,7 @@ final class Wallet
         return [
             'formatVersion' => 1, 'passTypeIdentifier' => (string)setting('apple_pass_type'), 'teamIdentifier' => (string)setting('apple_team_id'),
             'serialNumber' => (string)$t['code'], 'organizationName' => (string)$org['name'], 'description' => 'Billet · ' . $ev['name'],
-            'logoText' => mb_substr((string)$ev['name'], 0, 30), 'backgroundColor' => self::rgb((string)($ev['ticket_color'] ?: '#17112F')), 'foregroundColor' => 'rgb(255, 255, 255)', 'labelColor' => 'rgb(230, 230, 235)',
+            'logoText' => mb_substr((string)$ev['name'], 0, 30), 'backgroundColor' => self::rgb((string)($ev['ticket_color'] ?: '#1B1033')), 'foregroundColor' => 'rgb(255, 255, 255)', 'labelColor' => 'rgb(230, 230, 235)',
             'relevantDate' => date('c', strtotime($start)), 'expirationDate' => date('c', strtotime((string)($ev['ends_at'] ?: $start)) + 12 * 3600),
             'barcodes' => [['format' => 'PKBarcodeFormatQR', 'message' => (string)$t['code'], 'messageEncoding' => 'iso-8859-1', 'altText' => (string)$t['code']]],
             'eventTicket' => [
@@ -87,7 +87,7 @@ final class Wallet
         $payload = [
             'eventTicketClasses' => [['id' => $class, 'issuerName' => mb_substr((string)$org['name'], 0, 60), 'eventName' => $fr((string)$ev['name']), 'reviewStatus' => 'UNDER_REVIEW',
                 'venue' => ['name' => $fr((string)($ev['venue'] ?: $ev['city'] ?: '—')), 'address' => $fr(trim(implode(', ', array_filter([(string)($ev['address'] ?? ''), (string)$ev['city']]))) ?: '—')],
-                'dateTime' => ['start' => date('c', strtotime($start))], 'hexBackgroundColor' => (string)($ev['ticket_color'] ?: '#17112F')]],
+                'dateTime' => ['start' => date('c', strtotime($start))], 'hexBackgroundColor' => (string)($ev['ticket_color'] ?: '#1B1033')]],
             'eventTicketObjects' => [array_filter(['id' => $iss . '.t' . preg_replace('~[^A-Za-z0-9]~', '', (string)$t['code']), 'classId' => $class, 'state' => 'ACTIVE',
                 'barcode' => ['type' => 'QR_CODE', 'value' => (string)$t['code'], 'alternateText' => (string)$t['code']],
                 'ticketHolderName' => trim(($t['first_name'] ?? '') . ' ' . ($t['last_name'] ?? '')) ?: null, 'ticketNumber' => (string)$o['ref'],

@@ -3,12 +3,12 @@ declare(strict_types=1);
 
 require_once APP . '/controllers/pos.php';
 
-/* 3.0 : Entrevo Pay — portail public du festivalier : retrouver sa carte, carte virtuelle, recharge, blocage, transfert, remboursement. */
+/* 3.0 : Foulo Pay — portail public du festivalier : retrouver sa carte, carte virtuelle, recharge, blocage, transfert, remboursement. */
 
 function portal_view(string $view, array $vars, string $title, ?array $ev = null): string
 {
-    $color = $ev ? (string)Pay::settings($ev)['brand_color'] : '#5B3DF5';
-    if (strtolower($color) === '#5e5ce6') $color = '#5B3DF5'; // 4.11 : ancienne couleur par défaut (charte Apple) jamais personnalisée
+    $color = $ev ? (string)Pay::settings($ev)['brand_color'] : '#E0156F';
+    if (strtolower($color) === '#5e5ce6') $color = '#E0156F'; // 4.11 : ancienne couleur par défaut (charte Apple) jamais personnalisée
     return view('pay/layout_portal', ['title' => $title, 'content' => view('pay/' . $view, $vars), 'color' => $color, 'ev' => $ev]);
 }
 

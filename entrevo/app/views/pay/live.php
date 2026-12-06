@@ -16,7 +16,7 @@ $max = max(array_merge(array_values($L['slots']), [1])); $topBar = max(array_mer
   <div class="card"><h2>Ventes par quart d'heure <small class="muted">· 6 dernières heures</small></h2>
     <div class="pbars" data-live-bars><?php foreach ($L['slots'] as $k => $v): ?><div title="<?= e($k . ' : ' . money($v)) ?>"><i style="height:<?= (int)round($v / $max * 100) ?>%"></i><small><?= e($k) ?></small></div><?php endforeach; ?></div></div>
   <div class="card"><h2>Moyens de paiement</h2>
-    <?php foreach (['cashless' => ['Cashless', '#5B3DF5'], 'card' => ['Carte', '#B9ACFF'], 'cash' => ['Espèces', '#12B886']] as $k => [$l, $c]): ?>
+    <?php foreach (['cashless' => ['Cashless', '#E0156F'], 'card' => ['Carte', '#F5B3CF'], 'cash' => ['Espèces', '#12B886']] as $k => [$l, $c]): ?>
       <div style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><span><?= $l ?></span><b><?= e(money($mt($k))) ?></b></div><div class="pmeter"><i style="width:<?= (int)round($mt($k) / $all * 100) ?>%;background:<?= $c ?>"></i></div></div>
     <?php endforeach; ?>
     <p class="pnote">Offert : <?= e(money($L['offered'])) ?> · Crédits staff : <?= e(money((int)($m['allowance']['offered'] ?? 0))) ?></p></div>

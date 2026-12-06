@@ -1,4 +1,4 @@
-/* Entrevo — éditeur de campagnes e-mail : blocs, aperçu en direct, compteur d'audience. */
+/* Foulo — éditeur de campagnes e-mail : blocs, aperçu en direct, compteur d'audience. */
 (function () {
   'use strict';
   var form = document.getElementById('camp-form');

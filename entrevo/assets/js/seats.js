@@ -1,4 +1,4 @@
-/* Entrevo — choix des places sur le plan de salle */
+/* Foulo — choix des places sur le plan de salle */
 (function () {
   'use strict';
   var form = document.getElementById('buy'); if (!form || !form.dataset.seatmap) return;

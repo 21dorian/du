@@ -1,4 +1,4 @@
-/* Entrevo — éditeur de plan de salle (organisateur) */
+/* Foulo — éditeur de plan de salle (organisateur) */
 (function () {
   'use strict';
   var field = document.getElementById('seatmap-json'); if (!field) return;

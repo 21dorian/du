@@ -71,18 +71,18 @@ final class Mailer
     public static function wrap(string $title, string $body): string
     {
         $wl = class_exists('WhiteLabel') ? WhiteLabel::mailOrg() : null;
-        $name = e($wl ? (string)$wl['name'] : (string)setting('platform_name', 'Entrevo'));
+        $name = e($wl ? (string)$wl['name'] : (string)setting('platform_name', 'Foulo'));
         $style = (string)setting('email_header', 'light');
-        $accent = e((string)(($wl['accent'] ?? null) ?: setting('email_accent') ?: '#17112F'));
+        $accent = e((string)(($wl['accent'] ?? null) ?: setting('email_accent') ?: '#1B1033'));
         $logoPath = $wl ? (string)($wl['logo'] ?? '') : (string)setting('platform_logo');
         $logo = $logoPath !== '' ? '<img src="' . e(abs_url('/' . ltrim($logoPath, '/'))) . '" alt="" width="32" height="32" style="border-radius:8px;vertical-align:middle;margin-right:10px">' : '';
-        $head = $style === 'dark' ? 'background:#17112F;color:#fff;' : ($style === 'color' ? 'background:' . $accent . ';color:#fff;' : 'background:#fff;color:#17112F;border-bottom:1px solid #ececf0;');
+        $head = $style === 'dark' ? 'background:#1B1033;color:#fff;' : ($style === 'color' ? 'background:' . $accent . ';color:#fff;' : 'background:#fff;color:#1B1033;border-bottom:1px solid #ececf0;');
         $sig = trim((string)setting('email_signature'));
         $foot = trim((string)setting('email_footer'));
         // les boutons noirs des modèles suivent la couleur choisie
-        if ($accent !== '#17112F') $body = str_replace('background:#17112F', 'background:' . $accent, $body);
+        if ($accent !== '#1B1033') $body = str_replace('background:#1B1033', 'background:' . $accent, $body);
         return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"></head>'
-            . '<body style="margin:0;background:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,Helvetica Neue,Helvetica,Arial,sans-serif;color:#17112F;-webkit-font-smoothing:antialiased">'
+            . '<body style="margin:0;background:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,Helvetica Neue,Helvetica,Arial,sans-serif;color:#1B1033;-webkit-font-smoothing:antialiased">'
             . '<div style="display:none;max-height:0;overflow:hidden">' . e($title) . '</div>'
             . '<div style="max-width:600px;margin:0 auto;padding:28px 14px">'
             . '<div style="' . $head . 'border-radius:18px 18px 0 0;padding:20px 28px;font-size:18px;font-weight:600;letter-spacing:-.01em">' . $logo . $name . '</div>'
@@ -129,10 +129,10 @@ final class Mailer
             . '<p><b>Tes billets sont en pièce jointe (PDF).</b> Montre le QR code à l\'entrée, sur ton téléphone ou imprimé. Un QR code = une entrée : garde-le pour toi.</p>'
             . '<table style="width:100%;border-collapse:collapse;font-size:14px">' . $rows . '</table>'
             . ($products ? '<p style="margin-top:14px">Avec ta commande : ' . e(implode(', ', array_map(fn($i) => $i['qty'] . ' × ' . $i['name'], $products))) . ' (à retirer sur place).</p>' : '')
-            . (!empty($ev['email_message']) ? '<div style="margin:18px 0;padding:14px 16px;background:#f6f4ef;border-left:4px solid #5B3DF5;white-space:pre-line">' . e($ev['email_message']) . '</div>' : '')
+            . (!empty($ev['email_message']) ? '<div style="margin:18px 0;padding:14px 16px;background:#f6f4ef;border-left:4px solid #E0156F;white-space:pre-line">' . e($ev['email_message']) . '</div>' : '')
             . (class_exists('Buyers') ? Buyers::calendarLinks($ev, $session) : '')
             . (class_exists('Buyers') ? '<p style="font-size:14px">Tes potes viennent aussi ? Envoie-leur ce lien : <a href="' . e(Buyers::inviteUrl($ev, $o)) . '">' . e(Buyers::inviteUrl($ev, $o)) . '</a></p>' : '')
-            . '<p style="margin-top:22px"><a href="' . e($link) . '" style="background:' . e(setting('primary_color', '#5B3DF5')) . ';color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;display:inline-block">Voir mes billets</a></p>'
+            . '<p style="margin-top:22px"><a href="' . e($link) . '" style="background:' . e(setting('primary_color', '#E0156F')) . ';color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;display:inline-block">Voir mes billets</a></p>'
             . '<p style="color:#777;font-size:13px">Une question sur l\'événement ? Écris à l\'organisateur : ' . e($org['name']) . ($org['email'] ? ' — ' . e($org['email']) : '') . '</p>';
         if (I18n::en()) $html = '<p>Hi ' . e($o['first_name']) . ',</p>'
             . '<p>You\'re all set! Order <b>' . e($o['ref']) . '</b>' . ($o['total'] > 0 ? ' (<b>' . e(money((int)$o['total'])) . '</b>)' : '') . '. All that\'s left is to come along.</p>'
@@ -141,8 +141,8 @@ final class Mailer
             . '<p><b>Your tickets are attached (PDF).</b> Show the QR code at the entrance, on your phone or printed. One QR code = one entry: keep it to yourself.</p>'
             . '<table style="width:100%;border-collapse:collapse;font-size:14px">' . $rows . '</table>'
             . ($products ? '<p style="margin-top:14px">With your order: ' . e(implode(', ', array_map(fn($i) => $i['qty'] . ' × ' . $i['name'], $products))) . ' (to collect on site).</p>' : '')
-            . (!empty($ev['email_message']) ? '<div style="margin:18px 0;padding:14px 16px;background:#f6f4ef;border-left:4px solid #5B3DF5;white-space:pre-line">' . e($ev['email_message']) . '</div>' : '')
-            . '<p style="margin-top:22px"><a href="' . e($link . '&lang=en') . '" style="background:' . e(setting('primary_color', '#5B3DF5')) . ';color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;display:inline-block">View my tickets</a></p>'
+            . (!empty($ev['email_message']) ? '<div style="margin:18px 0;padding:14px 16px;background:#f6f4ef;border-left:4px solid #E0156F;white-space:pre-line">' . e($ev['email_message']) . '</div>' : '')
+            . '<p style="margin-top:22px"><a href="' . e($link . '&lang=en') . '" style="background:' . e(setting('primary_color', '#E0156F')) . ';color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;display:inline-block">View my tickets</a></p>'
             . '<p style="color:#777;font-size:13px">Questions about the event? Contact the organiser: ' . e($org['name']) . ($org['email'] ? ' — ' . e($org['email']) : '') . '</p>';
         $pdf = TicketPdf::build($o, $ev, $org, $tickets);
         self::send((string)$o['email'], (I18n::en() ? 'Your tickets for ' : 'Tes billets pour ') . $ev['name'], $html, [['data' => $pdf, 'name' => 'billets-' . $o['ref'] . '.pdf']], $org['email'] ?? null);

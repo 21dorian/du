@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#17112F">
+<meta name="theme-color" content="#1B1033">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Scan · <?= e(setting('platform_name')) ?></title>
@@ -12,7 +12,7 @@
 <link rel="icon" href="<?= url('assets/img/icon.svg') ?>" type="image/svg+xml">
 <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
 <link rel="stylesheet" href="<?= asset('css/scan.css') ?>">
-<style>:root{--primary:<?= e(setting('primary_color', '#5B3DF5')) ?>}</style>
+<style>:root{--primary:<?= e(setting('primary_color', '#E0156F')) ?>}</style>
 </head>
 <body class="pub scan-app" data-base="<?= e(base_path()) ?>" data-logged="<?= $u ? '1' : '0' ?>" data-csrf="<?= e(csrf_token()) ?>" data-op="<?= !empty($_SESSION['scan_op']) ? '1' : '0' ?>" data-v="<?= e(app_version()) ?>">
 
@@ -154,7 +154,7 @@
     <button class="pick" id="m-sound"><b>Son</b><small id="m-sound-info"></small></button>
     <button class="pick" id="m-awake"><b>Écran toujours allumé</b><small id="m-awake-info"></small></button>
     <button class="pick" data-go="events"><b>Changer d'événement</b></button>
-    <button class="pick" id="m-home" hidden><b>Changer d'appli ou de site</b><small>Retour à l'accueil d'Entrevo Pro</small></button>
+    <button class="pick" id="m-home" hidden><b>Changer d'appli ou de site</b><small>Retour à l'accueil de Foulo Pro</small></button>
     <a class="pick" href="<?= url('/') ?>"><b>Retour au site</b></a>
     <form method="post" action="<?= url('/deconnexion') ?>" id="logout-form"><input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>"><button class="pick" style="width:100%"><b>Me déconnecter</b><small>Les passages pas encore envoyés seront perdus : synchronise avant.</small></button></form>
   </div>

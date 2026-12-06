@@ -51,7 +51,7 @@ final class Security
 
     public static function otpauth(array $u, string $secret): string
     {
-        $issuer = (string)setting('platform_name', 'Entrevo');
+        $issuer = (string)setting('platform_name', 'Foulo');
         return 'otpauth://totp/' . rawurlencode($issuer . ':' . $u['email']) . '?secret=' . $secret . '&issuer=' . rawurlencode($issuer) . '&digits=6&period=30';
     }
 

@@ -1,9 +1,8 @@
-/* Entrevo Scan — service worker : garde l'appli de contrôle disponible sans réseau. */
-var CACHE = 'entrevo-scan-v11';
-var scope = self.registration.scope; // ex. https://site.fr/  (dossier d'Entrevo)
+/* Foulo Scan — service worker : garde l'appli de contrôle disponible sans réseau. */
+var CACHE = 'entrevo-scan-v12';
+var scope = self.registration.scope; // ex. https://site.fr/  (dossier de Foulo)
 var SHELL = ['scan', 'assets/js/scan.js', 'assets/js/jsQR.js', 'assets/css/app.css', 'assets/css/scan.css',
-  'assets/img/icon.svg', 'assets/img/icon-192.png', 'assets/fonts/geist-sans-latin-400-normal.woff2', 'assets/fonts/geist-sans-latin-500-normal.woff2',
-  'assets/fonts/geist-sans-latin-600-normal.woff2', 'assets/fonts/unbounded-latin-600-normal.woff2'];
+  'assets/img/icon.svg', 'assets/img/icon-192.png', 'assets/fonts/schibsted-grotesk-latin-wght.woff2'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {

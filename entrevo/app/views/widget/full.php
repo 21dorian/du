@@ -7,7 +7,7 @@ $self = url('/widget/achat/' . $ev['slug']);
 ?><!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($ev['name']) ?> · Billetterie</title>
 <style>
-:root{--c:<?= e($ws['color']) ?>;--r:<?= (int)$ws['radius'] ?>px;--bg:<?= $dark ? '#16161a' : '#fff' ?>;--bg2:<?= $dark ? '#222228' : '#f5f5f7' ?>;--t:<?= $dark ? '#f5f5f7' : '#17112F' ?>;--m:<?= $dark ? '#a1a1aa' : '#6e6e73' ?>;--l:<?= $dark ? '#303038' : '#e5e5ea' ?>}
+:root{--c:<?= e($ws['color']) ?>;--r:<?= (int)$ws['radius'] ?>px;--bg:<?= $dark ? '#16161a' : '#fff' ?>;--bg2:<?= $dark ? '#222228' : '#f5f5f7' ?>;--t:<?= $dark ? '#f5f5f7' : '#1B1033' ?>;--m:<?= $dark ? '#a1a1aa' : '#6e6e73' ?>;--l:<?= $dark ? '#303038' : '#e5e5ea' ?>}
 *{box-sizing:border-box}html,body{margin:0;background:<?= $popup ? 'var(--bg)' : 'transparent' ?>;color:var(--t);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 .w{background:var(--bg);border:<?= $popup ? '0' : '1px solid var(--l)' ?>;border-radius:var(--r);overflow:hidden;max-width:640px;margin:0 auto}
 .hd{display:flex;gap:14px;align-items:center;padding:16px 18px;border-bottom:1px solid var(--l)}.hd img{width:64px;height:64px;object-fit:cover;border-radius:calc(var(--r) * .6)}
@@ -23,7 +23,7 @@ h3{margin:4px 0 10px;font-size:15px}
 .rate.off{opacity:.55}.badge{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--t);color:var(--bg);font-size:11px;font-weight:700;vertical-align:middle}
 .left{color:#e5372b;font-size:12.5px;font-weight:600}
 .q{display:flex;align-items:center;gap:6px;grid-column:2}.q button{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--l);background:var(--bg);color:var(--t);font-size:18px;cursor:pointer}
-.q button:hover{border-color:var(--c)}.q input{width:34px;text-align:center;border:0;background:transparent;color:var(--t);font:700 16px Geist,system-ui,sans-serif;-moz-appearance:textfield}.q input::-webkit-inner-spin-button{display:none}
+.q button:hover{border-color:var(--c)}.q input{width:34px;text-align:center;border:0;background:transparent;color:var(--t);font:700 16px Schibsted,system-ui,sans-serif;-moz-appearance:textfield}.q input::-webkit-inner-spin-button{display:none}
 .field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}.field label{font-size:13px;font-weight:600}
 input[type=text],input[type=email],input[type=tel],input[type=date],input[type=number]:not(.qi),select,textarea{width:100%;padding:11px 12px;border:1.5px solid var(--l);border-radius:12px;background:var(--bg);color:var(--t);font:inherit}
 input:focus,select:focus,textarea:focus{outline:0;border-color:var(--c)}
@@ -31,7 +31,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--c)}
 .chk{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin:8px 0}
 .promo{display:flex;gap:8px;margin-top:10px}.promo input{flex:1}
 .sum{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--bg2);font-size:14px}.sum div{display:flex;justify-content:space-between;gap:10px;padding:2px 0}.sum .tot{font-size:17px;font-weight:800;padding-top:6px;margin-top:6px;border-top:1px solid var(--l)}
-.btn{display:flex;width:100%;justify-content:center;align-items:center;gap:8px;margin-top:14px;padding:14px 20px;border:0;border-radius:999px;background:var(--c);color:#fff;font:600 16px Geist,system-ui,sans-serif;cursor:pointer;text-decoration:none}
+.btn{display:flex;width:100%;justify-content:center;align-items:center;gap:8px;margin-top:14px;padding:14px 20px;border:0;border-radius:999px;background:var(--c);color:#fff;font:600 16px Schibsted,system-ui,sans-serif;cursor:pointer;text-decoration:none}
 .btn[disabled]{opacity:.45;cursor:not-allowed}.btn.ghost{background:transparent;color:var(--t);border:1.5px solid var(--l)}
 .back{background:none;border:0;color:var(--m);cursor:pointer;font:inherit;padding:0;margin-bottom:8px}
 .err{background:#ffe9e7;color:#b3261e;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:10px}.err[hidden]{display:none}
@@ -102,7 +102,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--c)}
       <a class="btn" id="pdf" target="_blank" rel="noopener" href="#">Télécharger mes billets</a><a class="btn ghost" id="ord" target="_blank" rel="noopener" href="#">Gérer ma commande</a></div>
     <div class="err" id="e3" hidden></div>
   </section>
-  <div class="foot">Billetterie sécurisée <a href="<?= e(abs_url('/e/' . $ev['slug'])) ?>" target="_blank" rel="noopener"><?= e((string)setting('platform_name', 'Entrevo')) ?></a></div>
+  <div class="foot">Billetterie sécurisée <a href="<?= e(abs_url('/e/' . $ev['slug'])) ?>" target="_blank" rel="noopener"><?= e((string)setting('platform_name', 'Foulo')) ?></a></div>
 </div>
 <script>
 (function(){

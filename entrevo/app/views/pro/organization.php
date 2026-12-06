@@ -89,7 +89,7 @@
   'stripe-connect' => ['Paiement direct (Stripe Connect)', 'Les ventes arrivent directement sur ton compte'],
   'google-sheets' => ['Google Sheets', 'Commandes synchronisées dans un tableur'],
   'emailing-externe' => ['Mailchimp & Brevo', 'Tes inscrits envoyés vers ton outil d\'e-mailing'],
-  'zapier' => ['Zapier, Make & n8n', 'Relier Entrevo à 5 000 applis'],
+  'zapier' => ['Zapier, Make & n8n', 'Relier Foulo à 5 000 applis'],
   'pixels-avances' => ['Suivi publicitaire avancé', 'Conversions Meta, Google et TikTok côté serveur'],
 ]) ?>
 </div>

@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * 3.0 : Entrevo Pay — l'espace cashless séparé (sous-domaine pay.), inspiré de Weezpay et d'EasyTransac.
+ * 3.0 : Foulo Pay — l'espace cashless séparé (sous-domaine pay.), inspiré de Weezpay et d'EasyTransac.
  * - Même installation et même base que la billetterie : billets, bracelets et soldes restent liés.
  * - Sur le sous-domaine réglé par le super-admin (réglage pay_host), toutes les adresses sont servies par Pay ;
  *   ailleurs, Pay reste accessible sous /pay (développement, installation sans sous-domaine).
@@ -20,7 +20,7 @@ final class Pay
         'operator' => ['Exploitant', []],
     ];
     public const PROFILES = ['public' => 'Public', 'staff' => 'Staff & bénévoles', 'vip' => 'VIP', 'artist' => 'Artiste', 'press' => 'Presse', 'crew' => 'Technique'];
-    public const SETTINGS = ['transfer' => 1, 'virtual' => 1, 'self_block' => 1, 'refund_fee' => 0, 'topups' => '1000,2000,3000,5000', 'max_balance' => 50000, 'message' => '', 'brand_color' => '#5B3DF5'];
+    public const SETTINGS = ['transfer' => 1, 'virtual' => 1, 'self_block' => 1, 'refund_fee' => 0, 'topups' => '1000,2000,3000,5000', 'max_balance' => 50000, 'message' => '', 'brand_color' => '#E0156F'];
     public const TX = ['topup' => 'Recharge en ligne', 'cash' => 'Recharge espèces', 'card' => 'Recharge carte', 'sale' => 'Achat', 'refund' => 'Remboursement', 'undo' => 'Annulation',
         'deposit' => 'Retour de consigne', 'rembours' => 'Remboursement d\'achat', 'adjust' => 'Correction', 'gift' => 'Crédit offert', 'xfer_out' => 'Transfert envoyé', 'xfer_in' => 'Transfert reçu', 'move' => 'Report de bracelet'];
 

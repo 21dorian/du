@@ -49,7 +49,7 @@ function links_tab(string $id): string
                     . '<p style="font-size:16px"><a href="' . e($url) . '">' . e($url) . '</a></p>'
                     . ($promo ? '<p>Les personnes qui passent par ton lien profitent automatiquement du code <b>' . e($promo) . '</b>.</p>' : '')
                     . (input('reward') ? '<p>Ta récompense : ' . e((string)input('reward')) . '</p>' : '')
-                    . '<p><a href="' . e(abs_url('/ambassadeur/' . $token)) . '" style="display:inline-block;background:#17112F;color:#fff;padding:12px 20px;border-radius:980px;text-decoration:none">Suivre mes résultats</a></p>', [], $org['email'] ?? null);
+                    . '<p><a href="' . e(abs_url('/ambassadeur/' . $token)) . '" style="display:inline-block;background:#1B1033;color:#fff;padding:12px 20px;border-radius:980px;text-decoration:none">Suivre mes résultats</a></p>', [], $org['email'] ?? null);
             } catch (Throwable $e) { log_line('emails', 'Ambassadeur : ' . $e->getMessage()); }
         }
         back(['success' => 'Lien « ' . $name . ' » créé.']);

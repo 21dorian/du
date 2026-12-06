@@ -2,7 +2,7 @@
 $base = '/pro/evenements/' . $ev['id'];
 $first = null; foreach ($sessions as $x) if (strtotime((string)($x['ends_at'] ?: $x['starts_at'])) >= time() - 6 * 3600) { $first = $x; break; } if (!$first && $sessions) $first = $sessions[0]; ?>
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Guichet · <?= e($ev['name']) ?></title>
-<link rel="stylesheet" href="<?= asset('css/app.css') ?>"><style>:root{--primary:<?= e(setting('primary_color', '#5B3DF5')) ?>}</style>
+<link rel="stylesheet" href="<?= asset('css/app.css') ?>"><style>:root{--primary:<?= e(setting('primary_color', '#E0156F')) ?>}</style>
 <link rel="stylesheet" href="<?= asset('css/box.css') ?>"></head>
 <body class="box">
 <div class="bx-top"><a href="<?= url($base) ?>">← Retour</a><b>Guichet · <?= e($ev['name']) ?></b><span class="sp"></span><span class="bx-cap" id="cap"></span><a href="<?= url($base . '/caisse') ?>">Journal & clôture</a><a href="<?= url('/scan') ?>" target="_blank">Scan</a></div>

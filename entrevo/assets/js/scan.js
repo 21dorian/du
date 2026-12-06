@@ -1,4 +1,4 @@
-/* Entrevo Scan — contrôle d'accès (caméra, douchette, saisie), fonctionne hors ligne. */
+/* Foulo Scan — contrôle d'accès (caméra, douchette, saisie), fonctionne hors ligne. */
 (function () {
   'use strict';
   var body = document.body;
@@ -436,10 +436,10 @@
     }
     handle('NFC' + uid, 'nfc');
   }
-  window.addEventListener('entrevo-nfc', function (e) { onNfc(e.detail); }); // pont natif de l'appli Entrevo Pro
+  window.addEventListener('entrevo-nfc', function (e) { onNfc(e.detail); }); // pont natif de l'appli Foulo Pro
   function startNfc() {
     if (window.EntrevoNative && window.EntrevoNative.nfc) { try { window.EntrevoNative.nfc(true); } catch (e) {} $('m-nfc-info').textContent = 'Lecteur du téléphone actif'; return true; }
-    if (!('NDEFReader' in window)) { $('m-nfc-info').textContent = 'Pas de lecteur NFC accessible ici (Chrome Android ou appli Entrevo Pro)'; return false; }
+    if (!('NDEFReader' in window)) { $('m-nfc-info').textContent = 'Pas de lecteur NFC accessible ici (Chrome Android ou appli Foulo Pro)'; return false; }
     if (nfcReader) return true;
     try {
       nfcReader = new window.NDEFReader();

@@ -78,7 +78,7 @@ final class Alerts
 
     public static function send(string $key, string $level, string $title, string $body): array
     {
-        $name = (string)setting('platform_name', 'Entrevo');
+        $name = (string)setting('platform_name', 'Foulo');
         $done = [];
         foreach (array_filter(array_map('trim', preg_split('~[,;\s]+~', (string)(setting('alert_emails') ?: setting('contact_email'))))) as $to) {
             if (!is_email($to)) continue;

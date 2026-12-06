@@ -2,7 +2,7 @@
   "name": "entrevo-pro-native",
   "version": "4.8.0",
   "private": true,
-  "description": "Entrevo Pro : appli organisateur et contrôle d accès (Android, Capacitor)",
+  "description": "Foulo Pro : appli organisateur et contrôle d accès (Android, Capacitor)",
   "scripts": {
     "prepare-www": "node scripts/prepare-www.js",
     "android": "node scripts/prepare-www.js && npx cap sync android && node scripts/patch-android.js",

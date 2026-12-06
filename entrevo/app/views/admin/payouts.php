@@ -45,7 +45,7 @@
   <div class="card" id="emetteur">
     <h2>Compte émetteur</h2>
     <form method="post" class="stack"><?= csrf_field() ?><input type="hidden" name="action" value="sepa_settings">
-      <div class="field mb0"><label>Titulaire du compte</label><input name="sepa_name" value="<?= e((string)setting('sepa_name')) ?>" maxlength="70" placeholder="Ex. : Entrevo SAS"></div>
+      <div class="field mb0"><label>Titulaire du compte</label><input name="sepa_name" value="<?= e((string)setting('sepa_name')) ?>" maxlength="70" placeholder="Ex. : Foulo SAS"></div>
       <div class="grid2"><div class="field mb0"><label>IBAN</label><input name="sepa_iban" value="<?= e((string)setting('sepa_iban')) ?>" placeholder="FR76 …"></div><div class="field mb0"><label>BIC <small class="muted">(facultatif)</small></label><input name="sepa_bic" value="<?= e((string)setting('sepa_bic')) ?>"></div></div>
       <button class="btn btn-sm btn-light">Enregistrer</button>
       <small class="muted">Le fichier XML (norme SEPA pain.001) s'importe dans l'espace pro de ta banque : « Virements groupés » ou « Remise de fichier ».</small>

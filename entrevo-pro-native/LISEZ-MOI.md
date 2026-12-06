@@ -1,4 +1,4 @@
-# Entrevo Pro (Android)
+# Foulo Pro (Android)
 
 L'application des organisateurs et des équipes de contrôle. Au premier lancement, on saisit l'adresse de la billetterie
 puis on choisit :

@@ -24,7 +24,7 @@
     const badge = { annonce: D.price, derniers: D.left !== null && D.left < 200 ? 'Plus que ' + D.left + ' places' : 'Dernières places', jourj: 'C\'est ce soir', complet: 'Complet' }[mode];
     document.querySelectorAll('canvas[data-format]').forEach(cv => {
       const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, land = W > H, u = Math.min(W, H) / 1080;
-      const dark = style !== 'light', bg = dark ? '#0b0b0f' : '#f5f5f7', ink = dark ? '#ffffff' : '#17112F', sub = dark ? 'rgba(255,255,255,.72)' : '#6e6e73';
+      const dark = style !== 'light', bg = dark ? '#0b0b0f' : '#f5f5f7', ink = dark ? '#ffffff' : '#1B1033', sub = dark ? 'rgba(255,255,255,.72)' : '#6e6e73';
       ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
       const pad = 72 * u;
       // image
@@ -41,7 +41,7 @@
       const block = (y, on) => {
         const t = on ? (f) => f() : () => {};
         if (badge) { ctx.font = '600 ' + 30 * u + 'px ' + font; const bw = ctx.measureText(badge).width + 44 * u; rr(ctx, tx, y, bw, 58 * u, 29 * u);
-        ctx.fillStyle = mode === 'complet' ? '#d70015' : (dark || style === 'photo' ? '#fff' : '#17112F'); t(() => ctx.fill()); ctx.fillStyle = mode === 'complet' ? '#fff' : (dark || style === 'photo' ? '#17112F' : '#fff'); T(badge, tx + 22 * u, y + 13 * u); y += 90 * u; }
+        ctx.fillStyle = mode === 'complet' ? '#d70015' : (dark || style === 'photo' ? '#fff' : '#1B1033'); t(() => ctx.fill()); ctx.fillStyle = mode === 'complet' ? '#fff' : (dark || style === 'photo' ? '#1B1033' : '#fff'); T(badge, tx + 22 * u, y + 13 * u); y += 90 * u; }
       if (tag) { ctx.font = '500 ' + 34 * u + 'px ' + font; ctx.fillStyle = photoSub; T(tag, tx, y); y += 54 * u; }
       const size = (land ? 64 : (W === H ? 76 : 88)) * u; ctx.font = '700 ' + size + 'px ' + font; ctx.fillStyle = photoInk;
       wrap(ctx, D.name, tw).slice(0, 3).forEach(l => { T(l, tx, y); y += size * 1.08; });

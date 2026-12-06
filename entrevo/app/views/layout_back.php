@@ -130,7 +130,7 @@ if ($area === 'admin') {
             ['controle-pro', '/pro/pc', 'PC sécurité', $I['radar']],
             ['staff', '/pro/benevoles', 'Bénévoles & staff', $I['hand']],
             ['artistes', '/pro/artistes', 'Artistes & planning', $I['mic']],
-            ['cashless', '/pro/cashless', 'Entrevo Pay ↗', $I['wallet']],
+            ['cashless', '/pro/cashless', 'Foulo Pay ↗', $I['wallet']],
             ['objets-trouves', '/pro/objets-trouves', 'Objets trouvés', $I['box']],
         ]],
         ['Gestion', [
@@ -171,7 +171,7 @@ $pname = (string)setting('platform_name');
 <title><?= e($title) ?> · <?= e($pname) ?></title>
 <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
 <link rel="icon" href="<?= asset('img/icon.svg') ?>" type="image/svg+xml">
-<style>:root{--primary:<?= e(setting('primary_color', '#5B3DF5')) ?>}</style>
+<style>:root{--primary:<?= e(setting('primary_color', '#E0156F')) ?>}</style>
 </head>
 <body class="back<?= !empty($evnav) ? ' has-evnav' : '' ?>"><a class="skip-link" href="#contenu">Aller au contenu</a>
 <input type="checkbox" id="menu" class="menu-toggle" hidden>

@@ -22,7 +22,7 @@ $evLink = fn($slug) => Pay::url('/pro/e/' . $ev['id'] . ($slug !== '' ? '/' . $s
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= e($title) ?> · Entrevo Pay</title>
+<title><?= e($title) ?> · Foulo Pay</title>
 <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
 <link rel="stylesheet" href="<?= asset('css/pay.css') ?>">
 <link rel="icon" href="<?= asset('img/pay.svg') ?>" type="image/svg+xml">
@@ -30,7 +30,7 @@ $evLink = fn($slug) => Pay::url('/pro/e/' . $ev['id'] . ($slug !== '' ? '/' . $s
 <body class="back pay"><a class="skip-link" href="#contenu">Aller au contenu</a>
 <input type="checkbox" id="menu" class="menu-toggle" hidden>
 <aside class="pay-side">
-  <a class="pay-brand" href="<?= Pay::url('/pro', ['tous' => 1]) ?>"><span class="pay-logo"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9"/><g transform="translate(6.2 6.2) scale(.7)"><circle class="lg-track" cx="14" cy="14" r="10.5"/><path class="lg-arc" d="M14 3.5a10.5 10.5 0 0 1 10.2 13"/><circle class="lg-dot" cx="24.2" cy="16.5" r="2.5"/></g></svg></span><span><b>Entrevo Pay</b><small><?= e($org['name']) ?></small></span></a>
+  <a class="pay-brand" href="<?= Pay::url('/pro', ['tous' => 1]) ?>"><span class="pay-logo"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9"/><g transform="translate(6.2 6.2) scale(.7)"><circle class="lg-band" cx="14" cy="14" r="9.5"/><rect class="lg-clip" x="17.2" y="17.2" width="7" height="7" rx="1.6" transform="rotate(45 20.7 20.7)"/></g></svg></span><span><b>Foulo Pay</b><small><?= e($org['name']) ?></small></span></a>
   <?php if ($ev): ?>
     <details class="pay-evsel"><summary><span class="dot<?= (int)$ev['cashless_enabled'] ? ' on' : '' ?>"></span><span class="grow"><b><?= e($ev['name']) ?></b><small><?= e(fr_date($ev['starts_at'], false)) ?></small></span><i>▾</i></summary>
       <div class="pay-evlist"><?php foreach ($events as $x): ?><a href="<?= Pay::url('/pro/e/' . $x['id']) ?>" class="<?= (int)$x['id'] === (int)$ev['id'] ? 'on' : '' ?>"><?= e($x['name']) ?><small><?= e(fr_date($x['starts_at'], false)) ?></small></a><?php endforeach; ?>
@@ -54,7 +54,7 @@ $evLink = fn($slug) => Pay::url('/pro/e/' . $ev['id'] . ($slug !== '' ? '/' . $s
       <a href="<?= Pay::url('') ?>" target="_blank">Portail public</a>
       <form method="post" action="<?= Pay::url('/deconnexion') ?>"><?= csrf_field() ?><button class="linklike">Déconnexion</button></form>
     </div>
-    <small class="ver">Entrevo Pay · v<?= e(app_version()) ?></small>
+    <small class="ver">Foulo Pay · v<?= e(app_version()) ?></small>
   </div>
 </aside>
 <label for="menu" class="menu-btn" aria-label="Menu"><span></span><span></span><span></span></label>

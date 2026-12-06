@@ -74,7 +74,7 @@ final class Features
             'affiliation' => ['cat' => 'market', 'emoji' => '', 'name' => 'Ambassadeurs & affiliation', 'status' => 'soon', 'eta' => '2027',
                 'pitch' => 'Donne un lien perso à tes ambassadeurs et récompense ceux qui vendent le plus.',
                 'points' => ['Lien de suivi par ambassadeur', 'Classement des meilleurs vendeurs', 'Récompenses : invitations, réductions, commissions']],
-            'decouverte' => ['cat' => 'market', 'emoji' => '', 'name' => 'Place de marché Entrevo', 'status' => 'soon', 'eta' => '2027',
+            'decouverte' => ['cat' => 'market', 'emoji' => '', 'name' => 'Place de marché Foulo', 'status' => 'soon', 'eta' => '2027',
                 'pitch' => 'Tes événements mis en avant auprès de tout le public de la plateforme, par ville et par thème.',
                 'points' => ['Pages par ville et par catégorie', 'Recommandations personnalisées', 'Mise en avant sponsorisée']],
             'avis' => ['cat' => 'market', 'emoji' => '', 'name' => 'Avis & questionnaire de satisfaction', 'status' => 'soon', 'eta' => '2027',
@@ -135,7 +135,7 @@ final class Features
             'api' => ['cat' => 'connect', 'emoji' => '', 'name' => 'API & webhooks', 'status' => 'on', 'url' => '/pro/organisation', 'pitch' => 'Accès à tes données et notifications temps réel pour tes outils.'],
             'import' => ['cat' => 'connect', 'emoji' => '', 'name' => 'Import de billets externes', 'status' => 'on', 'url' => '/pro/evenements', 'pitch' => 'Contrôle aussi les billets vendus ailleurs.'],
             'zapier' => ['cat' => 'connect', 'emoji' => '', 'name' => 'Zapier, Make & n8n', 'status' => 'soon', 'eta' => '2027',
-                'pitch' => 'Branche Entrevo à 5 000 applis sans coder : Google Sheets, Mailchimp, Slack…',
+                'pitch' => 'Branche Foulo à 5 000 applis sans coder : Google Sheets, Mailchimp, Slack…',
                 'points' => ['Déclencheurs : nouvelle commande, nouveau scan', 'Actions : créer une invitation, un code promo']],
             'google-wallet' => ['cat' => 'connect', 'emoji' => '', 'name' => 'Billets Apple & Google Wallet', 'status' => 'soon', 'eta' => 'Printemps 2027',
                 'pitch' => 'Le billet directement dans le portefeuille du téléphone, avec rappel automatique le jour J.',
@@ -189,7 +189,7 @@ final class Features
             // connecter
             'google-sheets' => $x('connect', '', 'Synchro Google Sheets', 'Les commandes et participants qui se remplissent tout seuls dans un tableur partagé.', ['Mise à jour en temps réel', 'Choix des colonnes']),
             'emailing-externe' => $x('connect', '', 'Mailchimp & Brevo', 'Envoi automatique des contacts consentants vers ton outil d\'e-mailing habituel.', ['Synchro des inscrits aux actus', 'Étiquettes par événement']),
-            'app-orga' => $x('connect', '', 'Appli mobile organisateur', 'Ventes en direct, alertes, vente rapide et message express, sur ton téléphone (web ou APK Entrevo Pro).', ['Notifications : vente, palier, complet, remboursement, jauge', 'Vente rapide au guichet', 'Ouvrir ou clôturer les ventes']),
+            'app-orga' => $x('connect', '', 'Appli mobile organisateur', 'Ventes en direct, alertes, vente rapide et message express, sur ton téléphone (web ou APK Foulo Pro).', ['Notifications : vente, palier, complet, remboursement, jauge', 'Vente rapide au guichet', 'Ouvrir ou clôturer les ventes']),
         ];
     }
 

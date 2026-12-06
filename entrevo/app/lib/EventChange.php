@@ -357,7 +357,7 @@ final class EventChange
             foreach (array_filter(explode(',', (string)$c['options'])) as $k) $list[] = '<li>' . e(self::choiceText($c, $k, $amount)) . '</li>';
             $link = abs_url('/commande/' . $o['ref'] . '/choix', ['t' => $o['token']]);
             $html .= '<p>Tu peux choisir :</p><ul>' . implode('', $list) . '</ul>'
-                . '<p><a href="' . e($link) . '" style="display:inline-block;background:#5B3DF5;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:600">Faire mon choix</a></p>'
+                . '<p><a href="' . e($link) . '" style="display:inline-block;background:#E0156F;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:600">Faire mon choix</a></p>'
                 . '<p style="color:#555">Tu as jusqu\'au <b>' . e(fr_date((string)$c['deadline'])) . '</b>. Sans réponse, on appliquera : ' . e(mb_strtolower(self::choiceText($c, (string)$c['default_choice'], $amount))) . '.</p>';
         } elseif ($c['kind'] === 'postpone' && !$outcome) {
             $html .= '<p>Tes billets restent valables pour la nouvelle date, avec les mêmes QR codes : tu n\'as rien à faire. On te les renvoie à jour.</p>';
