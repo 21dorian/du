@@ -23,6 +23,10 @@ var views := {
 	"entree": [Vector3(0, 3, 80), 0.3, -0.22, 45.0],
 	"aerien": [Vector3(5, 0, -5), 0.2, -1.2, 230.0],
 	"route": [Vector3(-8, 0, 104), 0.55, -0.42, 62.0],
+	"plan": [Vector3(4, 0, 30), 0.0, -1.45, 300.0],
+	"issue": [Vector3(-96, 0, 30), PI / 2 + 0.55, -0.32, 30.0],
+	"evac": [Vector3(25, 0, 82), PI - 0.35, -0.6, 80.0],
+	"fosse": [Vector3(-48, 0, -48), PI / 4 + 0.2, -0.42, 48.0],
 	"files": [Vector3(0, 0, 98), 0.12, -0.62, 36.0],
 	"passage": [Vector3(0, 0, 121), 0.85, -0.32, 30.0],
 	"gare": [Vector3(6, 0, 138), PI + 0.5, -0.5, 52.0],
@@ -54,17 +58,38 @@ func _ready() -> void:
 	ui.showcase.connect(_start_visit)
 	ui.to_menu.connect(_go_menu)
 	ui.quality.connect(set_quality)
+	ui.view_req.connect(_set_view)
 	if args.has("hour"):
 		hour = float(args["hour"])
 	if args.has("play"):
 		_start_game("Les Nuits du Parc", 1, 3)
-		_demo_layout()
+		if args.has("auto"):
+			game.planner.auto_all()
+			var cnt := {}
+			for b in game.buildings:
+				cnt[b.id] = cnt.get(b.id, 0) + 1
+			print("auto: ", cnt, " argent=", game.money, " prévision=", game.forecast(), " UP=", game.safety.exit_up(), "/", game.safety.need_up())
+			print("checklist: ", game.checklist())
+			print("staff: ", game.staff)
+		else:
+			_demo_layout()
 		if args.has("open"):
 			game.open_doors()
 			game.speed = 1
 			if args.has("jump"):
+				var evac_h := float(args.get("evac", "99"))
 				while game.phase == "open" and game.minute < float(args["jump"]) * 60.0:
 					game._tick()
+					if game.minute >= evac_h * 60.0 and not game.safety.active():
+						evac_h = 99.0
+						game.safety.start_general("exercice")
+					if args.has("evac_end") and game.safety.can_end() and game.safety.E.get("swept", {}).size() >= 6:
+						if args["evac_end"] == "cancel":
+							game.safety.cancel_day()
+						else:
+							game.safety.resume()
+					if args.has("trace") and int(game.minute) % int(args.get("trace", "60")) == 0:
+						_trace()
 				game.speed = 0
 				game._update_crowd_visuals()
 				ui.refresh()
@@ -76,11 +101,20 @@ func _ready() -> void:
 			game.update_ghost(get_viewport().get_visible_rect().size * Vector2(0.55, 0.5))
 		if args.has("sel"):
 			game.select(game.buildings[int(args["sel"])])
+		if args.has("selat"):
+			var xz: PackedStringArray = args["selat"].split(",")
+			var best = null; var bd := INF
+			for b in game.buildings:
+				var d: float = Vector2(b.pos.x, b.pos.z).distance_to(Vector2(float(xz[0]), float(xz[1])))
+				if d < bd:
+					bd = d; best = b
+			game.select(best)
 		if args.has("dlg"):
 			match args["dlg"]:
 				"staff": ui._staff_dialog()
 				"access": ui._access_dialog()
 				"transport": ui._transport_dialog()
+				"safety": ui._safety_dialog()
 	elif args.has("visit"):
 		_start_visit()
 	else:
@@ -95,6 +129,22 @@ func _ready() -> void:
 		_shoot(args["shot"], int(args.get("frames", "40")), float(args.get("wait", "0")))
 	if args.has("test"):
 		_selftest(float(args["test"]))
+
+func _trace() -> void:
+	var st := []
+	for b in game.buildings:
+		if Catalog.is_stage(b.id):
+			st.append("%s %d/%d p%.0f" % [b.id.substr(6), b.aud, b.cap, b.get("press", 0.0)])
+	var ev := ""
+	if game.safety.active():
+		var E: Dictionary = game.safety.E
+		var dq := 0.0
+		for k in E.get("doors", {}):
+			dq += E.doors[k].q
+		ev = " EVAC %s in=%d portes=%d dehors=%d rass=%d panique=%.2f blessés=%d manquants=%d" % [E.get("phase", ""), game.present, dq, E.get("out", 0), E.get("assembled", 0), E.get("panic", 0), E.get("injured", 0), E.get("missing", 0)]
+	if int(game.minute) % 240 == 0: print("   incidents: ", game.stats.incidents)
+	print("%s pres=%d sat=%d waits b%.0f m%.0f t%.0f e%.0f sec=%.2f malus=%.1f abandons=%d bag=%d mal=%d | %s%s" % [game.clock_text(), game.present, game.sat,
+		game.waits.boire, game.waits.manger, game.waits.toilettes, game.waits.eau, game.sec_ratio, game.malus, game.stats.abandons, game.stats.bagarres, game.stats.malaises, ", ".join(st), ev])
 
 func _selftest(secs: float) -> void:
 	var t := 0.0
@@ -172,6 +222,8 @@ func _start_game(name: String, diff: int, days: int) -> void:
 	_new_play_world()
 	game.new_game(name, diff, days)
 	ui.show_hud(game)
+	if ui.auto_new and not args.has("play"):
+		game.planner.auto_all()
 
 func _continue_game() -> void:
 	_new_play_world()
@@ -198,7 +250,11 @@ func _demo_layout() -> void:
 		["lampadaire", Vector3(-25, 0, 15), 0.0], ["lampadaire", Vector3(25, 0, 10), 0.0], ["lampadaire", Vector3(-40, 0, 0), 0.0],
 		["lampadaire", Vector3(50, 0, 0), 0.0], ["lampadaire", Vector3(-10, 0, 55), 0.0], ["lampadaire", Vector3(10, 0, 60), 0.0],
 		["lampadaire", Vector3(-60, 0, 30), 0.0], ["lampadaire", Vector3(30, 0, 45), 0.0], ["lampadaire", Vector3(-20, 0, 30), 0.0],
-		["chill", Vector3(15, 0, 50), PI], ["entryS", Vector3(-70, 0, 76), 0.0],
+		["chill", Vector3(15, 0, 50), PI],
+		["exitL", Vector3(-98, 0, -40), -PI / 2], ["exitL", Vector3(-98, 0, 30), -PI / 2], ["exitL", Vector3(108, 0, 40), PI / 2],
+		["exitL", Vector3(108, 0, -60), PI / 2], ["exit", Vector3(40, 0, 76), 0.0], ["exit", Vector3(-40, 0, -92), PI],
+		["assembly", Vector3(-120, 0, 100), 0.0], ["assembly", Vector3(50, 0, 100), 0.0], ["assembly", Vector3(90, 0, 100), 0.0],
+		["entryS", Vector3(-70, 0, 76), 0.0],
 		["parking", Vector3(0, 0, 194), 0.0], ["parking", Vector3(0, 0, 238), 0.0], ["parking", Vector3(103, 0, 238), 0.0], ["parking", Vector3(-103, 0, 238), 0.0]]
 	for e in L:
 		var why: String = game.can_place(e[0], e[1], e[2])
@@ -230,9 +286,14 @@ func _shoot(path: String, frames: int, wait := 0.0) -> void:
 	print("capture: ", path)
 	get_tree().quit()
 
+var plan_view := false
 func _set_view(n: String) -> void:
 	if not views.has(n):
 		return
+	if n == "plan" and plan_view and cam.projection == Camera3D.PROJECTION_ORTHOGONAL:
+		n = "vue"
+	plan_view = n == "plan"
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL if plan_view else Camera3D.PROJECTION_PERSPECTIVE
 	var v: Array = views[n]
 	target = v[0]; yaw = v[1]; pitch = v[2]; dist = v[3]
 
@@ -332,6 +393,8 @@ func _update_cam() -> void:
 	var p := target + off
 	p.y = maxf(p.y, 1.6)
 	cam.look_at_from_position(p, target, Vector3.UP)
+	if cam.projection == Camera3D.PROJECTION_ORTHOGONAL:
+		cam.size = dist * 0.9
 
 func _unhandled_input(e: InputEvent) -> void:
 	if mode == "play" and game:

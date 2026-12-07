@@ -335,22 +335,30 @@ func _queue_points(b: Dictionary, Q: Dictionary) -> Array:
 func rebuild_static() -> void:
 	for c in fence_node.get_children():
 		c.queue_free()
-	var gaps := []
+	var G: Dictionary = game.safety.gaps() if game.get("safety") else {"s": [], "n": [], "w": [], "e": []}
 	for b in entries():
 		var Q := layout(b)
-		gaps.append([b.pos.x - Q.SW / 2 - 0.9, b.pos.x + Q.SW / 2 + 0.9])
-	gaps.sort_custom(func(x, y): return x[0] < y[0])
+		G.s.append([b.pos.x - Q.SW / 2 - 0.9, b.pos.x + Q.SW / 2 + 0.9])
 	var prev: Node3D = world.root
 	world.root = fence_node
-	var cur := SITE_X0
-	for g in gaps:
-		if g[0] > cur + 0.5:
-			world.heras_line([Vector3(cur, 0, FENCE_Z), Vector3(g[0], 0, FENCE_Z)], 2.0, true)
-		cur = maxf(cur, g[1])
-	if cur < SITE_X1 - 0.5:
-		world.heras_line([Vector3(cur, 0, FENCE_Z), Vector3(SITE_X1, 0, FENCE_Z)], 2.0, true)
+	var z0 := -92.0
+	# périmètre complet, avec les ouvertures des entrées et des issues de secours
+	_fence_side(G.s, SITE_X0, SITE_X1, func(a): return Vector3(a, 0, FENCE_Z))
+	_fence_side(G.n, SITE_X0, SITE_X1, func(a): return Vector3(a, 0, z0))
+	_fence_side(G.w, z0, FENCE_Z, func(a): return Vector3(SITE_X0, 0, a))
+	_fence_side(G.e, z0, FENCE_Z, func(a): return Vector3(SITE_X1, 0, a))
 	world.root = prev
 	_rebuild_road()
+
+func _fence_side(gaps: Array, lo: float, hi: float, P3: Callable) -> void:
+	gaps.sort_custom(func(x, y): return x[0] < y[0])
+	var cur := lo
+	for g in gaps:
+		if g[0] > cur + 0.5:
+			world.heras_line([P3.call(cur), P3.call(g[0])], 2.0, true)
+		cur = maxf(cur, g[1])
+	if cur < hi - 0.5:
+		world.heras_line([P3.call(cur), P3.call(hi)], 2.0, true)
 
 func crossings() -> Array:
 	var xs := []
@@ -542,7 +550,12 @@ func _cstate(id: String) -> Dictionary:
 func arrive(n: float, from_x := INF) -> void:
 	arr_rate = lerpf(arr_rate, n, 0.2)
 	var es := entries().filter(func(b): return not b.ent.closed)
-	if es.is_empty() or n <= 0.0:
+	if n <= 0.0:
+		return
+	if es.is_empty():
+		# entrées fermées (évacuation) : les arrivants restent dehors avec le public évacué
+		if game.safety and game.safety.general():
+			game.safety.E.out += n
 		return
 	var ws := []
 	var tot := 0.0

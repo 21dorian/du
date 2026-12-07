@@ -1,6 +1,8 @@
 ## Interface : menu principal, nouvelle partie, options, HUD de jeu, construction, billetterie, bilans.
 extends CanvasLayer
 
+signal view_req(name: String)
+var auto_new := true
 signal start_game(name: String, diff: int, days: int)
 signal continue_game
 signal showcase
@@ -194,6 +196,12 @@ func _new_game_dialog() -> void:
 	dd.add_item("1 jour"); dd.add_item("3 jours (week-end)"); dd.add_item("5 jours")
 	dd.select(1)
 	v.add_child(dd)
+	var ac := CheckBox.new()
+	ac.text = "La régie prépare le site (scènes, services, évacuation, personnel)"
+	ac.tooltip_text = "Implantation complète dimensionnée pour le public prévu. Tout reste modifiable : déplacer, démonter, ajouter."
+	ac.button_pressed = auto_new
+	ac.toggled.connect(func(on: bool): auto_new = on)
+	v.add_child(ac)
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_END
 	h.add_theme_constant_override("separation", 10)
@@ -222,6 +230,7 @@ func _options_dialog() -> void:
 	v.add_child(_button("Fermer", close_modals))
 
 # ---------------------------------------------------------------- HUD
+var safety_btn: Button
 func show_hud(g: Node) -> void:
 	game = g
 	menu_root.visible = false
@@ -237,7 +246,7 @@ func show_hud(g: Node) -> void:
 	top.add_theme_stylebox_override("panel", _sb(BG, 0, Color(1, 1, 1, 0.06), 1, 12))
 	hud_root.add_child(top)
 	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 16)
+	hb.add_theme_constant_override("separation", 11)
 	top.add_child(hb)
 	for k in ["nom", "jour", "heure", "argent", "public", "satisf", "secu", "rep"]:
 		var l := _label("", 15 if k != "nom" else 17, ACC if k == "nom" else Color(0.92, 0.93, 0.95))
@@ -252,7 +261,12 @@ func show_hud(g: Node) -> void:
 	hb.add_child(_button("Personnel", _staff_dialog, 14))
 	hb.add_child(_button("Accès", _access_dialog, 14))
 	hb.add_child(_button("Navettes", _transport_dialog, 14))
+	safety_btn = _button("Sécurité", _safety_dialog, 14)
+	hb.add_child(safety_btn)
 	hb.add_child(_button("Billets", _ticket_dialog, 14))
+	hb.add_child(_button("Plan", func():
+		game.safety.show_plan(true)
+		emit_signal("view_req", "plan"), 14))
 	hb.add_child(_button("Menu", pause_menu, 14))
 	# notifications
 	notif_box = VBoxContainer.new()
@@ -300,6 +314,9 @@ func show_hud(g: Node) -> void:
 	hint.offset_top = 60; hint.offset_bottom = 84
 	game.notify.connect(add_notif)
 	game.changed.connect(refresh)
+	game.changed.connect(func():
+		if game.phase == "prep" and game.selected == null and not has_modal():
+			refresh_info())
 	game.day_report.connect(_report_dialog)
 	game.selection_changed.connect(func(_b): refresh_info())
 	refresh()
@@ -348,7 +365,7 @@ func refresh() -> void:
 	lbl.argent.text = Catalog.euros(game.money)
 	lbl.argent.add_theme_color_override("font_color", Color(1, 0.4, 0.35) if game.money < 0 else Color(0.92, 0.93, 0.95))
 	if game.phase == "open":
-		lbl.public.text = "Public %d/%d · file %d (%d min)" % [game.present, game.expected, game.entry_queue, game.access.wait_min()]
+		lbl.public.text = "Public %d/%d" % [game.present, game.expected] + ((" · file %d (%d min)" % [game.entry_queue, game.access.wait_min()]) if game.entry_queue >= 50 else "")
 	else:
 		lbl.public.text = "Prévision %d" % game.forecast()
 	lbl.satisf.text = "Satisfaction %d%%" % game.sat
@@ -363,12 +380,20 @@ func refresh() -> void:
 		catalog_panel.visible = false
 	phase_btn.visible = game.phase == "prep"
 	phase_btn.text = "OUVRIR LES PORTES  (jour %d)" % game.day
-	if game.placing != "":
+	var S: Node = game.safety
+	safety_btn.add_theme_color_override("font_color", Color(1, 0.35, 0.3) if S.active() or not S.fire.is_empty() else Color(0.92, 0.93, 0.95))
+	if S.general():
+		hint.text = "CODE ROUGE — %s" % _evac_line()
+		hint.add_theme_color_override("font_color", Color(1, 0.45, 0.4))
+	elif game.placing != "":
+		hint.remove_theme_color_override("font_color")
 		var it: Dictionary = Catalog.item(game.placing)
 		hint.text = "%s — %s   ·   clic gauche : poser · R : tourner · Maj : poser plusieurs · Échap : annuler" % [it.nom, Catalog.euros(it.cout)]
 	elif game.phase == "prep":
+		hint.remove_theme_color_override("font_color")
 		hint.text = "Cliquez une installation pour la gérer · Choisissez une catégorie en bas pour construire"
 	else:
+		hint.remove_theme_color_override("font_color")
 		hint.text = ""
 	if game.phase == "open" and Engine.get_frames_drawn() % 2 == 0:
 		refresh_info()
@@ -413,9 +438,14 @@ func refresh_info() -> void:
 		_hub_info(b)
 	elif b.id.begins_with("parking"):
 		_lot_info(b)
+	elif Catalog.is_exit(b.id):
+		_exit_info(b)
+	elif b.id == "assembly":
+		_assembly_info(b)
 	elif Catalog.is_stage(b.id):
 		info_box.add_child(_label("Capacité de la fosse : %d personnes" % b.cap))
-		info_box.add_child(_label("Public actuel : %d" % b.aud))
+		info_box.add_child(_label("Public actuel : %d (%d %%)" % [b.aud, b.aud * 100.0 / maxf(1.0, b.cap)]))
+		_stage_safety(b)
 		if b.cut > 0:
 			info_box.add_child(_label("COUPURE DE COURANT", 15, Color(1, 0.4, 0.3)))
 		info_box.add_child(_label("Programmation du jour", 15, ACC))
@@ -448,6 +478,9 @@ func refresh_info() -> void:
 
 func _site_overview() -> void:
 	info_box.add_child(_label("Tableau de bord", 19, ACC))
+	var SF: Node = game.safety
+	if SF.active() or not SF.fire.is_empty():
+		_evac_panel(info_box)
 	var need: float = game.power_need(); var prod: float = game.power_prod()
 	info_box.add_child(_label("Électricité : %d / %d kVA" % [need, prod], 15, _col(prod - need, 50, -1)))
 	if game.phase == "open":
@@ -458,7 +491,8 @@ func _site_overview() -> void:
 		info_box.add_child(_label("Débordement des fosses : %d%%" % (game.overflow_ratio * 100), 15, _col(-game.overflow_ratio, 0, -0.3)))
 		for b in game.buildings:
 			if Catalog.is_stage(b.id):
-				info_box.add_child(_label("%s : %d / %d" % [Catalog.item(b.id).nom, b.aud, b.cap], 14))
+				var pr: float = b.get("press", 0.0)
+				info_box.add_child(_label("%s : %d / %d%s" % [Catalog.item(b.id).nom, b.aud, b.cap, ("  · pression %d" % pr) if pr >= 10 else ""], 14, _col(-pr, -10, -70)))
 		var T: Node = game.transport
 		var cars := 0.0
 		for lb in T.lots_list():
@@ -474,6 +508,20 @@ func _site_overview() -> void:
 		info_box.add_child(_label("Prévision billets : %d à %d €" % [game.forecast(), game.price]))
 		info_box.add_child(_label("Programmation : %s" % Catalog.euros(game.prog_cost())))
 		info_box.add_child(_label("Personnel : %s" % Catalog.euros(game.staff_cost())))
+		info_box.add_child(_label("Régie automatique", 15, ACC))
+		var ha := HFlowContainer.new()
+		ha.add_theme_constant_override("h_separation", 6)
+		ha.add_theme_constant_override("v_separation", 6)
+		var b1 := _button("Compléter le site", func(): game.planner.complete_site(), 13)
+		b1.tooltip_text = "Ajoute ce qui manque (scènes, entrées, bars, toilettes, restauration, secours, électricité, éclairage, parkings) au bon endroit, puis prépare l'évacuation. Rien n'est démonté."
+		ha.add_child(b1)
+		var b2 := _button("Plan d'évacuation", func(): game.planner.auto_safety(), 13)
+		b2.tooltip_text = "Issues de secours (1 UP / 100 pers. + 15 %), points de rassemblement, options du plan."
+		ha.add_child(b2)
+		var b3 := _button("Effectifs conseillés", func(): game.planner.apply_staff(), 13)
+		b3.tooltip_text = "Règle chaque poste selon le public prévu, les couloirs, les passages, les parkings et les fosses."
+		ha.add_child(b3)
+		info_box.add_child(ha)
 		var w: Array = game.checklist()
 		if w.size() > 0:
 			info_box.add_child(_label("À vérifier", 15, ACC))
@@ -559,7 +607,11 @@ func _report_dialog(r: Dictionary) -> void:
 		["Satisfaction moyenne", "%d %%" % r.avg_sat], ["Réputation", "%+.1f" % r.drep],
 		["Malaises / bagarres", "%d / %d" % [r.malaises, r.bagarres]], ["Abandons de file", "%d" % r.abandons],
 		["Voyageurs en navette", "%d" % r.get("carried", 0.0)], ["Bloqués sans navette", "%d" % r.get("stranded", 0.0)],
-		["Pire bouchon (voitures)", "%d" % r.get("jam_max", 0.0)], ["Garés dans le quartier", "%d" % r.get("outside", 0.0)]]
+		["Pire bouchon (voitures)", "%d" % r.get("jam_max", 0.0)], ["Garés dans le quartier", "%d" % r.get("outside", 0.0)],
+		["Blessés / mouvements de foule", "%d / %d" % [r.get("blesses", 0), r.get("crush", 0)]],
+		["Évacuations", ("%d (sortie en %d min)" % [r.get("evacs", 0), r.get("evac_min", 0)]) if r.get("evacs", 0) > 0 else "aucune"]]
+	if r.get("rembourse", 0.0) > 0.0:
+		rows.append(["Billets remboursés", "-" + Catalog.euros(r.rembourse)])
 	for row in rows:
 		g.add_child(_label(row[0], 15, Color(0.75, 0.77, 0.82)))
 		g.add_child(_label(row[1], 15))
@@ -632,14 +684,19 @@ func _staff_dialog() -> void:
 	var info := _label("", 14, Color(0.75, 0.77, 0.82))
 	v.add_child(info)
 	var grid := GridContainer.new()
-	grid.columns = 5
+	grid.columns = 6
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 4)
 	v.add_child(grid)
 	var counts := {}
+	var recs := {}
 	var upd := func():
+		var rec: Dictionary = game.planner.recommended_staff()
 		for r in Catalog.ROLES:
 			counts[r.k].text = str(game.staff.get(r.k, 0))
+			var d: int = game.staff.get(r.k, 0) - rec[r.k]
+			recs[r.k].text = "conseillé %d" % rec[r.k]
+			recs[r.k].add_theme_color_override("font_color", Color(0.6, 0.9, 0.65) if d >= 0 else Color(1, 0.6, 0.4))
 		info.text = "Coût du personnel pour la journée : %s   ·   Public prévu : %d" % [Catalog.euros(game.staff_cost()), game.forecast() if game.phase == "prep" else game.expected]
 		game.emit_signal("changed")
 	for r in Catalog.ROLES:
@@ -661,11 +718,21 @@ func _staff_dialog() -> void:
 		grid.add_child(_button("+", func():
 			game.staff[r.k] = mini(r.max, game.staff.get(r.k, 0) + step)
 			upd.call(), 15, 34))
+		var rc := _label("", 13, Color(0.6, 0.9, 0.65))
+		rc.custom_minimum_size.x = 90
+		recs[r.k] = rc
+		grid.add_child(rc)
 	var hint2 := _label("Survolez un poste pour sa description. Les effectifs peuvent être modifiés pendant le festival (renforts).", 12, Color(0.65, 0.67, 0.72))
 	hint2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(hint2)
 	upd.call()
-	v.add_child(_button("Fermer", close_modals))
+	var hs := HBoxContainer.new()
+	hs.add_theme_constant_override("separation", 10)
+	hs.add_child(_button("Appliquer les effectifs conseillés", func():
+		game.planner.apply_staff()
+		upd.call(), 15))
+	hs.add_child(_button("Fermer", close_modals))
+	v.add_child(hs)
 
 # ---------------------------------------------------------------- accès & route
 func _access_dialog() -> void:
@@ -881,3 +948,205 @@ func _transport_dialog() -> void:
 	hint.custom_minimum_size.x = 640
 	v.add_child(hint)
 	v.add_child(_button("Fermer", close_modals))
+
+# ---------------------------------------------------------------- sécurité du public
+func _evac_line() -> String:
+	var S: Node = game.safety
+	var E: Dictionary = S.E
+	if E.is_empty():
+		return ""
+	if E.kind == "zone":
+		return "Évacuation de la zone %s : %s" % [Catalog.item(E.stage.id).nom, "zone vidée et tenue" if E.phase == "clear" else "en cours (%d personnes)" % E.stage.aud]
+	var dq := 0.0
+	for k in E.doors:
+		dq += E.doors[k].q
+	var el := int(game.minute - E.t0)
+	match E.phase:
+		"alert":
+			return "Alerte : message diffusé, le public réagit (%d min)…" % el
+		"move":
+			return "%d min · %d sur le site · %d aux portes · %d dehors · panique %d %%" % [el, game.present - dq, dq, E.out, E.panic * 100.0]
+	return "Sortie terminée · %d dehors · %d comptés · zones balayées %d/%d" % [E.out, E.counted, E.swept.size(), S.sweep_zones().size()]
+
+func _evac_panel(box: VBoxContainer) -> void:
+	var S: Node = game.safety
+	var E: Dictionary = S.E
+	if not S.fire.is_empty():
+		var ph := {"small": "attaqué à l'extincteur", "big": "il se propage, pompiers en route", "pomp": "pompiers sur place"}
+		box.add_child(_label("FEU : %s — %s" % [S.fire.where, ph[S.fire.phase]], 15, Color(1, 0.45, 0.3)))
+	if E.is_empty():
+		box.add_child(_button("Mesures d'urgence…", _safety_dialog, 15))
+		return
+	var l := _label(_evac_line(), 14, Color(1, 0.6, 0.5))
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 300
+	box.add_child(l)
+	if E.kind == "general":
+		var ndoors := 0
+		for k in E.doors:
+			if E.doors[k].get("open", false):
+				ndoors += 1
+		box.add_child(_label("Portes ouvertes : %d · blessés : %d · rassemblés : %d" % [ndoors, E.injured, E.assembled], 13))
+	box.add_child(_button("Fin d'alerte…" if S.can_end() else "Mesures d'urgence…", _safety_dialog, 15))
+
+func _stage_safety(b: Dictionary) -> void:
+	var S: Node = game.safety
+	var p: float = b.get("press", 0.0)
+	if game.phase == "open":
+		var pl := _label("Pression contre la barrière : %d / 100" % p, 15, _col(-p, -10, -70))
+		info_box.add_child(pl)
+		var bar := ProgressBar.new()
+		bar.max_value = 100.0
+		bar.value = p
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(300, 10)
+		var fill := _sb(Color(1, 0.35, 0.25) if p > 60 else (ACC if p > 25 else Color(0.35, 0.85, 0.45)), 4, Color(0, 0, 0, 0), 0, 0)
+		bar.add_theme_stylebox_override("fill", fill)
+		info_box.add_child(bar)
+		if b.get("hold", 0.0) > game.minute:
+			info_box.add_child(_label("Son coupé (mouvement de foule) : reprise dans %d min" % (b.hold - game.minute), 14, Color(1, 0.4, 0.3)))
+	var c := CheckBox.new()
+	c.text = "Filtrer l'accès à la fosse (ligne de stadiers)"
+	c.button_pressed = b.get("guard", false)
+	c.tooltip_text = "Les stadiers bloquent l'entrée dans la fosse quand elle est pleine : moins de pression, mais du public reste à l'arrière. Il faut au moins 4 stadiers."
+	c.toggled.connect(func(on: bool):
+		b["guard"] = on
+		game.emit_signal("notify", "Fosse de %s : %s." % [Catalog.item(b.id).nom, "accès filtré par les stadiers" if on else "accès libre"], 0)
+		refresh_info())
+	info_box.add_child(c)
+	if game.phase == "open" and not S.active():
+		info_box.add_child(_button("Évacuer cette zone", func():
+			S.start_zone(b)
+			refresh_info()))
+	elif game.phase == "open" and not S.E.is_empty() and S.E.kind == "zone" and S.E.stage == b:
+		info_box.add_child(_button("Rouvrir la zone", func():
+			S.resume()
+			refresh_info()))
+
+func _exit_info(b: Dictionary) -> void:
+	var S: Node = game.safety
+	var it: Dictionary = Catalog.item(b.id)
+	info_box.add_child(_label("Largeur : %.1f m · %d unités de passage" % [S.exit_w(b.id), it.up]))
+	info_box.add_child(_label("Débit d'évacuation : ~%d pers./min" % (it.up * S.UP_RATE), 14))
+	info_box.add_child(_label("Ouverte" if b.get("open", false) else "Fermée (ouverte par les stadiers en cas d'évacuation)", 14, Color(0.45, 1, 0.55) if b.get("open", false) else Color(0.75, 0.77, 0.82)))
+	if S.general() and S.E.doors.has(S._did(b)):
+		var dq: Dictionary = S.E.doors[S._did(b)]
+		info_box.add_child(_label("Devant la porte : %d · sortis : %d" % [dq.q, dq.out], 14, _col(-dq.q / maxf(1.0, dq.rate), -2, -8)))
+	info_box.add_child(_label("Total du site : %d UP pour %d exigées" % [S.exit_up(), S.need_up()], 14, _col(S.exit_up() - S.need_up(), 10, -1)))
+
+func _assembly_info(b: Dictionary) -> void:
+	var S: Node = game.safety
+	info_box.add_child(_label("Capacité : %d personnes" % S.ASM_CAP))
+	info_box.add_child(_label("Total : %d places pour %d personnes attendues" % [S.assemblies().size() * S.ASM_CAP, game.expected if game.phase == "open" else game.forecast()], 14))
+	if S.general():
+		info_box.add_child(_label("Rassemblés : %d" % (S.E.assembled / maxf(1, S.assemblies().size())), 14))
+
+func _safety_dialog() -> void:
+	var S: Node = game.safety
+	var prep: bool = game.phase == "prep"
+	close_modals()
+	var v := _modal("Sécurité du public & évacuation", 680)
+	var up: int = S.exit_up(); var nup: int = S.need_up()
+	v.add_child(_label("Unités de passage : %d / %d exigées (issues de secours %d UP + entrées %d UP)" % [up, nup, up - _entries_up(), _entries_up()], 15, _col(up - nup, 10, -1)))
+	v.add_child(_label("Points de rassemblement : %d (%d places)" % [S.assemblies().size(), S.assemblies().size() * S.ASM_CAP], 15, _col(S.assemblies().size() * S.ASM_CAP - (game.expected if not prep else game.forecast()) * 0.6, 500, -1)))
+	v.add_child(_label("Stadiers : %d · Sécurité scènes : %d (Personnel)" % [game.staff.get("stewards", 0), game.staff.get("secuStage", 0)], 14, Color(0.75, 0.77, 0.82)))
+	if not S.fire.is_empty():
+		v.add_child(_label("FEU EN COURS : %s" % S.fire.where, 16, Color(1, 0.45, 0.3)))
+	var E: Dictionary = S.E
+	if game.phase == "open" and not E.is_empty():
+		v.add_child(_label("Mesure en cours", 16, ACC))
+		var l := _label(_evac_line(), 14, Color(1, 0.6, 0.5))
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 640
+		v.add_child(l)
+		if E.kind == "general":
+			v.add_child(_label("Avis avant la fin d'alerte", 15, ACC))
+			for a in S.advice():
+				var al := _label(("✓ " if a.ok else "⚠ ") + a.who + " : " + a.txt, 14, Color(0.55, 1, 0.6) if a.ok else Color(1, 0.7, 0.4))
+				al.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				al.custom_minimum_size.x = 640
+				v.add_child(al)
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		var rb := _button("Rouvrir la zone" if E.kind == "zone" else "Reprendre l'événement", func():
+			S.resume()
+			close_modals(), 15)
+		rb.disabled = not S.can_end()
+		rb.tooltip_text = "Le public revient par les entrées avec un nouveau contrôle." if E.kind == "general" else ""
+		h.add_child(rb)
+		if E.kind == "general":
+			var cb := _button("Arrêter la journée", func():
+				close_modals()
+				S.cancel_day(), 15)
+			cb.disabled = not S.can_end()
+			cb.tooltip_text = "Remboursement partiel des billets, tout le monde rentre."
+			h.add_child(cb)
+		h.add_child(_button("Attendre", close_modals, 15))
+		v.add_child(h)
+		if not S.can_end():
+			v.add_child(_label("La fin d'alerte sera possible quand tout le public sera sorti.", 13, Color(0.65, 0.67, 0.72)))
+		return
+	if game.phase == "open":
+		v.add_child(_label("Codes d'urgence", 16, ACC))
+		var gb := _button("CODE ROUGE : évacuation générale", func():
+			S.start_general("incendie" if not S.fire.is_empty() else "décision de la régie")
+			close_modals(), 16)
+		gb.add_theme_color_override("font_color", Color(1, 0.45, 0.4))
+		gb.tooltip_text = "Son coupé, message, entrées fermées, issues ouvertes par les stadiers. Sans danger avéré, le public ne comprend pas (satisfaction -25)."
+		v.add_child(gb)
+		var hz := HFlowContainer.new()
+		hz.add_theme_constant_override("h_separation", 8)
+		for b in game.buildings:
+			if Catalog.is_stage(b.id):
+				hz.add_child(_button("Évacuer la zone %s" % Catalog.item(b.id).nom, func():
+					S.start_zone(b)
+					close_modals(), 14))
+		v.add_child(hz)
+	v.add_child(_label("Plan d'évacuation (préparé avant l'ouverture) — score %d / 100" % S.plan_score(), 16, ACC))
+	var hp := HBoxContainer.new()
+	hp.add_theme_constant_override("separation", 10)
+	var ab := _button("Préparer le plan automatiquement", func():
+		game.planner.auto_safety()
+		_safety_dialog(), 14)
+	ab.disabled = not prep
+	hp.add_child(ab)
+	var sc := CheckBox.new()
+	sc.text = "Afficher le plan sur le terrain"
+	sc.button_pressed = S.plan_on
+	sc.toggled.connect(func(on: bool): S.show_plan(on))
+	hp.add_child(sc)
+	v.add_child(hp)
+	var zl := []
+	var zi := 0
+	for b in game.buildings:
+		if Catalog.is_stage(b.id):
+			zi += 1
+			var e: Dictionary = S.zone_exit(b)
+			zl.append("Zone %d (%s) → %s" % [zi, Catalog.item(b.id).nom, ("issue %d" % (S.exits().find(e) + 1)) if not e.is_empty() else "aucune issue !"])
+	if not zl.is_empty():
+		v.add_child(_label("  ·  ".join(zl), 13, Color(0.6, 1.0, 0.7)))
+	for k in S.PLAN_TXT:
+		var c := CheckBox.new()
+		var cost: int = S.PLAN_COST.get(k, 0)
+		c.text = "%s%s" % [S.PLAN_TXT[k][0], ("  (%s / jour)" % Catalog.euros(cost)) if cost > 0 else ""]
+		c.tooltip_text = S.PLAN_TXT[k][1]
+		c.button_pressed = S.plan[k]
+		c.disabled = not prep
+		c.toggled.connect(func(on: bool):
+			S.plan[k] = on
+			game.emit_signal("changed")
+			_safety_dialog())
+		v.add_child(c)
+		var dl := _label("      " + S.PLAN_TXT[k][1], 12, Color(0.65, 0.67, 0.72))
+		v.add_child(dl)
+	var hint2 := _label("Règle : 1 unité de passage (0,6 m) pour 100 personnes. Les entrées comptent, mais à contre-sens et encombrées. Construire › Sécurité & secours : issues de secours (sur la clôture) et points de rassemblement (parvis, parkings).", 12, Color(0.65, 0.67, 0.72))
+	hint2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint2.custom_minimum_size.x = 640
+	v.add_child(hint2)
+	v.add_child(_button("Fermer", close_modals))
+
+func _entries_up() -> int:
+	var n := 0
+	for b in game.access.entries():
+		n += game.safety.entry_up(b)
+	return n

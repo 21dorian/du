@@ -142,7 +142,6 @@ func _build_showcase_items() -> void:
 func build_base() -> void:
 	rng.seed = 20260705
 	_ground(true)
-	_fences(false, false)
 	_trees()
 	_hills()
 	_grass_tufts()
@@ -1168,7 +1167,7 @@ func make(id: String, title := "") -> Node3D:
 		"eau": _water_point()
 		"secours": _tent_post(Color(0.95, 0.95, 0.95), "POSTE DE SECOURS", Color(0.85, 0.05, 0.05), true)
 		"securite": _tent_post(Color(0.12, 0.12, 0.14), "PC SÉCURITÉ", Color(1.0, 0.55, 0.05), false)
-		"entryS", "entry", "entryL", "busHub", "parking", "parking_pmr":
+		"entryS", "entry", "entryL", "busHub", "parking", "parking_pmr", "exit", "exitL", "assembly":
 			pass
 		"lampadaire":
 			prop("street_lamp_01", Vector3.ZERO, 0.0, 1.3)
