@@ -4,6 +4,9 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8080';
 const CAPT = (process.env.CAPTURES || __path.join(__os.tmpdir(), 'entrevo-captures')) + '/'; __fs.mkdirSync(CAPT, { recursive: true });
 const LIVRAISONS = __path.resolve(__dirname, '../livraisons') + '/';
 const { chromium } = require('playwright'); const { execSync } = require('child_process');
+// données cashless et bénévoles créées pour le scénario, retirées à la fin même en cas d'échec (GARDER=1 pour les inspecter)
+const __seed = __path.resolve(__dirname, 'pay-seed.php'), __state = execSync(`php ${__seed}`).toString().trim();
+process.on('exit', () => { if (!process.env.GARDER) try { execSync(`php ${__seed} --nettoyer '${__state}'`); } catch (e) {} });
 const B = BASE, C = CAPT;
 const sql = (q) => execSync(`mysql --default-character-set=utf8mb4 -N entrevo -e "${q}"`).toString().trim();
 const out = (k, v) => console.log(k.padEnd(24), String(v).replace(/\s+/g, ' ').slice(0, 240));

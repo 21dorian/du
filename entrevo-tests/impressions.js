@@ -7,6 +7,10 @@ const { chromium } = require('playwright'); const { execSync } = require('child_
 const B = BASE, C = CAPT;
 const sql = (q) => execSync(`mysql -N entrevo -e "${q}"`).toString().trim();
 const out = (k, v) => console.log(k.padEnd(24), String(v).replace(/\s+/g, ' ').slice(0, 220));
+// cartes membres : les données de démo n'ont aucun abonné ; le test crée une formule et un abonné, retirés à la fin
+const ptId = sql(`INSERT INTO pass_types (organizer_id, name, kind, price, entries, active, sort, created_at) VALUES (1, 'Carte test', 'carnet', 5000, 10, 1, 0, NOW()); SELECT LAST_INSERT_ID();`);
+sql(`INSERT INTO passes (pass_type_id, organizer_id, code, token, first_name, last_name, email, uses_left, status, created_at) VALUES (${ptId}, 1, 'TESTCARTE01', SHA1(RAND()), 'Abo', 'Test', 'abo@test.fr', 10, 'active', NOW())`);
+process.on('exit', () => { try { sql(`DELETE FROM passes WHERE pass_type_id=${ptId}; DELETE FROM pass_types WHERE id=${ptId}`); } catch (e) {} });
 (async () => { const br = await chromium.launch(); const errs = [];
   const p = await (await br.newContext({ viewport: { width: 1440, height: 1000 } })).newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
   const toast = async () => (await p.locator('.toasts, .flash').first().innerText().catch(() => '')).trim();

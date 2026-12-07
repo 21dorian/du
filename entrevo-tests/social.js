@@ -5,6 +5,12 @@ const CAPT = (process.env.CAPTURES || __path.join(__os.tmpdir(), 'entrevo-captur
 const LIVRAISONS = __path.resolve(__dirname, '../livraisons') + '/';
 const { chromium } = require('playwright'); const fs = require('fs'); const { execSync } = require('child_process');
 const B = BASE, C = CAPT, SP = (process.argv[2] || __os.tmpdir());
+// « payer à plusieurs » et « ils y vont » ne sont pas activés dans les données de démo : le test les active sur l'événement 1 et remet les valeurs d'origine à la fin
+// (sans certificats Apple / Google configurés, les liens Wallet répondent 404 : c'est normal)
+const sql = (q) => execSync(`mysql -N entrevo -e "${q}"`).toString().trim();
+const soc0 = sql('SELECT CONCAT(group_buy, \' \', show_going) FROM events WHERE id=1').split(' ').map(v => parseInt(v, 10) || 0);
+sql('UPDATE events SET group_buy=1, show_going=1 WHERE id=1');
+process.on('exit', () => { try { sql(`UPDATE events SET group_buy=${soc0[0]}, show_going=${soc0[1]} WHERE id=1`); } catch (e) {} });
 (async () => { const br = await chromium.launch(); const errs = [];
   const lead = await (await br.newContext({ viewport: { width: 1280, height: 950 } })).newPage(); lead.on('pageerror', e => errs.push(e.message));
   await lead.goto(B + '/e/festival-lumieres-d-ete'); const before = await lead.evaluate(() => 0);

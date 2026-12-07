@@ -10,7 +10,7 @@ const out = (k, v) => console.log(k.padEnd(24), String(v).replace(/\s+/g, ' ').s
   const toast = async () => (await p.locator('.toasts, .flash').first().innerText().catch(() => '')).trim();
   await p.goto(BASE + '/connexion'); await p.fill('#email', 'orga@demo.entrevo'); await p.fill('#password', 'demo1234'); await p.click('button.btn-lg'); await p.waitForLoadState();
   // participants : filtres et lien vers la fiche
-  await p.goto(BASE + '/pro/evenements/1/participants?type=invitation'); out('filtre invitations', await p.locator('.card-head h2').first().innerText());
+  await p.goto(BASE + '/pro/evenements/1/participants?type=invitation'); out('filtre invitations', await p.locator('.table-head-row').first().innerText());
   const exp = await p.request.get(BASE + '/pro/evenements/1/participants?csv=1&cols[]=last&cols[]=rate&cols[]=channel'); out('export colonnes', (await exp.text()).split('\n')[0]);
   await p.goto(BASE + '/pro/evenements/1/participants'); await p.locator('table a[href*="/pro/billets/"]:visible').first().click(); await p.waitForLoadState();
   const tid = p.url().split('/').pop(); const code0 = sql(`SELECT code FROM tickets WHERE id=${tid}`);
