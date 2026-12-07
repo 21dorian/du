@@ -1,0 +1,4 @@
+/* Charte « Bracelet » (4.14) — feuille chargée seule (sans app.css) : police Archivo et variables de base. */
+@font-face{font-family:Archivo;font-style:normal;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(../fonts/archivo-latin-wdth-wght.woff2) format("woff2")}
+:root{--font:Archivo,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--display:var(--font);--encre:#1B1033;--fond:#F6F5F9;--pression:#FFD23F;--primary:#E0156F;--muted:#6B6385;--ink-2:#4A4163;--line:#E7E4EE;--night-muted:#F5B3CF;
+  --r-sm:4px;--r-md:6px;--r-lg:8px;--wide:118%;--semi:110%;--narrow:68%;--t-fast:120ms;--ease:cubic-bezier(.2,.7,.2,1);--shadow-pop:0 0 0 1px #E7E4EE,0 18px 40px -18px rgba(27,16,51,.35)}

@@ -1,0 +1,44 @@
+/* =====================================================================
+   4.14 — Charte « Bracelet » sur le site vitrine (fin de feuille).
+   Archivo large pour les titres, serrée pour les chiffres ; boutons rectangulaires ;
+   la carte du direct devient la bande fuchsia à découpe pointillée.
+   ===================================================================== */
+:root{
+  --vt-font:var(--font);--vt-display:var(--font);
+  --vt-ink:var(--encre);--vt-ink-2:#4A4163;--vt-muted:#6B6385;--vt-line:#E7E4EE;--vt-line-2:#EFEDF4;
+  --vt-soft:#F6F5F9;--vt-dark:var(--encre);--vt-mint:var(--pression);
+  --vt-r:8px;--vt-r-lg:8px;--vt-shadow:0 0 0 1px #E7E4EE;
+}
+body{font-family:var(--font)}
+h1,h2{font-family:var(--font);font-stretch:var(--wide);font-weight:800;line-height:1.02}
+h1{font-size:clamp(36px,5.4vw,68px)}
+h2{font-size:clamp(26px,3.4vw,42px)}
+h3,.vt-h3{font-weight:700}
+.vt-logo{font-family:var(--font);font-stretch:var(--wide);font-weight:800}
+.vt-btn,.vt-btn-sm,.vt-btn-lg{border-radius:var(--r-sm)}
+.vt-btn:hover{box-shadow:none}
+.vt-btn-ghost{border:1.5px solid var(--encre)}
+.vt-navlink,.vt-tablist button{border-radius:var(--r-sm)}
+.vt-head{background:#fff;border-bottom:1px solid var(--vt-line)}
+.vt-sec-soft,.vt-foot{background:var(--fond)}
+.vt-card,.vt-plan,.vt-shot{border-radius:var(--r-lg)}
+.vt-card:hover{box-shadow:none;border-color:var(--encre)}
+.vt-stats3 b,.vt-price-card b,.vt-plan-price b,.vt-sim-out dd{font-family:var(--font);font-stretch:var(--narrow);font-weight:800}
+.vt-news{border-radius:var(--r-sm)}
+.vt-news span{border-radius:2px;color:var(--encre)}
+.vt-field input:focus,.vt-field select:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--vt-accent) 22%,transparent)}
+/* accueil : l'anneau cède la place à la bande */
+.vt-hero-rings{display:none}
+.vt-hero-signal{background:#fff}
+.vt-livecard{background:var(--vt-accent);border-radius:var(--r-lg);box-shadow:none;padding:22px 24px 30px;overflow:hidden}
+.vt-livecard::after{content:"";position:absolute;left:0;right:0;bottom:12px;border-top:2px dashed rgba(255,255,255,.55)}
+.vt-live,.vt-livecard small,.vt-livefoot{color:rgba(255,255,255,.88)}
+.vt-livecard b{font:800 56px/1 var(--font);font-stretch:var(--narrow)}
+.vt-livebar{background:rgba(27,16,51,.25);border-radius:2px}.vt-livebar i{background:var(--pression);border-radius:2px}
+.vt-live i{box-shadow:none;animation:none;background:var(--pression)}
+.vt-okcard{border-radius:var(--r-lg);box-shadow:var(--shadow-pop);border:0}
+.vt-okring{border-color:var(--pression)}
+.vt-end::before{display:none}
+.vt-end{border-top:6px solid var(--vt-accent)}
+.vt-end .vt-btn:hover{color:var(--encre)}
+@media (prefers-reduced-motion:reduce){.vt-live i{animation:none}}
