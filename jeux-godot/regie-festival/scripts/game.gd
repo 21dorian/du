@@ -58,6 +58,7 @@ var wander_mi: MultiMeshInstance3D
 var access: Node3D
 var staff := {}
 var transport: Node
+var safety: Node3D
 
 func _ready() -> void:
 	rng.randomize()
@@ -96,6 +97,9 @@ func _init_visuals() -> void:
 	world.add_child(transport)
 	transport.setup(self, world, access)
 	access.setup(self, world)
+	safety = preload("res://scripts/safety.gd").new()
+	world.add_child(safety)
+	safety.setup(self, world, access)
 	_rebuild_wanderers()
 
 func save_game() -> bool:
@@ -108,7 +112,7 @@ func save_game() -> bool:
 	var d := {"v": 2, "name": fest_name, "diff": difficulty, "days": days_total, "day": day, "money": money, "rep": reputation,
 		"price": price, "buildings": bl, "staff": staff, "road": access.road_mode, "cross": access.user_cross, "cross_mode": access.cross_mode,
 		"search": access.search, "rfid": access.rfid,
-		"lines": transport.lines, "last_bus": transport.last_h, "park_price": transport.park_price, "drop_bays": transport.drop_bays}
+		"plan": safety.plan, "lines": transport.lines, "last_bus": transport.last_h, "park_price": transport.park_price, "drop_bays": transport.drop_bays}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f == null:
 		return false
@@ -139,6 +143,10 @@ func load_game() -> bool:
 	for k in ls:
 		if transport.lines.has(k):
 			transport.lines[k] = {"on": bool(ls[k].on), "bus": str(ls[k].bus), "fleet": int(ls[k].fleet)}
+	var pl: Dictionary = d.get("plan", {})
+	for k in pl:
+		if safety.plan.has(k):
+			safety.plan[k] = bool(pl[k])
 	transport.last_h = float(d.get("last_bus", 26.0)); transport.park_price = int(d.get("park_price", 5)); transport.drop_bays = int(d.get("drop_bays", 2))
 	for e in d.get("buildings", []):
 		var b := _new_building(e["id"], Vector3(e["x"], 0, e["z"]), e["yaw"])
@@ -167,6 +175,11 @@ func _new_building(id: String, pos: Vector3, yaw: float) -> Dictionary:
 		transport.build_out(id, node)
 		if id.begins_with("parking"):
 			b["lot"] = {"cars": 0.0, "out": 0.0}
+	if safety:
+		if Catalog.is_exit(id):
+			safety.build_exit(b)
+		elif id == "assembly":
+			safety.build_assembly(b)
 	return b
 
 func footprint(id: String, pos: Vector3, yaw: float) -> Array:
@@ -209,12 +222,20 @@ func can_place(id: String, pos: Vector3, yaw: float, ignore = null) -> String:
 			if b != ignore and Catalog.is_entry(b.id) and absf(b.pos.x - pos.x) < hw + access.half_width(b):
 				return "Trop près d'une autre entrée (les files se mélangeraient)"
 	var fp := footprint(id, pos, yaw)
+	if Catalog.is_exit(id):
+		var why0: String = safety.can_place_exit(id, pos, ignore)
+		if why0 != "":
+			return why0
+	if id == "assembly":
+		var why1: String = safety.can_place_assembly(_obb_corners(fp), ignore)
+		if why1 != "":
+			return why1
 	if Catalog.is_out(id):
 		var why: String = transport.can_place_out(id, _obb_corners(fp), ignore)
 		if why != "":
 			return why
 	for c in _obb_corners(fp):
-		if Catalog.is_entry(id) or Catalog.is_out(id):
+		if Catalog.is_entry(id) or Catalog.is_out(id) or Catalog.is_exit(id) or id == "assembly":
 			break
 		if c.x < SITE_MIN.x or c.y < SITE_MIN.y or c.x > SITE_MAX.x or c.y > SITE_MAX.y:
 			return "Hors de l'enceinte du festival"
@@ -238,6 +259,11 @@ func start_placing(id: String) -> void:
 	if Catalog.is_out(id):
 		ghost.set_meta("is_ghost", true)
 		transport.build_out(id, ghost)
+	if Catalog.is_exit(id):
+		safety.build_exit({"id": id, "node": ghost})
+	elif id == "assembly":
+		ghost.set_meta("is_ghost", true)
+		safety.build_assembly({"id": id, "node": ghost})
 	var it: Dictionary = Catalog.item(id)
 	ghost_box = MeshInstance3D.new()
 	var bm := BoxMesh.new(); bm.size = Vector3(it["taille"].x, 0.12, it["taille"].y)
@@ -301,6 +327,12 @@ func update_ghost(screen: Vector2) -> void:
 	elif Catalog.is_out(placing):
 		snap = transport.snap(placing, p)
 		ghost_yaw = 0.0
+	elif Catalog.is_exit(placing):
+		var sy: Array = safety.snap(p)
+		snap = sy[0]
+		ghost_yaw = sy[1]
+	elif placing == "assembly":
+		snap = Vector3(round(p.x / 2.0) * 2.0, 0, round(p.z / 2.0) * 2.0)
 	ghost.position = snap
 	ghost.rotation.y = ghost_yaw
 	ghost_reason = can_place(placing, snap, ghost_yaw)
@@ -320,7 +352,7 @@ func confirm_place() -> void:
 	var nb := _new_building(id, ghost.position, ghost_yaw)
 	if Catalog.is_entry(id):
 		access.build_entry(nb)
-	if Catalog.is_entry(id) or Catalog.is_out(id):
+	if Catalog.is_entry(id) or Catalog.is_out(id) or Catalog.is_exit(id):
 		access.rebuild_static()
 	_rebuild_crowds()
 	emit_signal("notify", "%s installé(e) (%s)." % [Catalog.item(id)["nom"], Catalog.euros(cost)], 0)
@@ -491,7 +523,7 @@ func _update_crowd_visuals() -> void:
 	for b in buildings:
 		if b.crowd != null and is_instance_valid(b.crowd):
 			(b.crowd as MultiMeshInstance3D).multimesh.visible_instance_count = clampi(int(b.aud), 0, b.cap)
-			var playing: bool = b.cut <= 0.0 and _stage_playing()
+			var playing: bool = b.cut <= 0.0 and _stage_playing() and not safety.stage_stopped(b)
 			((b.crowd as MultiMeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("energy", 1.0 if playing else 0.12)
 		if b.queue != null and is_instance_valid(b.queue):
 			var it: Dictionary = Catalog.item(b.id)
@@ -501,6 +533,7 @@ func _update_crowd_visuals() -> void:
 			var n := clampi(int(share * 0.6), 0, b.qpts)
 			(b.queue as MultiMeshInstance3D).multimesh.visible_instance_count = n
 			qtot += n
+	safety.update_visuals()
 	for b in access.entries():
 		if b.get("qvis") != null and is_instance_valid(b.qvis):
 			(b.qvis as MultiMeshInstance3D).multimesh.visible_instance_count = clampi(int(b.ent.Q), 0, b.qcap)
@@ -525,9 +558,12 @@ func _reset_day() -> void:
 		waits[k] = 0.0
 	stats = {"billets": 0.0, "bars": 0.0, "resto": 0.0, "prog": 0.0, "staff": 0.0, "nettoyage": 0.0, "construction": 0.0,
 		"stranded": 0.0, "jam_max": 0.0, "carried": 0.0, "parking": 0.0, "transport": 0.0, "outside": 0.0,
+		"blesses": 0, "crush": 0, "evacs": 0, "evac_min": 0, "rembourse": 0.0,
 		"incidents": [], "sat_sum": 0.0, "sat_n": 0, "max_present": 0, "abandons": 0.0, "malaises": 0, "bagarres": 0}
 	for b in buildings:
 		b.aud = 0.0; b.cut = 0.0; b.served = 0.0
+	if safety:
+		safety.reset_day()
 
 func _cap(cat: String) -> float:
 	var c := 0.0
@@ -577,6 +613,7 @@ func staff_cost() -> int:
 	if access.road_mode == "filter":
 		extra += 3600.0
 	extra += Catalog.SEARCH[access.search].cost
+	extra += safety.plan_cost()
 	if access.rfid:
 		extra += forecast() * 0.4
 	return int(s * 160 + roles + extra)
@@ -622,6 +659,15 @@ func checklist() -> Array:
 		w.append("Pas assez d'agents de parking (au moins 1 par parking) : entrée des voitures lente.")
 	if not transport.hub().is_empty() and staff.get("shuttleAg", 0) < 2 * transport.active_lines(true).size():
 		w.append("Agents navettes insuffisants : quais et sas mal tenus.")
+	var up: int = safety.exit_up(); var nup: int = safety.need_up()
+	if up < nup:
+		w.append("Issues de secours insuffisantes : %d UP pour %d exigées (1 UP pour 100 personnes, entrées comprises). Une évacuation serait lente et dangereuse." % [up, nup])
+	if safety.assemblies().is_empty():
+		w.append("Aucun point de rassemblement : en cas d'évacuation, le public débordera sur la route.")
+	elif safety.assemblies().size() * safety.ASM_CAP < forecast() * 0.6:
+		w.append("Points de rassemblement trop petits (%d places pour %d personnes)." % [safety.assemblies().size() * safety.ASM_CAP, forecast()])
+	if staff.get("stewards", 0) < 4:
+		w.append("Trop peu de stadiers : personne pour ouvrir les issues de secours et guider le public.")
 	if access.road_mode == "filter" and staff.polRoad < 4:
 		w.append("Barrages filtrants sans assez de police (4 recommandés).")
 	if power_need() > power_prod(): w.append("Puissance électrique insuffisante (%d/%d kVA) : coupures !" % [power_prod(), power_need()])
@@ -704,6 +750,10 @@ func _tick() -> void:
 	var entered: float = access.step(minute)
 	entry_queue = access.queue_total()
 	present += entered
+	safety.step()
+	if safety.general():
+		_evac_tick(h)
+		return
 	# départs
 	var leave := 0.0
 	if h > 23.5:
@@ -722,10 +772,12 @@ func _tick() -> void:
 	var playing := _stage_playing()
 	var listen := (0.48 if h < 19.0 else 0.74) if playing else 0.05
 	var wsum := 0.0
+	var nst := 0
 	for b in buildings:
 		if Catalog.is_stage(b.id):
+			nst += 1
 			b.cut = maxf(0.0, b.cut - 1.0)
-			if b.cut <= 0.0:
+			if b.cut <= 0.0 and not safety.stage_stopped(b):
 				wsum += stage_weight(b)
 	var overflow := 0.0
 	var music := 0.0
@@ -733,19 +785,23 @@ func _tick() -> void:
 	for b in buildings:
 		if Catalog.is_stage(b.id):
 			var want := 0.0
-			if b.cut <= 0.0 and wsum > 0.0:
+			if b.cut <= 0.0 and wsum > 0.0 and not safety.stage_stopped(b):
 				want = present * listen * stage_weight(b) / wsum
-			var a := minf(want, b.cap)
-			overflow += want - a
-			b.aud = lerpf(b.aud, a, 0.15)
+			var a: float = safety.stage_target(b, want)
+			overflow += maxf(0.0, want - minf(want, b.cap))
+			# la foule se tasse lentement, se disperse plus vite
+			b.aud = lerpf(b.aud, a, 0.07 if a > b.aud else 0.14)
+			safety.stage_step(b, nst)
 			aud_tot += b.aud
 			music += b.aud * Catalog.PROG[b.prog]["mult"]
 	overflow_ratio = overflow / maxf(1.0, present * listen)
 	# besoins : boire, manger, toilettes, eau
 	var hot := 1.0 + 0.6 * _bell(h, 16.5, 2.0)
-	var rates := {"boire": 0.42 + (0.2 if h > 21.0 else 0.0), "manger": 0.05 + 0.2 * _bell(h, 19.8, 1.8), "toilettes": 0.3, "eau": 0.2 * hot}
+	# le public devant un concert consomme moins : il attend la fin du set (sauf toilettes)
+	var rates := {"boire": 0.4 + (0.1 if h > 21.0 else 0.0), "manger": 0.05 + 0.2 * _bell(h, 19.8, 1.8), "toilettes": 0.3, "eau": 0.2 * hot}
+	var hold := {"boire": 0.6, "manger": 0.5, "toilettes": 0.35, "eau": 0.5}
 	for cat in rates:
-		var dem: float = present * rates[cat] / 60.0
+		var dem: float = maxf(0.0, present - aud_tot * hold[cat]) * rates[cat] / 60.0
 		var cap := _cap(cat) / 60.0 * (power_factor if cat in ["boire", "manger"] else 1.0)
 		if cat == "eau" and cap <= 0.0:
 			queues["boire"] += dem * 0.5
@@ -776,8 +832,12 @@ func _tick() -> void:
 			money += served * avg2
 			stats.resto += served * avg2
 	# sécurité, lumière, confort
-	var agents: float = (staff.secuPatrol + 0.3 * staff.secuStage) * (1.0 if count("securite") > 0 else 0.6)
-	sec_ratio = agents / maxf(1.0, present / 400.0)
+	# encadrement : patrouilles + une part des agents scène + agents des PC sécurité (~1 agent pour 250 personnes)
+	var pc := 0.0
+	for b in buildings:
+		pc += Catalog.item(b.id).get("agents", 0)
+	var agents: float = (staff.secuPatrol + 0.3 * staff.secuStage + pc) * (1.0 if count("securite") > 0 else 0.6)
+	sec_ratio = agents / maxf(1.0, present / 250.0)
 	var dark := 0.0
 	if h > 21.8:
 		var needed := present / 700.0
@@ -811,6 +871,19 @@ func _tick() -> void:
 	if h >= 26.0 or (h > 24.0 and present < 1.0 and entry_queue < 1.0):
 		_end_day()
 
+## Minute d'évacuation générale : la musique est coupée, plus de service, le public sort.
+func _evac_tick(h: float) -> void:
+	for b in buildings:
+		if b.has("press"):
+			b.press = maxf(0.0, b.press - 3.0)
+	sat = maxf(0.0, sat - 0.03)
+	if present > 100:
+		stats.sat_sum += sat
+		stats.sat_n += 1
+	stats.max_present = maxi(stats.max_present, int(present))
+	if h >= 26.0:
+		safety.cancel_day()
+
 func _chance(per_hour: float) -> bool:
 	return rng.randf() < per_hour / 60.0
 
@@ -840,14 +913,6 @@ func _incidents(h: float) -> void:
 			malus += 4.0
 			stats.incidents.append("%02d:%02d Bagarre (sécurité insuffisante)" % [int(h) % 24, int(minute) % 60])
 			emit_signal("notify", "Bagarre près des bars : pas assez d'agents de sécurité !", 2)
-	if overflow_ratio > 0.2 and rng.randf() < overflow_ratio * 0.015:
-		for b in buildings:
-			if Catalog.is_stage(b.id) and b.aud >= b.cap * 0.95:
-				malus += 10.0
-				reputation -= 2.5
-				stats.incidents.append("%02d:%02d Mouvement de foule — %s" % [int(h) % 24, int(minute) % 60, _stage_name(b)])
-				emit_signal("notify", "Mouvement de foule devant %s : la fosse est saturée ! Agrandissez l'espace ou ajoutez une scène." % _stage_name(b), 2)
-				break
 	if power_factor < 1.0 and _chance(2.0 * (1.0 - power_factor) + 0.3):
 		for b in buildings:
 			if Catalog.is_stage(b.id) and b.cut <= 0.0:
@@ -881,7 +946,7 @@ func _end_day() -> void:
 	r["money"] = money
 	r["last"] = day >= days_total
 	r["recettes"] = stats.billets + stats.bars + stats.resto + stats.parking
-	r["depenses"] = stats.prog + stats.staff + stats.nettoyage + stats.transport
+	r["depenses"] = stats.prog + stats.staff + stats.nettoyage + stats.transport + stats.get("rembourse", 0.0)
 	emit_signal("day_report", r)
 	emit_signal("changed")
 

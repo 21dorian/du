@@ -47,6 +47,12 @@ const ITEMS := {
 		"service": "eau", "debit": 900, "kva": 0, "staff": 0, "desc": "Gratuit pour le public. Réduit les malaises par forte chaleur."},
 	"secours": {"nom": "Poste de secours", "cat": "Sécurité & secours", "cout": 5000, "taille": Vector2(7, 6), "centre": Vector2(0, 0.2),
 		"kva": 5, "staff": 6, "desc": "Prend en charge les malaises et blessures. 1 poste pour ~8 000 personnes."},
+	"exit": {"nom": "Issue de secours (10 UP)", "cat": "Sécurité & secours", "cout": 600, "up": 10, "taille": Vector2(7, 3), "centre": Vector2(0, 0),
+		"kva": 0, "staff": 0, "desc": "Portail de 6 m dans la clôture, fermé en temps normal, ouvert par les stadiers en cas d'évacuation. 10 unités de passage (~450 pers./min)."},
+	"exitL": {"nom": "Grande issue de secours (20 UP)", "cat": "Sécurité & secours", "cout": 1100, "up": 20, "taille": Vector2(13, 3), "centre": Vector2(0, 0),
+		"kva": 0, "staff": 0, "desc": "Portail de 12 m dans la clôture. 20 unités de passage (~900 pers./min). Règle : 1 UP pour 100 personnes, entrées comprises."},
+	"assembly": {"nom": "Point de rassemblement", "cat": "Sécurité & secours", "cout": 300, "taille": Vector2(16, 10), "centre": Vector2(0, 0), "outside": true,
+		"kva": 0, "staff": 0, "desc": "Hors de l'enceinte (parvis ou parkings). Accueille ~3 000 personnes évacuées pour le comptage."},
 	"securite": {"nom": "PC sécurité", "cat": "Sécurité & secours", "cout": 4000, "taille": Vector2(7, 6), "centre": Vector2(0, 0.2),
 		"agents": 25, "kva": 5, "staff": 25, "desc": "+25 agents de sécurité : fouilles plus rapides, moins de bagarres."},
 	"groupe": {"nom": "Groupe électrogène 400 kVA", "cat": "Technique", "cout": 2500, "taille": Vector2(6, 4.2), "centre": Vector2(0.15, 0),
@@ -109,6 +115,9 @@ const CROSS_MODES := {"ped": "Priorité piétons", "bal": "Équilibré", "car": 
 
 static func is_out(id: String) -> bool:
 	return ITEMS.has(id) and ITEMS[id].get("out", false)
+
+static func is_exit(id: String) -> bool:
+	return ITEMS.get(id, {}).has("up")
 
 static func is_entry(id: String) -> bool:
 	return ITEMS.has(id) and ITEMS[id].get("entry", false)
