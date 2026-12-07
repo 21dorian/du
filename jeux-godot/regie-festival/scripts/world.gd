@@ -12,6 +12,8 @@ var mat_cache := {}
 var root: Node3D = self   # parent courant des constructions
 var night := 0.0
 var t := 0.0
+const ROAD_Z := 123.0
+const FENCE_Z := 76.0
 const PALETTE := [Color(1, 0.15, 0.55), Color(0.2, 0.45, 1), Color(1, 0.75, 0.2), Color(0.3, 1, 0.8), Color(0.75, 0.25, 1), Color(1, 1, 1)]
 
 # ---------------------------------------------------------------- matériaux
@@ -140,8 +142,7 @@ func _build_showcase_items() -> void:
 func build_base() -> void:
 	rng.seed = 20260705
 	_ground(true)
-	_entrance(Vector3(0, 0, 76), false)
-	_fences(false)
+	_fences(false, false)
 	_trees()
 	_hills()
 	_grass_tufts()
@@ -207,7 +208,7 @@ func _ground(blank := false) -> void:
 	var road := MeshInstance3D.new()
 	var rm := PlaneMesh.new(); rm.size = Vector2(700, 11)
 	road.mesh = rm
-	road.position = Vector3(0, 0.03, 112)
+	road.position = Vector3(0, 0.03, ROAD_Z)
 	road.material_override = pbr("asphalt_02", Color.WHITE, 1.0)
 	(road.material_override as ORMMaterial3D).uv1_triplanar = true
 	(road.material_override as ORMMaterial3D).uv1_scale = Vector3(0.2, 0.2, 0.2)
@@ -215,14 +216,14 @@ func _ground(blank := false) -> void:
 	var lines_k := MeshKit.new()
 	for i in 70:
 		var x := -350.0 + i * 10.0
-		lines_k.boxp(Vector3(x, 0.045, 112), Vector3(4.0, 0.01, 0.15))
+		lines_k.boxp(Vector3(x, 0.045, ROAD_Z), Vector3(4.0, 0.01, 0.15))
 	for s in [-1, 1]:
-		lines_k.boxp(Vector3(0, 0.045, 112 + s * 5.1), Vector3(700, 0.01, 0.15))
+		lines_k.boxp(Vector3(0, 0.045, ROAD_Z + s * 5.1), Vector3(700, 0.01, 0.15))
 	root.add_child(lines_k.node(col(Color(0.85, 0.85, 0.8), 0.8), false))
 	var esp := MeshInstance3D.new()
-	var em := PlaneMesh.new(); em.size = Vector2(60, 28)
+	var em := PlaneMesh.new(); em.size = Vector2(232, 40)
 	esp.mesh = em
-	esp.position = Vector3(0, 0.025, 92)
+	esp.position = Vector3(5, 0.025, 97.5)
 	var pmat := pbr("rectangular_paving", Color(0.9, 0.9, 0.9), 1.0)
 	pmat.uv1_triplanar = true
 	pmat.uv1_scale = Vector3(0.35, 0.35, 0.35)
@@ -784,6 +785,9 @@ func _toilets(p: Vector3) -> void:
 
 # ---------------------------------------------------------------- accès, clôtures
 func _heras_line(pts: Array, h := 2.0, banner := false) -> void:
+	heras_line(pts, h, banner)
+
+func heras_line(pts: Array, h := 2.0, banner := false) -> void:
 	var kf := MeshKit.new()
 	var km := MeshKit.new()
 	var kfeet := MeshKit.new()
@@ -809,9 +813,12 @@ func _heras_line(pts: Array, h := 2.0, banner := false) -> void:
 	root.add_child(km.node(fm))
 	root.add_child(kfeet.node(col(Color(0.5, 0.5, 0.48), 0.9)))
 
-func _fences(backstage := true) -> void:
+func _fences(backstage := true, south := true) -> void:
 	var x0 := -98.0; var x1 := 108.0; var z0 := -92.0; var z1 := 76.0
-	_heras_line([Vector3(-16, 0, z1), Vector3(x0, 0, z1), Vector3(x0, 0, z0), Vector3(x1, 0, z0), Vector3(x1, 0, z1), Vector3(16, 0, z1)], 2.0, true)
+	if south:
+		_heras_line([Vector3(-16, 0, z1), Vector3(x0, 0, z1), Vector3(x0, 0, z0), Vector3(x1, 0, z0), Vector3(x1, 0, z1), Vector3(16, 0, z1)], 2.0, true)
+	else:
+		_heras_line([Vector3(x0, 0, z1), Vector3(x0, 0, z0), Vector3(x1, 0, z0), Vector3(x1, 0, z1)], 2.0, true)
 	if not backstage:
 		return
 	# arrière-scène (backstage) séparé
@@ -862,9 +869,9 @@ func _entrance(p: Vector3, with_queue := true) -> void:
 		omni(p + Vector3(x, 4.8, 26), Color(1.0, 0.8, 0.55), 2.0, 16.0)
 	# cars sur la route
 	for i in 3:
-		_coach(Vector3(-60 + i * 16.0, 0, 108.5), PI / 2, [Color(0.95, 0.95, 0.95), Color(0.1, 0.3, 0.7), Color(0.85, 0.1, 0.1)][i])
+		_coach(Vector3(-60 + i * 16.0, 0, ROAD_Z - 3.5), PI / 2, [Color(0.95, 0.95, 0.95), Color(0.1, 0.3, 0.7), Color(0.85, 0.1, 0.1)][i])
 	for i in 9:
-		_car(Vector3(40 + i * 9.0 + rng.randf() * 2, 0, 114.5), -PI / 2 if i % 3 else PI / 2)
+		_car(Vector3(40 + i * 9.0 + rng.randf() * 2, 0, ROAD_Z + 2.5), -PI / 2 if i % 3 else PI / 2)
 
 func _coach(p: Vector3, yaw: float, c: Color) -> void:
 	var n := Node3D.new(); n.position = p; n.rotation.y = yaw; root.add_child(n)
@@ -952,13 +959,15 @@ func _trees() -> void:
 		if side == 0: p = Vector3(rng.randf_range(-170, 180), 0, rng.randf_range(-150, -100))
 		elif side == 1: p = Vector3(rng.randf_range(-180, -108), 0, rng.randf_range(-120, 95))
 		elif side == 2: p = Vector3(rng.randf_range(118, 190), 0, rng.randf_range(-120, 95))
-		else: p = Vector3(rng.randf_range(-200, 200), 0, rng.randf_range(126, 170))
+		else: p = Vector3(rng.randf_range(-200, 200), 0, rng.randf_range(290, 340))
 		lists[rng.randi() % meshes.size()].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.35)), p))
 	# bosquets et haies dans la campagne
 	for g in 45:
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(260, 750)
 		var c := Vector3(cos(a) * r, 0, sin(a) * r)
+		if absf(c.x) < 210 and c.z > 90 and c.z < 320:
+			continue
 		for i in rng.randi_range(12, 45):
 			var o := Vector3(rng.randf_range(-35, 35), 0, rng.randf_range(-20, 20))
 			lists[rng.randi() % meshes.size()].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.9, 1.6)), c + o))
@@ -1159,6 +1168,8 @@ func make(id: String, title := "") -> Node3D:
 		"eau": _water_point()
 		"secours": _tent_post(Color(0.95, 0.95, 0.95), "POSTE DE SECOURS", Color(0.85, 0.05, 0.05), true)
 		"securite": _tent_post(Color(0.12, 0.12, 0.14), "PC SÉCURITÉ", Color(1.0, 0.55, 0.05), false)
+		"entryS", "entry", "entryL", "busHub", "parking", "parking_pmr":
+			pass
 		"lampadaire":
 			prop("street_lamp_01", Vector3.ZERO, 0.0, 1.3)
 			omni(Vector3(0, 4.8, 0), Color(1.0, 0.8, 0.55), 1.8, 16.0)
