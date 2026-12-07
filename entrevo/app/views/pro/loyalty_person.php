@@ -13,7 +13,7 @@ $t = $m['tier']; $prog = $next ? min(100, (int)round($m['points'] / max(1, (int)
   <div class="kpi-mini"><span>Présence</span><b><?= (int)$m['visits'] ?> / <?= (int)$m['events'] ?></b><small class="muted">événements · <?= (int)$pts['visit'] ?> pts</small></div>
   <div class="kpi-mini"><span>Valeur totale</span><b><?= e(money((int)$m['spent'] + (int)$m['bar'])) ?></b></div>
 </div>
-<div class="split mt" style="grid-template-columns:2fr 1fr">
+<div class="split split-2-1 mt">
   <div class="card table-card"><div class="card-head"><h2>Parcours</h2></div><div class="table-wrap"><table class="table"><thead><tr><th>Événement</th><th>Commande</th><th class="num">Billets</th><th>Venu(e)</th><th class="num">Billetterie</th><th class="num">Bars</th></tr></thead><tbody>
     <?php foreach ($orders as $o): ?><tr><td><b><?= e($o['ev']) ?></b><br><small class="muted"><?= e(fr_date($o['starts_at'], false)) ?></small></td><td><a href="<?= url('/pro/commandes/' . $o['id']) ?>"><?= e($o['ref']) ?></a><br><small class="muted"><?= e($o['status']) ?></small></td>
       <td class="num"><?= (int)$o['tk'] ?></td><td><?= (int)$o['came'] ? '<span class="badge green">oui</span>' : (strtotime((string)$o['starts_at']) < time() ? '<span class="badge">non</span>' : '<span class="muted">à venir</span>') ?></td>

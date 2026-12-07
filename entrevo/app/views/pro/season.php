@@ -2,7 +2,7 @@
 $labels = ['sessions' => 'Dates / séances', 'fields' => 'Formulaire', 'aps' => 'Points d\'accès', 'products' => 'Options', 'promos' => 'Codes promo', 'shifts' => 'Créneaux bénévoles', 'budget' => 'Budget', 'tasks' => 'Tâches'];
 $t0 = date('H:i', strtotime($ev['starts_at'])); ?>
 <?php if ($created): ?><div class="card mb"><h2>Créé à l'instant</h2><?php foreach ($created as $c): ?><div class="list-item"><span class="grow"><b><?= e($c['name']) ?></b> <small class="muted">· <?= e(fr_date($c['starts_at'])) ?></small></span><?= badge($c['status']) ?><a class="btn btn-sm btn-light" href="<?= url('/pro/evenements/' . $c['id']) ?>">Ouvrir</a></div><?php endforeach; ?></div><?php endif; ?>
-<div class="split" style="grid-template-columns:3fr 2fr">
+<div class="split split-3-2">
   <form method="post" class="card stack" data-season><?= csrf_field() ?>
     <h2>Dupliquer sur toute une saison</h2>
     <p class="muted mb0"><small>« <?= e($ev['name']) ?> » sert de modèle : tarifs, page, réglages et ce que tu coches ci-dessous sont recopiés sur chaque date. Les dates de mise en vente des tarifs suivent le même décalage.</small></p>

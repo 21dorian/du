@@ -1,0 +1,41 @@
+/* =====================================================================
+   Foulo — feuille de style unique (4.14, charte « Bracelet »)
+   Ordre : 1. jetons  2. base et modules  3. composants communs (fin de feuille).
+   Le site se comporte comme un bracelet de festival : une bande de couleur franche, une découpe pointillée,
+   un numéro imprimé serré. Tout le reste est calme : blanc, encre, filets fins, rayons de 4 à 8 px, pas de verre ni d'ombre décorative.
+   Fuchsia (--primary, réglable en marque blanche) = action et sélection. Jaune pression = « en direct / maintenant ».
+   Archivo en trois largeurs : large pour les titres, normale pour le texte, serrée pour les chiffres.
+   Généré par entrevo-outils/css-bracelet.py à partir des sources de entrevo-outils/bracelet/.
+   ===================================================================== */
+@font-face{font-family:Archivo;font-style:normal;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(../fonts/archivo-latin-wdth-wght.woff2) format("woff2")}
+
+:root{
+  /* marque */
+  --primary:#E0156F; --encre:#1B1033; --pression:#FFD23F; --pink:#FF3D8B; --yellow:var(--pression);
+  --primary-dark:color-mix(in srgb,var(--primary) 80%,var(--encre)); --primary-soft:color-mix(in srgb,var(--primary) 9%,#fff);
+  --soft:var(--primary-soft); --brand-50:var(--primary-soft); --accent:var(--primary);
+  /* surfaces : 60 % blanc et fond, 30 % encre, 10 % fuchsia */
+  --bg:#FFFFFF; --fond:#F6F5F9; --surface:#FFFFFF; --surface-2:#F6F5F9; --bg-soft:#F6F5F9; --hover:#F6F5F9;
+  --ink:#1B1033; --ink-2:#4A4163; --muted:#6B6385; --text:var(--ink);
+  --line:#E7E4EE; --line-2:#EFEDF4; --field:#FFFFFF; --field-line:#CFC9DA;
+  --btn:var(--encre); --btn-ink:#FFFFFF;
+  /* états : toujours accompagnés d'un mot */
+  --green:#0E7A55; --green-bg:#E3F6EE; --orange:#9A5B00; --orange-bg:#FFF1DC; --red:#C62A3A; --red-bg:#FDECEF; --grey-bg:#EFEDF4;
+  --mint:var(--pression); --mint-bg:#E3F6EE; --mint-ink:#0E5B43; --cyan:#2BB8E0; --lavender:#F5B3CF; --lavender-soft:#F6F5F9;
+  /* nuit (moments forts, scan, PC sécurité) */
+  --night:#1B1033; --night-2:#2A1846; --night-line:#3A2363; --night-muted:#F5B3CF;
+  /* typographie : une famille, trois largeurs */
+  --font:Archivo,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; --display:var(--font); --mono:var(--font);
+  --wide:118%; --semi:110%; --narrow:68%;
+  --fs-xs:13px; --fs-sm:13px; --fs-md:14px; --fs-base:16px; --fs-lg:19px; --fs-xl:22px; --fs-2xl:32px; --fs-3xl:52px;
+  /* espacement 4 / 8 */
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px;
+  /* formes */
+  --r-xs:2px; --r-sm:4px; --r-md:6px; --r:8px; --r-lg:8px; --r-xl:8px; --r-2xl:8px; --r-pill:999px;
+  --float:none; --float-lg:none; --shadow:none;
+  --shadow-pop:0 0 0 1px var(--line),0 18px 40px -18px rgba(27,16,51,.35);
+  --glass:#FFFFFF; --glass-strong:#FFFFFF; --glass-line:var(--line);
+  --focus-ring:0 0 0 3px color-mix(in srgb,var(--primary) 22%,transparent);
+  /* mouvement */
+  --t-fast:120ms; --t-mid:200ms; --t-band:320ms; --ease:cubic-bezier(.2,.7,.2,1);
+}

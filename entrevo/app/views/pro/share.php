@@ -1,5 +1,5 @@
 <?php /** @var array $ev, $links */ ?>
-<div class="split" style="grid-template-columns:3fr 2fr">
+<div class="split split-3-2">
   <div class="card table-card"><div class="card-head"><h2>Liens de partage</h2><a class="btn btn-sm btn-light" href="<?= url('/pro/evenements/' . $ev['id'] . '/rapport.pdf') ?>" target="_blank">Bilan PDF</a></div>
     <div class="table-wrap"><table class="table"><thead><tr><th>Pour</th><th>Chiffres visibles</th><th class="num">Vues</th><th>Expire</th><th></th></tr></thead><tbody>
     <?php foreach ($links as $l): $u = abs_url('/stats/' . $l['token']); $dead = $l['revoked'] || ($l['expires_at'] && strtotime($l['expires_at']) < time()); ?>

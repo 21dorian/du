@@ -1,0 +1,14 @@
+
+/* =====================================================================
+   4.14 — Charte « Bracelet » pour le portail festivalier : la carte cashless est une bande
+   ===================================================================== */
+body{font-family:var(--font)}
+h1,h2{font-family:var(--font);font-weight:800;font-stretch:var(--semi);letter-spacing:-.02em}
+.pp-brand{font-family:var(--font);font-weight:800}
+.pp-top{background:var(--encre)}
+.pp-card,details.pp-card{border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:none}
+.pp-wcard{position:relative;background:var(--primary);color:#fff;border-radius:var(--r-lg);box-shadow:none}
+.pp-wcard::after{content:"";position:absolute;left:0;right:0;bottom:10px;border-bottom:2px dashed rgba(255,255,255,.5);pointer-events:none}
+.pp-wcard b,.pp-bal{font-stretch:var(--narrow);font-variant-numeric:tabular-nums}
+.pp-btn,.btn{border-radius:var(--r-sm)}
+.pp-wcard.blocked{background:#C62A3A}

@@ -9,7 +9,7 @@ $qs = array_filter(['seg' => $seg, 'tier' => $tierName, 'q' => $q]); ?>
 </div>
 <div class="tier-strip mt"><?php foreach ($s['tiers'] as $t): ?><a class="<?= $seg === 'tier' && $tierName === $t['name'] ? 'on' : '' ?>" href="<?= url('/pro/fidelite', ['seg' => 'tier', 'tier' => $t['name']]) ?>"><b><?= e($t['name']) ?></b><span><?= (int)($byTier[$t['name']] ?? 0) ?> membre(s)</span><small>dès <?= (int)$t['min'] ?> pts<?= (int)$t['pct'] ? ' · offre −' . (int)$t['pct'] . ' %' : '' ?></small></a><?php endforeach; ?></div>
 <nav class="pill-tabs mt"><?php foreach (Loyalty::SEGMENTS as $k => $l): if ($k === 'tier') continue; ?><a class="<?= $seg === $k ? 'on' : '' ?>" href="<?= url('/pro/fidelite', array_filter(['seg' => $k, 'q' => $q])) ?>"><?= e($l) ?></a><?php endforeach; ?></nav>
-<div class="split mt" style="grid-template-columns:2fr 1fr">
+<div class="split split-2-1 mt">
   <div class="card table-card"><div class="card-head"><form class="row grow"><?php foreach (['seg' => $seg, 'tier' => $tierName] as $hk => $hv): if ($hv !== ''): ?><input type="hidden" name="<?= $hk ?>" value="<?= e($hv) ?>"><?php endif; endforeach; ?><input name="q" value="<?= e($q) ?>" placeholder="Nom ou e-mail" class="grow"><button class="btn btn-sm btn-light">Rechercher</button></form>
       <a class="btn btn-sm btn-ghost" href="<?= url('/pro/fidelite', $qs + ['csv' => 1]) ?>">CSV (<?= (int)$total ?>)</a></div>
     <div class="table-wrap"><table class="table"><thead><tr><th>Festivalier</th><th>Niveau</th><th class="num">Points</th><th class="num">Événements</th><th class="num">Venu(e)</th><th class="num">Billetterie</th><th class="num">Bars</th></tr></thead><tbody>

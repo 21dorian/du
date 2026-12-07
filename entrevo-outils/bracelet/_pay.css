@@ -1,0 +1,25 @@
+
+/* =====================================================================
+   4.14 — Charte « Bracelet » pour Foulo Pay : panneau encre posé à plat, panneaux à filet, chiffres serrés
+   ===================================================================== */
+body.pay{background:var(--fond)}
+.pay-side{border-right:0}
+.pay-brand b{font-family:var(--font);font-weight:800;font-stretch:var(--semi)}
+.pay-evsel,.pay-nav a,.pay-evlist a{border-radius:var(--r-md)}
+.pay-group{font-size:13px;font-weight:600}
+.pay-nav a.on{background:rgba(255,255,255,.08);color:#fff}
+.pay-nav a.on::before{left:-10px;top:6px;bottom:6px;width:3px;border-radius:0;background:var(--primary)}
+.pay-live-dot,.pay-livebadge i,.pay-evsel .dot.on{background:var(--pression);box-shadow:none}
+.pay-crumb{font-size:13px;font-weight:600}
+.pay-top h1{font-family:var(--font);font-weight:800;font-stretch:var(--wide);font-size:32px}
+.pay-livebadge{border:1px solid var(--line);border-radius:var(--r-sm);box-shadow:none}
+.pay .card{border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:none}
+.pk{border-radius:0}
+.pk>div{border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:none}
+.pk b,.pk .hero b{font-family:var(--font);font-stretch:var(--narrow);font-weight:750;font-variant-numeric:tabular-nums}
+.pk .hero{position:relative}
+.pk .hero::after{content:"";position:absolute;left:0;right:0;bottom:10px;border-bottom:2px dashed rgba(255,255,255,.22);pointer-events:none}
+.pcardv{box-shadow:none;border-radius:var(--r-lg)}
+.pay-top{flex-wrap:wrap}
+.pay-top h1{min-width:0;overflow-wrap:anywhere}
+@media (max-width:640px){.pay-top h1{font-size:26px}}

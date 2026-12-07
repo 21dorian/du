@@ -1,0 +1,268 @@
+/* =====================================================================
+   3. Composants communs — charte « Bracelet » (font foi, en fin de feuille)
+   ===================================================================== */
+
+/* ---------- base ---------- */
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+body{font-family:var(--font);font-stretch:100%;font-size:16px;line-height:1.55;color:var(--ink);background:var(--bg)}
+body.back{background:var(--fond)}
+body.pub{background:var(--bg)}
+::selection{background:var(--primary);color:#fff}
+a{color:var(--primary);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{color:var(--ink)}
+h1,h2,h3,h4{font-family:var(--font);color:var(--ink);text-wrap:balance}
+h1,.page-head h1{font-size:var(--fs-2xl);font-weight:800;font-stretch:var(--wide);line-height:1.05;letter-spacing:-.02em}
+h2{font-size:var(--fs-xl);font-weight:700;font-stretch:var(--semi);line-height:1.15;letter-spacing:-.01em}
+h3{font-size:17px;font-weight:700;font-stretch:var(--semi);line-height:1.25}
+small,.muted{color:var(--muted)}
+small{font-size:var(--fs-sm)}
+code,kbd,.mono,.ticket-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+.eyebrow{font-family:var(--font);font-size:var(--fs-sm);font-weight:600;color:var(--primary);letter-spacing:0}
+/* chiffres : Archivo serré, comme un numéro imprimé sur un bracelet */
+.num,.table .num,.kpi b,.kpi-mini b,.stat>b,.stat b,.funnel-step b,.ev-hero-count,.rate-price,.dw-total b,.bl-top b,.score,.wz-big,.att-sum b,.amb-stats b,.today-num b,.big,.pc-big b,.ref,.order-ref,.cmd-ref{font-family:var(--font);font-stretch:var(--narrow);font-variant-numeric:tabular-nums;letter-spacing:0}
+.kpi b,.kpi-mini b,.stat>b,.stat b,.wz-big,.ev-hero-count,.amb-stats b{font-weight:750;line-height:1.05}
+
+/* ---------- boutons : rectangles nets, encre par défaut, fuchsia pour l'action principale ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:9px 18px;border:1.5px solid var(--btn);border-radius:var(--r-sm);background:var(--btn);color:var(--btn-ink);
+  font:600 15px/1.2 var(--font);font-stretch:105%;text-decoration:none;cursor:pointer;box-shadow:none;transform:none;
+  transition:background var(--t-fast),color var(--t-fast),border-color var(--t-fast)}
+.btn:hover{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:none;transform:none}
+.btn:active{transform:translateY(1px)}
+.btn-lg{min-height:48px;padding:12px 24px;font-size:17px;border-radius:var(--r-sm)}
+.btn-sm{min-height:34px;padding:6px 12px;font-size:14px;border-radius:var(--r-sm)}
+.btn-accent,.dw-next,.dw-paybtn{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn-accent:hover,.dw-next:hover,.dw-paybtn:hover{background:var(--primary-dark);border-color:var(--primary-dark);color:#fff}
+.btn-ghost,.btn-light{background:var(--surface);color:var(--ink);border-color:var(--field-line);box-shadow:none}
+.btn-ghost:hover,.btn-light:hover{background:var(--surface);color:var(--ink);border-color:var(--ink);box-shadow:none}
+.btn-danger{background:var(--red);border-color:var(--red);color:#fff}.btn-danger:hover{background:#9E1F2D;border-color:#9E1F2D}
+.btn-success{background:var(--green);border-color:var(--green);color:#fff}.btn-success:hover{background:#0A5E42;border-color:#0A5E42}
+.btn-ghost-light{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+.btn-ghost-light:hover{background:#fff;color:var(--encre);border-color:#fff}
+.btn[disabled],.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.btn-icon{min-height:0;width:34px;height:34px;padding:0}
+.linklike,.link-btn{color:var(--primary)}
+
+/* ---------- champs ---------- */
+label,.field label,.label-like{font-weight:600;font-size:14px;color:var(--ink)}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),select,textarea{
+  min-height:42px;padding:9px 12px;border:1px solid var(--field-line);border-radius:var(--r-sm);background:var(--field);color:var(--ink);
+  font:16px/1.35 var(--font);box-shadow:none;transition:border-color var(--t-fast),box-shadow var(--t-fast)}
+textarea{min-height:110px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--field-line) 50%,var(--ink))}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:var(--focus-ring)}
+input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--primary)}
+::placeholder{color:color-mix(in srgb,var(--muted) 80%,#fff)}
+
+/* ---------- panneaux posés : blanc, filet fin, pas d'ombre ---------- */
+.card,.box,details.box,.tickets-box,.rate,.kpi,.kpi-mini,.my-card,.ev-card,.rv-quote,.auto-item,.exchange-opt,.agenda-row,.session,.prac,.faq details,.invite-box,.announce,.table-card,.wz-card,.stat{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:none}
+.card{padding:24px}
+.card+.card{margin-top:16px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.card-head h2,.card-head h3{margin:0}
+.ev-card,.my-card,.agenda-row,.session{transition:border-color var(--t-fast)}
+.ev-card:hover,.my-card:hover,.agenda-row:hover,.session:hover{border-color:var(--ink);transform:none;box-shadow:none}
+.ev-card:hover .ev-img img,.my-card:hover .my-img img{transform:none}
+
+/* ---------- tableaux : filets fins, en-tête en encre ---------- */
+.table th{font:600 13px/1.3 var(--font);color:var(--muted);background:transparent;padding:10px;border-bottom:1.5px solid var(--ink)}
+.table td{padding:12px 10px;border-bottom:1px solid var(--line)}
+.table tbody tr:hover td{background:var(--fond)}
+.table .num{font-size:15px}
+
+/* ---------- étiquettes d'état : petit rectangle, pastille carrée, un mot ---------- */
+.badge{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border:0;border-radius:var(--r-sm);background:var(--grey-bg);color:var(--ink-2);font:600 13px/1.4 var(--font);white-space:nowrap}
+.badge::before{content:"";width:7px;height:7px;border-radius:2px;background:currentColor;flex:none}
+.badge.green{background:var(--green-bg);color:var(--green)}
+.badge.orange{background:var(--orange-bg);color:var(--orange)}
+.badge.red{background:var(--red-bg);color:var(--red)}
+.badge.grey{background:var(--grey-bg);color:var(--muted)}
+.badge.blue,.badge.violet,.badge.accent{background:var(--primary-soft);color:var(--primary-dark)}
+.pill-soft{background:var(--primary-soft);color:var(--primary-dark)}
+.pill-dark{background:var(--night);color:#fff}
+
+/* ---------- puces de filtre, segments, onglets, pagination ---------- */
+.chip,.pill,.qf,.soon-chip{border-radius:var(--r-sm)}
+.chip,.qf,.quick-filters .qf{border:1px solid var(--line);background:var(--surface);box-shadow:none}
+.chip:hover,.qf:hover{border-color:var(--ink)}
+.quick-filters .qf.on,.chip.on,.pills a.on,.seg button.on,.pager-n.on,.seg-a.on{background:var(--ink);color:#fff;border-color:var(--ink);box-shadow:none}
+.qf.on span,.chip.on span,.quick-filters .qf.on *,.pills a.on small{color:#fff}
+.seg,.tabs,.steps{display:inline-flex;flex-wrap:wrap;gap:0;padding:0;background:transparent;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;max-width:100%}
+.seg-a,.seg button,.tabs a,.steps span{border:0;border-right:1px solid var(--line);border-radius:0;margin:0;padding:8px 14px;background:var(--surface);color:var(--ink-2);font:500 14px var(--font);box-shadow:none}
+.seg>:last-child,.tabs>a:last-child,.steps>span:last-child{border-right:0}
+.tabs a.on,.steps span.on{background:var(--ink);color:#fff;box-shadow:none}
+.steps span.done{background:var(--surface);color:var(--green)}
+
+/* ---------- messages ---------- */
+.flash{border:0;border-left:3px solid currentColor;border-radius:var(--r-sm);padding:12px 16px;box-shadow:none;background:var(--fond);color:var(--ink);font-weight:500}
+.flash.success,.flash-success{background:var(--green-bg);color:var(--green)}
+.flash.error{background:var(--red-bg);color:var(--red)}
+.flash.warning{background:var(--orange-bg);color:var(--orange)}
+.flash.info{border-left-color:var(--primary)}
+.notice{background:var(--primary-soft);border:0;border-left:3px solid var(--primary);border-radius:var(--r-sm);box-shadow:none}
+.announce{border-left:3px solid var(--primary)}
+
+/* ---------- fenêtres par-dessus : la seule ombre de la charte ---------- */
+.menu-list,.cal-pop,.cmdk-box,.link-qr-pop{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-pop)}
+.toasts>*{background:var(--encre);color:#fff;border-radius:var(--r-md);box-shadow:var(--shadow-pop)}
+.menu-overlay,.dw-backdrop{background:rgba(27,16,51,.32)}
+
+/* ---------- espace pro : menu posé à plat contre le bord ---------- */
+.side{position:fixed;inset:0 auto 0 0;width:248px;height:auto;background:var(--surface);color:var(--ink-2);border:0;border-right:1px solid var(--line);border-radius:0;box-shadow:none}
+.back-main{margin-left:248px;padding:24px 40px 80px;max-width:none}
+.side-logo{padding:20px 20px 12px}
+.logo{font-family:var(--font);font-weight:800;font-stretch:var(--semi);letter-spacing:-.02em;color:var(--ink)}
+.side-org{margin:4px 12px 10px;padding:10px 12px;background:var(--fond);border:0;border-radius:var(--r-md)}
+.side-org b{font:700 15px/1.25 var(--font);color:var(--ink)}
+.side-nav a{margin:0;padding:8px 20px;border-radius:0;border-left:3px solid transparent;color:var(--ink-2);font:500 14.5px var(--font);box-shadow:none;background:transparent}
+.side-nav a:hover{background:var(--fond);color:var(--ink)}
+.side-nav a.on{background:var(--fond);color:var(--ink);font-weight:600;border-left-color:var(--primary);box-shadow:none}
+.side-sec,.menu-sep{font:600 13px var(--font);color:var(--muted)}
+.probar{position:sticky;top:0;z-index:25;margin:-24px -40px 24px;padding:10px 40px;background:var(--fond);border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
+.probar-search,.probar-icon{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);box-shadow:none}
+.probar-search input{border:0;box-shadow:none;min-height:0}
+.page-head h1{margin:0}
+.crumbs{font-size:14px;color:var(--muted)}
+.avatar{background:var(--encre)}
+@media (max-width:1000px){
+  .side{transform:translateX(-100%)}
+  .menu-toggle:checked~.side{transform:none;box-shadow:var(--shadow-pop)}
+  .back-main{margin-left:0;padding:0 16px 60px}
+  .probar,.back-main .probar{margin:0 -16px 20px;padding:10px 16px 10px 64px}
+  .menu-btn{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);box-shadow:none}
+}
+
+/* espace événement : menu général replié en icônes, colonne de l'événement posée à côté */
+.evnav{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:none}
+.evnav-head{background:var(--surface);border-bottom:1px solid var(--line);position:relative}
+.evnav-title{font:800 21px/1.15 var(--font);font-stretch:var(--semi);letter-spacing:-.01em}
+.evnav-state{border-radius:var(--r-sm);font:600 13px var(--font);padding:2px 8px}
+.evnav-top,.evnav-sec summary{font:600 15px var(--font);border-radius:0;border-left:3px solid transparent}
+.evnav-top.on,.evnav-sec a.on{background:var(--fond);color:var(--ink);border-left-color:var(--primary)}
+.evnav-sec a{border-radius:0;border-left:3px solid transparent;font:500 14.5px var(--font)}
+@media (min-width:1001px){
+  .has-evnav .side{width:64px}
+  .has-evnav .side:hover,.has-evnav .side:focus-within{width:248px;box-shadow:var(--shadow-pop)}
+  .has-evnav .evnav{position:fixed;top:0;bottom:0;left:64px;width:280px;border:0;border-right:1px solid var(--line);border-radius:0}
+  .has-evnav .back-main{margin-left:344px}
+}
+
+/* ---------- la bande : signature de la charte (événement, billet, direct, vitrine) ---------- */
+.band{position:relative;background:var(--primary);color:#fff;padding:22px 24px 30px;border-radius:var(--r-lg);overflow:hidden}
+.band::after{content:"";position:absolute;left:0;right:0;bottom:12px;border-bottom:2px dashed rgba(255,255,255,.55);pointer-events:none}
+.band h1,.band h2,.band b{color:#fff}
+.band small,.band p{color:rgba(255,255,255,.9)}
+.press{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--pression);box-shadow:inset 0 -2px 0 rgba(0,0,0,.18);flex:none}
+.band-in{animation:bandIn var(--t-band) var(--ease) both;transform-origin:left}
+@keyframes bandIn{from{transform:scaleX(.6);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.band-in{animation:none}}
+
+/* moments forts : encre pleine, bande de découpe en pied */
+.featured,.buy-launch,.presale-box,.dw-ticket,.today-title,.modules-hero,.org-cta,.ev-hero,.card-dark,.card.rate-rings{background:var(--night);color:#fff;border:0;border-radius:var(--r-lg);box-shadow:none}
+.ev-hero,.today-title{position:relative}
+.ev-hero::after,.today-title::after{content:"";position:absolute;left:0;right:0;bottom:10px;border-bottom:2px dashed rgba(255,255,255,.22);pointer-events:none}
+.ev-hero small,.ev-hero-main small,.ev-hero-ring small,.card-dark small,.card-dark p{color:var(--night-muted)}
+.ev-hero .ring .ring-arc{stroke:var(--pression)}
+.ev-hero-actions .btn{background:#fff;color:var(--encre);border-color:#fff}
+.ev-hero-actions .btn:hover{background:var(--pression);border-color:var(--pression);color:var(--encre)}
+.ev-hero-actions .btn-ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+.featured .btn,.featured-body .btn,.buy-launch .btn{background:#fff;color:var(--encre);border-color:#fff}
+.featured .btn:hover,.featured-body .btn:hover,.buy-launch .btn:hover{background:var(--pression);border-color:var(--pression);color:var(--encre)}
+.featured-body .eyebrow,.eyebrow-dark{color:var(--pression)}
+.live-dot,.dot-live{background:var(--pression)}
+
+/* ---------- site public : barre posée, pied de page encre ---------- */
+.topbar{position:sticky;top:0;z-index:30;margin:0;max-width:none;padding:0;background:var(--surface);border:0;border-bottom:1px solid var(--line)}
+.topbar-in{height:64px;padding:0 24px;max-width:1240px;margin:0 auto;background:transparent;border:0;border-radius:0;box-shadow:none}
+.topnav a:not(.btn){font:500 15px var(--font);color:var(--ink)}
+.topnav a:not(.btn):hover{color:var(--primary)}
+.footer{background:var(--night);color:var(--night-muted);border:0;margin-top:80px;padding:48px 0}
+.footer a{color:#F9D9E7}.footer a:hover{color:var(--pression)}
+.footer b,.footer .logo{color:#fff}
+.event-title,.featured-body h1{font-family:var(--font);font-weight:800;font-stretch:var(--wide);line-height:1.02;letter-spacing:-.02em}
+.event-title{font-size:var(--fs-3xl)}
+.featured-body h1{font-size:44px}
+.event-poster,.featured,.org-cover{box-shadow:none}
+.event-poster,.event-poster img,.featured-img img,.ev-img,.my-img,.agenda-thumb,.org-cover{border-radius:var(--r-lg)}
+.searchbar{background:var(--surface);border:1px solid var(--field-line);border-radius:var(--r-sm);box-shadow:none}
+.searchbar input{border:0;box-shadow:none}
+
+/* tiroir d'achat : panneau posé à droite */
+.drawer{top:0;right:0;bottom:0;width:min(460px,100vw);border-radius:0;background:var(--surface);border-left:1px solid var(--line);box-shadow:var(--shadow-pop)}
+.qty{border:1px solid var(--field-line);border-radius:var(--r-sm)}
+.drawer .rate:has(.qty input:not([value="0"])){border-color:var(--primary);box-shadow:inset 3px 0 0 var(--primary)}
+.dw-steps li.on{color:var(--ink);border-bottom-color:var(--primary)}
+.dw-steps li.on::before{background:var(--primary)}
+.buy-sticky{background:var(--encre);border:0;border-radius:var(--r-lg);box-shadow:var(--shadow-pop)}
+@media (max-width:680px){
+  .drawer{left:0;right:0;bottom:0;top:auto;width:auto;height:92dvh;border-radius:var(--r-lg) var(--r-lg) 0 0;border-left:0}
+  .topbar-in{height:56px;padding:0 16px}
+}
+
+/* billet à l'écran : souche séparée par la découpe */
+.ticket{border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:none}
+.ticket-stub{background:var(--fond);border-left:2px dashed var(--line);border-radius:0 var(--r-lg) var(--r-lg) 0}
+.ticket-event{font-family:var(--font);font-weight:800;font-stretch:var(--semi)}
+
+/* ---------- logo bracelet ---------- */
+.logo-band .lb-band{stroke:var(--pink)}
+.logo-band .lb-clip{fill:var(--ink)}
+.footer .logo-band .lb-clip,.featured .logo-band .lb-clip,body.scan-app .logo-band .lb-clip,body.pc-body .logo-band .lb-clip{fill:var(--pression)}
+
+/* ---------- accessibilité ---------- */
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+.skip-link{background:var(--encre);border-radius:var(--r-sm)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* ---------- nuit : appli de scan et PC sécurité (lisibles dans le noir) ---------- */
+body.pub.scan-app,body.pc-body{--bg:#1B1033;--fond:#1B1033;--surface:#2A1846;--surface-2:#3A2363;--hover:#2A1846;--ink:#FFFFFF;--ink-2:#F9D9E7;--muted:#F5B3CF;
+  --line:rgba(245,179,207,.16);--line-2:rgba(245,179,207,.1);--field:#24143D;--field-line:#4A2F72;--btn:var(--primary);--btn-ink:#fff;--primary-soft:#3A2363;
+  --grey-bg:#3A2363;--green-bg:rgba(46,230,166,.14);--green:#2EE6A6;--orange-bg:rgba(255,181,71,.14);--orange:#FFB547;--red-bg:rgba(255,90,110,.16);--red:#FF7A8A;color-scheme:dark}
+body.pub.scan-app,body.pc-body{background:var(--night);color:#fff;font-family:var(--font)}
+body.scan-app .btn:hover,body.pc-body .btn:hover{background:#B80E5A;border-color:#B80E5A}
+body.scan-app .btn-ghost,body.scan-app .btn-light,body.pc-body .btn-ghost,body.pc-body .btn-light{background:transparent;color:#fff;border-color:#4A2F72}
+body.scan-app .card,body.pc-body .card{background:var(--surface);border-color:var(--line);color:#fff}
+body.pc-body textarea{background:var(--night);border:1px solid #4A2F72;color:#fff}
+
+/* ---------- champs logés dans un cadre (recherche) : le cadre porte la bordure, pas le champ ---------- */
+:is(.search-field,.probar-search,.searchbar,.cmdk-box) input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]){border:0;box-shadow:none;background:transparent;min-height:0;padding-left:0;padding-right:0}
+.search-field{border:1px solid var(--field-line);border-radius:var(--r-sm);background:var(--field)}
+.search-field:focus-within,.probar-search:focus-within,.searchbar:focus-within{border-color:var(--primary);box-shadow:var(--focus-ring)}
+.table th.num,.table th.right,.table th[class*=num]{font-stretch:100%}
+
+/* ---------- raccourcis du tableau de bord : en grille, jamais coupés ---------- */
+.quick-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;overflow:visible}
+.qa{border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);box-shadow:none;white-space:normal}
+.qa:hover{border-color:var(--ink);transform:none}
+.qa span,.mod-ico,.feed-ico,.tpl-ico,.psoon-emoji{background:var(--primary-soft);color:var(--primary);border-radius:var(--r-sm)}
+@media (max-width:680px){.quick-actions{grid-template-columns:1fr 1fr}}
+
+/* bouton menu (mobile) */
+.menu-btn span{background:var(--ink)}
+
+/* ---------- la bande sur l'espace événement : en-tête de la colonne ---------- */
+.evnav-head{background:var(--primary);color:#fff;border-bottom:0;padding-bottom:30px}
+.evnav-head::after{content:"";position:absolute;left:0;right:0;bottom:12px;border-bottom:2px dashed rgba(255,255,255,.5);pointer-events:none}
+.evnav-head .evnav-kicker,.evnav-head .evnav-date{color:rgba(255,255,255,.88)}
+.evnav-head .evnav-title,.evnav-head .evnav-links a,.evnav-head .evnav-links .linklike{color:#fff}
+.evnav-head .evnav-links a:hover,.evnav-head .evnav-links .linklike:hover{color:var(--pression)}
+.evnav-head .evnav-state{background:rgba(255,255,255,.95)}
+.evnav-head .btn-ghost,.evnav-head .btn-light,.evnav-head .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+.evnav-head .btn-ghost:hover,.evnav-head .btn-light:hover,.evnav-head .btn:hover{background:#fff;color:var(--encre);border-color:#fff}
+
+/* ---------- « À la une » : la bande à côté de l'affiche ---------- */
+.featured-body{position:relative;background:var(--primary);color:#fff}
+.featured-body::after{content:"";position:absolute;left:0;right:0;bottom:14px;border-bottom:2px dashed rgba(255,255,255,.5);pointer-events:none}
+.featured-body .eyebrow{color:var(--pression)}
+.featured-meta,.featured-body p{color:rgba(255,255,255,.92)}
+.featured-body h1{color:#fff}
+.featured-place{opacity:.8}
+.featured-body .pill-dark{background:var(--encre);color:#fff}
+
+/* colonnes inégales (remplacent des styles inline qui bloquaient le passage en une colonne sur mobile) */
+.split-2-1{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.split-3-2{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+@media (max-width:1000px){.split-2-1,.split-3-2{grid-template-columns:minmax(0,1fr)}}
+.org-hero>.org-id{min-width:0;max-width:100%}
+.org-id h1{overflow-wrap:anywhere}

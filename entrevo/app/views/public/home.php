@@ -13,7 +13,7 @@ foreach ($events as $ev) if ($q === '' && $ev['image'] && (int)$ev['capacity'] >
     <span class="eyebrow">À la une</span><?php if ($ft > time() && $ft - time() < 90 * 86400): ?> <span class="pill pill-dark" data-countdown="<?= e(date('c', $ft)) ?>"><span data-cd-text><?= e(ago_until($ft)) ?></span></span><?php endif; ?>
     <h1><?= e($featured['name']) ?></h1>
     <div class="featured-meta"><?= e(fr_date($featured['starts_at'])) ?></div>
-    <div class="featured-meta" style="color:var(--muted)"><?= e(trim($featured['venue'] . ($featured['city'] ? ' · ' . $featured['city'] : ''), ' ·')) ?></div>
+    <div class="featured-meta featured-place"><?= e(trim($featured['venue'] . ($featured['city'] ? ' · ' . $featured['city'] : ''), ' ·')) ?></div>
     <a class="btn btn-lg" href="<?= url('/e/' . $featured['slug']) ?>">Je prends ma place<?= $price($featured) ? ' — ' . e(mb_strtolower($price($featured))) : '' ?></a>
   </div>
 </section>
