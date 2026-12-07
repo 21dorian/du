@@ -19,5 +19,5 @@ const B = 'http://127.0.0.1:8090/t26f';
   await p.waitForLoadState(); await p.waitForTimeout(2500);
   console.log((await p.textContent('#update-result h2')).trim(), '|', (await p.textContent('#health')).trim());
   const bad = [];
-  for (const u of ['/', '/admin', '/admin/reglages?tab=plateforme', '/admin/mises-a-jour', '/pay', '/pay/connexion', '/pay/pro', '/pay/pro/e/1/bilan', '/pro/fidelite', '/aide', '/widget/achat/demo', '/admin/reglages?tab=payments', '/pro/connecteurs', '/pro/automatisations', '/admin/demandes', '/caisse/', '/admin/organisateurs']) { const r = await p.goto(B + u); const t = await p.content(); if (r.status() >= 400 || t.includes('Oups')) bad.push(r.status() + ' ' + u); }
+  for (const u of ['/', '/admin', '/admin/reglages?tab=plateforme', '/admin/mises-a-jour', '/pay', '/pay/connexion', '/pay/pro', '/pay/pro/e/1/bilan', '/pro/fidelite', '/aide', '/widget/achat/festival-lumieres-d-ete', '/admin/reglages?tab=payments', '/pro/connecteurs', '/pro/automatisations', '/admin/demandes', '/caisse/', '/admin/organisateurs']) { const r = await p.goto(B + u); const t = await p.content(); if (r.status() >= 400 || t.includes('Oups')) bad.push(r.status() + ' ' + u); }
   console.log('KO', bad, 'JS', errs.length ? errs : 'aucune'); await br.close(); })();

@@ -7,6 +7,9 @@ const { chromium } = require('playwright'); const { execSync } = require('child_
 const B = BASE, C = CAPT; 
 const sql = (q) => execSync(`mysql -N entrevo -e "${q}"`).toString().trim();
 const out = (k, v) => console.log(k.padEnd(24), String(v).replace(/\s+/g, ' ').slice(0, 200));
+// la réservation (payer plus tard) n'est pas activée dans les données de démo : le test l'active sur l'événement 1 et remet la valeur d'origine à la fin
+const resa0 = sql('SELECT reservations FROM events WHERE id=1'); sql('UPDATE events SET reservations=1 WHERE id=1');
+process.on('exit', () => { try { sql(`UPDATE events SET reservations=${parseInt(resa0, 10) || 0} WHERE id=1`); } catch (e) {} });
 (async () => { const br = await chromium.launch(); const errs = [];
   const np = async () => { const p = await (await br.newContext({ viewport: { width: 1200, height: 900 } })).newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept()); return p; };
   const b = await np(); await b.goto(B + '/e/festival-lumieres-d-ete'); await b.waitForTimeout(400);

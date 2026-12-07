@@ -9,6 +9,10 @@ const sql = (q) => execSync(`mysql --default-character-set=utf8mb4 -N entrevo -e
 const seed = (name, dates, n) => execSync(`php ${__path.resolve(__dirname, 'annuler-reporter-seed.php')} "${name}" ${dates} ${n}`).toString().trim();
 const php = (code) => execSync(`php -r '$_SERVER["HTTP_HOST"]="x";require "${__path.resolve(__dirname, '../entrevo/app/bootstrap.php')}"; ${code}'`).toString().trim();
 const out = (k, v) => console.log(k.padEnd(26), String(v).replace(/\s+/g, ' ').slice(0, 230));
+// réglages SMTP du test (serveur de capture), remis comme avant à la fin
+const SMTP0 = sql(`SELECT CONCAT(k, '=', IFNULL(v, '')) FROM settings WHERE k IN ('smtp_host','smtp_port','smtp_secure')`).split('\n').filter(Boolean);
+sql(`REPLACE INTO settings (k, v) VALUES ('smtp_host','127.0.0.1'),('smtp_port','2525'),('smtp_secure','')`);
+process.on('exit', () => { try { sql(`DELETE FROM settings WHERE k IN ('smtp_host','smtp_port','smtp_secure')`); SMTP0.forEach(l => { const i = l.indexOf('='); sql(`INSERT INTO settings (k, v) VALUES ('${l.slice(0, i)}', '${l.slice(i + 1)}')`); }); } catch (e) {} });
 const MAILS = __fs.mkdtempSync(__path.join(__os.tmpdir(), 'mails-'));
 let smtp; const smtpOn = () => { smtp = spawn('python3', [__path.resolve(__dirname, 'smtp-capture.py'), '2525', MAILS], { stdio: 'ignore' }); return new Promise(r => setTimeout(r, 500)); };
 const smtpOff = () => { smtp.kill(); return new Promise(r => setTimeout(r, 300)); };

@@ -3,9 +3,18 @@ const __os = require('os'), __path = require('path'), __fs = require('fs');
 const BASE = process.env.BASE || 'http://127.0.0.1:8080';
 const CAPT = (process.env.CAPTURES || __path.join(__os.tmpdir(), 'entrevo-captures')) + '/'; __fs.mkdirSync(CAPT, { recursive: true });
 const LIVRAISONS = __path.resolve(__dirname, '../livraisons') + '/';
-const { chromium } = require('playwright'); const { execSync } = require('child_process');
+const { chromium } = require('playwright'); const { execSync, spawn } = require('child_process');
+// données cashless et bénévoles créées pour le scénario, retirées à la fin même en cas d'échec (GARDER=1 pour les inspecter)
+const __seed = __path.resolve(__dirname, 'pay-seed.php'), __state = execSync(`php ${__seed}`).toString().trim();
+process.on('exit', () => { if (!process.env.GARDER) try { execSync(`php ${__seed} --nettoyer '${__state}'`); } catch (e) {} });
 const B = BASE, C = CAPT;
 const sql = (q) => execSync(`mysql --default-character-set=utf8mb4 -N entrevo -e "${q}"`).toString().trim();
+// e-mails aux bénévoles : serveur SMTP de capture le temps du test (réglages smtp_* remis comme avant à la fin)
+const MAILS = __fs.mkdtempSync(__path.join(__os.tmpdir(), 'mails-'));
+const smtp = spawn('python3', [__path.resolve(__dirname, 'smtp-capture.py'), '2525', MAILS], { stdio: 'ignore' }); smtp.unref(); // ne retient pas la fin du test
+const SMTP0 = sql(`SELECT CONCAT(k, '=', IFNULL(v, '')) FROM settings WHERE k IN ('smtp_host','smtp_port','smtp_secure')`).split('\n').filter(Boolean);
+sql(`REPLACE INTO settings (k, v) VALUES ('smtp_host','127.0.0.1'),('smtp_port','2525'),('smtp_secure','')`);
+process.on('exit', () => { try { smtp.kill(); sql(`DELETE FROM settings WHERE k IN ('smtp_host','smtp_port','smtp_secure')`); SMTP0.forEach(l => { const i = l.indexOf('='); sql(`INSERT INTO settings (k, v) VALUES ('${l.slice(0, i)}', '${l.slice(i + 1)}')`); }); } catch (e) {} });
 const out = (k, v) => console.log(k.padEnd(24), String(v).replace(/\s+/g, ' ').slice(0, 240));
 (async () => { const br = await chromium.launch(); const errs = [];
   const np = async (w = 1440, h = 1000) => { const p = await (await br.newContext({ viewport: { width: w, height: h } })).newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept()); return p; };

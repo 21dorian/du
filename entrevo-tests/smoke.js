@@ -6,10 +6,15 @@ const LIVRAISONS = __path.resolve(__dirname, '../livraisons') + '/';
 const { chromium } = require('playwright');
 const B = process.argv[2] || BASE;
 const [ae, ap] = (process.argv[3] || 'admin@entrevo.test:admin1234').split(':');
+// site local (sans URL en argument) : smoke-seed.php crée la page faq, le mini-site, un devis et un bilan absents des données de démo, retirés à la fin
+const { execSync } = require('child_process'); const __seed = __path.resolve(__dirname, 'smoke-seed.php');
+const SEED = process.argv[2] ? null : JSON.parse(execSync(`php ${__seed}`).toString());
+if (SEED) process.on('exit', () => { try { execSync(`php ${__seed} --nettoyer '${JSON.stringify(SEED)}'`); } catch (e) {} });
+const fix = (u) => SEED ? u.replace(/^\/pro\/devis\/1$/, '/pro/devis/' + SEED.quote).replace(/^\/pro\/bilans\/1$/, '/pro/bilans/' + SEED.report) : u;
 (async () => { const br = await chromium.launch(); const errs = []; const bad = [];
   const page = async () => { const p = await (await br.newContext({ viewport: { width: 1440, height: 900 } })).newPage(); p.on('pageerror', e => errs.push(p.url() + ' ' + e.message)); return p; };
   const login = async (p, e, pw) => { await p.goto(B + '/connexion'); await p.fill('#email', e); await p.fill('#password', pw); await p.click('button.btn-lg'); await p.waitForLoadState(); };
-  const visit = async (p, list) => { for (const u of list) { const r = await p.goto(B + u); const st = r.status(); const t = await p.content(); if (st >= 400 || /<h1[^>]*>\s*Oups/.test(t)) bad.push(st + ' ' + u); } };
+  const visit = async (p, list) => { for (const u0 of list) { const u = fix(u0); const r = await p.goto(B + u); const st = r.status(); const t = await p.content(); if (st >= 400 || /<h1[^>]*>\s*Oups/.test(t)) bad.push(st + ' ' + u); } };
   const pub = await page(); await visit(pub, ['/e/festival-lumieres-d-ete?lang=en', '/e/soiree-jazz-au-port', '/widget/achat/festival-lumieres-d-ete', '/?lang=fr', '/widget/achat/soiree-jazz-au-port', '/widget/achat/soiree-jazz-au-port?mode=popup', '/widget.js', '/aide', '/aide?q=rembours', '/ressources', '/demo', '/migration', '/favoris', '/favoris?ids=1,2', '/e/festival-lumieres-d-ete/covoiturage', '/', '/contact', '/donnees-personnelles', '/page/faq', '/cgv', '/e/festival-lumieres-d-ete/groupe', '/o/arc-en-scene/objets-trouves', '/mes-billets', '/e/festival-lumieres-d-ete', '/o/arc-en-scene', '/connexion', '/o/arc-en-scene/actualites', '/o/arc-en-scene/contact', '/o/arc-en-scene/p/infos-pratiques']);
   const o = await page(); await login(o, 'orga@demo.entrevo', 'demo1234');
   await visit(o, ['/pro', '/pro/evenements', '/pro/evenements/nouveau', '/pro/evenements/1', '/pro/evenements/1/modifier', '/pro/evenements/1/tarifs', '/pro/evenements/1/tarifs?edit=new', '/pro/evenements/1/dates',
