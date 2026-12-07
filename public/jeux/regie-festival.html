@@ -7710,7 +7710,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
       else if (inc.type === "theft" || inc.type === "harass") { S.sat -= 1; closeInc(inc); }
       else if (inc.type === "heras") { S.sat -= 5; closeInc(inc); if (inc.stage && S.stages[inc.stage]) { S.stages[inc.stage].press = Math.min(95, (S.stages[inc.stage].press || 0) + 35); spawnInc("med", inc.x, inc.z - 1, 25, { stage: inc.stage, grave: Math.random() < 0.25 }); log("La barrière a cédé devant " + stageName(inc.stage) + " : des spectateurs sont tombés, un blessé.", "r", "Sécu"); } else { S.pop.fraudIn += 120; S.pop.inside += 120; log("Un pan de clôture Heras est à terre : une centaine de personnes sont entrées sans billet.", "r", "Sécu"); } }
       else if (inc.type === "colis") { S.sat -= 8; inc.secured = true; inc.until = t + 15; S.stages[inc.stage] && (S.stages[inc.stage].press = Math.min(95, S.stages[inc.stage].press + 50)); log("Panique autour du colis non sécurisé : bousculade.", "r", "Sécu"); callVehicle("police", inc.x, inc.z, 4, {}); pressCrisis("colis"); }
-      else if (inc.type === "fire") { inc.big = true; inc.picked = true; S.stats.fires++; S.disaster = (S.disaster || 0) + 1; S.sat -= 15; S.stages[inc.stage].blocked = true; callVehicle("fire", inc.x, inc.z, 6, { inc: inc.id }); log("Le feu s'est propagé ! Pompiers appelés, zone fermée.", "r", "Sécu"); decision("fireBig", { stage: inc.stage }); pressCrisis("fire"); }
+      else if (inc.type === "fire") { inc.big = true; inc.picked = true; S.stats.fires++; S.disaster = (S.disaster || 0) + 1; S.sat -= 15; S.stages[inc.stage].blocked = true; S.stages[inc.stage].autoOpen = S.t + 45; callVehicle("fire", inc.x, inc.z, 6, { inc: inc.id }); log("Le feu s'est propagé ! Pompiers appelés, zone fermée.", "r", "Sécu"); decision("fireBig", { stage: inc.stage }); pressCrisis("fire"); }
     });
   }
   L.incTimers = incTimers;
@@ -8697,6 +8697,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
       wts[id] = wv; wsum += wv; st.db = (set && !st.out ? e.tech.db : 0) - (S.volumeDown ? 4 : 0);
     });
     if (S.redirect && S.redirect.until <= t) S.redirect = null;
+    // accès fermé après un feu ou une bousculade : la sécurité rouvre quand le danger est passé
+    ids.forEach(function (id) { var st = S.stages[id]; if (!st.blocked || !st.autoOpen || t < st.autoOpen || (S.evac && S.evac.stage === id)) return; if (st.press > 35) { st.autoOpen = t + 5; return; } st.blocked = false; st.autoOpen = 0; L.log("Danger écarté : la sécurité rouvre l'accès devant " + L.stageName(id) + ".", "g", "Sécu"); });
     if (S.stormStop && S.stormStop <= t) S.stormStop = 0;
     var onStages = Sim.evacStops() ? 0 : inside * wsum / (wsum + 1.8), drone = S.drone.on ? 1.25 : 1;
     ids.forEach(function (id) {
@@ -8711,7 +8713,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
       var warnAt = S.drone.on ? 35 : 60;
       if (st.press >= warnAt && !S.warned["p" + id]) { S.warned["p" + id] = 1; L.log((S.drone.on ? "Le drone repère une densité dangereuse devant " : "Pression dangereuse devant ") + L.stageName(id) + " (" + Math.round(d * 100) + " %).", "a", "Sécu"); L.banner("<b>Surcapacité</b> devant " + L.stageName(id) + ". Bloque l'accès, redirige ou envoie la sécu.", "", 4500); L.sfx("alarm"); }
       if (st.press < 25) S.warned["p" + id] = 0;
-      if (st.press >= 100) { st.press = 40; st.blocked = true; S.stats.crush++; S.sat -= 10; L.log("Mouvement de foule devant " + L.stageName(id) + " !", "r", "Sécu"); var n = 1 + Math.floor(Math.random() * 3); for (var i = 0; i < n; i++) { var sp = L.zoneSpot(id); L.spawnInc("med", sp[0], sp[1], 25, { stage: id, grave: i === 0 && Math.random() < 0.5 }); } L.decision("crush", { stage: id }); L.pressCrisis("crush"); }
+      if (st.press >= 100) { st.press = 40; st.blocked = true; st.autoOpen = S.t + 20; S.stats.crush++; S.sat -= 10; L.log("Mouvement de foule devant " + L.stageName(id) + " !", "r", "Sécu"); var n = 1 + Math.floor(Math.random() * 3); for (var i = 0; i < n; i++) { var sp = L.zoneSpot(id); L.spawnInc("med", sp[0], sp[1], 25, { stage: id, grave: i === 0 && Math.random() < 0.5 }); } L.decision("crush", { stage: id }); L.pressCrisis("crush"); }
     });
     // abris (pluie)
     var coveredCap = 0; e.layout.forEach(function (b) { var T = D.BT[b.k]; if (T.shelterCap) coveredCap += T.shelterCap; if (b.k === "stageT") coveredCap += T.cap; }); (Sim.venue(e).halls || []).forEach(function (hh) { if (e.halls[hh.id]) coveredCap += hh.cap; });
@@ -9424,15 +9426,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   // ================================================================ météo : pluie, neige, éclairs, flaques
   var rainL, snowP, RN = 4000, flash = 0;
   function initWeather() {
-    var pos = new Float32Array(RN * 6); for (var i = 0; i < RN; i++) { var x = rnd(-90, 90), y = rnd(0, 55), z = rnd(-90, 90); pos.set([x, y, z, x + 0.12, y - 1.5, z], i * 6); }
-    var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); rainL = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x9fb8d6, transparent: true, opacity: 0.4 })); rainL.frustumCulled = false; rainL.visible = false; I.fxG.add(rainL);
+    var pos = new Float32Array(RN * 6); for (var i = 0; i < RN; i++) { var x = rnd(-90, 90), y = rnd(0, 55), z = rnd(-90, 90); pos.set([x, y, z, x + 0.1, y - 1.1, z], i * 6); }
+    var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); rainL = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x8ea4c0, transparent: true, opacity: 0.2, depthWrite: false })); rainL.frustumCulled = false; rainL.visible = false; I.fxG.add(rainL);
     var sp = new Float32Array(RN * 3); for (var j = 0; j < RN; j++) sp.set([rnd(-90, 90), rnd(0, 55), rnd(-90, 90)], j * 3);
     var g2 = new THREE.BufferGeometry(); g2.setAttribute("position", new THREE.BufferAttribute(sp, 3)); snowP = new THREE.Points(g2, new THREE.PointsMaterial({ color: 0xffffff, size: 0.45, transparent: true, opacity: 0.9 })); snowP.frustumCulled = false; snowP.visible = false; I.fxG.add(snowP);
   }
   function drawWeather(w, dt, tgt, wind) {
     var rain = w && w.rain > 0.08 && !w.snow, snow = w && w.snow;
     rainL.visible = !!rain; snowP.visible = !!snow;
-    if (rain) { var p = rainL.geometry.attributes.position.array, n = Math.floor(RN * clamp(w.rain, 0.2, 1)), wx = (wind || 0) * 0.012; rainL.geometry.setDrawRange(0, n * 2); for (var i = 0; i < n; i++) { var o = i * 6; p[o + 1] -= 50 * dt; p[o + 4] -= 50 * dt; p[o] += wx * dt * 50; p[o + 3] += wx * dt * 50; if (p[o + 1] < 0) { var x = tgt.x + rnd(-90, 90), z = tgt.z + rnd(-90, 90), y = rnd(30, 55); p[o] = x; p[o + 1] = y; p[o + 2] = z; p[o + 3] = x + 0.12 + wx; p[o + 4] = y - 1.5; p[o + 5] = z; } } rainL.geometry.attributes.position.needsUpdate = true; }
+    if (rain) { var p = rainL.geometry.attributes.position.array, n = Math.floor(RN * clamp(w.rain, 0.2, 1)), wx = (wind || 0) * 0.012; rainL.geometry.setDrawRange(0, n * 2); for (var i = 0; i < n; i++) { var o = i * 6; p[o + 1] -= 50 * dt; p[o + 4] -= 50 * dt; p[o] += wx * dt * 50; p[o + 3] += wx * dt * 50; if (p[o + 1] < 0) { var x = tgt.x + rnd(-90, 90), z = tgt.z + rnd(-90, 90), y = rnd(30, 55); p[o] = x; p[o + 1] = y; p[o + 2] = z; p[o + 3] = x + 0.1 + wx; p[o + 4] = y - 1.1; p[o + 5] = z; } } rainL.geometry.attributes.position.needsUpdate = true; }
     if (snow) { var s = snowP.geometry.attributes.position.array; for (var j = 0; j < RN; j++) { var q = j * 3; s[q + 1] -= 3 * dt; s[q] += Math.sin(s[q + 1] * 0.3 + j) * 0.02; if (s[q + 1] < 0) { s[q] = tgt.x + rnd(-90, 90); s[q + 1] = rnd(30, 55); s[q + 2] = tgt.z + rnd(-90, 90); } } snowP.geometry.attributes.position.needsUpdate = true; }
   }
   var FWN = 3000, fwPos, fwCol, fwVel, fwLife, fwNext = 0, fwGeo, fwQ = [], fwLive = 0;
@@ -9517,7 +9519,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     stars.material.opacity = clamp(1 - dl * 2.2, 0, 1) * (1 - w.rain); moonM.position.copy(camera.position).add(new THREE.Vector3(500, 420, -700)); moonM.visible = dl < 0.4 && w.rain < 0.5;
     clouds.children.forEach(function (c, i) { c.material.opacity = (0.08 + w.rain * 0.5) * (0.4 + 0.6 * dl); c.position.x += dt * (1 + w.wind * 0.05) * (i % 2 ? 1 : 0.6); if (c.position.x > 1000) c.position.x = -1000; c.material.color.setScalar(0.3 + 0.7 * dl); });
     flash = Math.max(0, flash - dt * 4); if (w.storm && Math.random() < dt * 0.25) { flash = 1; if (W.onThunder) W.onThunder(); }
-    sun.intensity = (0.12 + 1.3 * dl * (1 - 0.5 * w.rain)) * (quality >= 2 ? 1.22 : 1) + flash * 2.5; hemi.intensity = (0.3 + 0.42 * dl) * (quality >= 2 ? 0.55 : 1) + flash; hemi.color.setHex(dl > 0.5 ? 0xc4d6f0 : 0x6f74d8); hemi.groundColor.setHex(dl > 0.5 ? 0x4a5a32 : 0x2a1a3c);
+    sun.intensity = (0.12 + 1.3 * dl * (1 - 0.5 * w.rain)) * (quality >= 2 ? 1.22 : 1) + flash * 2.5; hemi.intensity = (0.3 + 0.42 * dl) * (quality >= 2 ? 0.55 : 1) + (1 - Math.min(1, dl * 2)) * 0.12 + flash; hemi.color.setHex(dl > 0.5 ? 0xc4d6f0 : 0x6f74d8); hemi.groundColor.setHex(dl > 0.5 ? 0x4a5a32 : 0x2a1a3c);
     if (grade) { var gu = grade.uniforms; gu.uWarm.value = dusk * 0.8 + (dl < 0.3 ? -0.3 : 0); gu.uSat.value = 1.04 + 0.12 * dl * (1 - w.rain * 0.6) + (quality >= 2 ? 0.05 : 0); gu.uCon.value = 1.04 + 0.06 * dl + (quality >= 2 ? 0.05 : 0); gu.uExp.value = 1 + 0.08 * dl; } if (quality >= 2) { sun.color.setHex(0xfff1dc).lerp(tmpC2.setHex(0xff9a52), Math.min(1, dusk * 1.3)); } else sun.color.setHex(dusk > 0.3 ? 0xffb07a : 0xfff4e0); moon.intensity = (1 - dl) * 0.5; moon.color.setHex(0x8f9cff);
     var tx = cam.tx, tz = cam.tz; sun.position.set(tx + sunDir.x * 160, 40 + Math.max(0.1, sunDir.y) * 160, tz + sunDir.z * 160); sun.target.position.set(tx, 0, tz);
     var sc = sun.shadow.camera, ext = clamp(cam.dist * 0.9, 50, 160); if (sc.right !== ext) { sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.updateProjectionMatrix(); }
@@ -9636,7 +9638,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   // ================================================================ food trucks
   BUILD.food = function (b, g, T) {
     var C = D.CUISINE[b.cuisine || "burger"], col = C.col, w = T.w, d = T.d;
-    box(w * 0.66, 2.3, d - 0.2, own(col, 0, 0, 0.55), -w * 0.12, 1.55, 0, g); box(w * 0.66, 0.2, d, std(0xe8e4da), -w * 0.12, 2.8, 0, g);
+    box(w * 0.66, 2.3, d - 0.2, own(col, 0, 0, 0.55), -w * 0.12, 1.55, 0, g); box(w * 0.66, 0.2, d, std(0xb4aea2, 0, 0, 0.75), -w * 0.12, 2.8, 0, g);
     box(w * 0.26, 1.6, d - 0.3, std(0xe8e4da, 0, 0, 0.4), w * 0.35, 1.2, 0, g); box(w * 0.2, 0.7, d - 0.32, own(0x88b4d8, 0x223344, 0.3, 0.1), w * 0.38, 1.55, 0, g, false);
     [[-w * 0.35, 1], [-w * 0.35, -1], [w * 0.32, 1], [w * 0.32, -1]].forEach(function (p) { var wh = cyl(0.42, 0.42, 0.3, std(0x111111), p[0], 0.42, p[1] * (d / 2 - 0.1), g, 12); wh.rotation.x = Math.PI / 2; });
     var hatch = box(w * 0.5, 1.0, 0.05, own(0xffe9b8, 0xffd27a, 0.6, 0.4), -w * 0.12, 1.75, d / 2 - 0.08, g, false);
@@ -10005,7 +10007,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   // ---------------------------------------------------------------- food truck : camion, auvent rayé, menu, bonbonne, table pique-nique
   BUILD.food = function (b, g, T) {
     var C = D.CUISINE[b.cuisine || "burger"], col = C.col, w = T.w, d = T.d;
-    box(w * 0.66, 2.3, d - 0.2, own(col, 0, 0, 0.45, { metalness: 0.15 }), -w * 0.12, 1.55, 0, g); box(w * 0.66, 0.2, d, std(0xe8e4da), -w * 0.12, 2.8, 0, g);
+    box(w * 0.66, 2.3, d - 0.2, own(col, 0, 0, 0.45, { metalness: 0.15 }), -w * 0.12, 1.55, 0, g); box(w * 0.66, 0.2, d, std(0xb4aea2, 0, 0, 0.75), -w * 0.12, 2.8, 0, g);
     box(w * 0.26, 1.6, d - 0.3, std(0xe8e4da, 0, 0, 0.4), w * 0.35, 1.2, 0, g); box(w * 0.2, 0.7, d - 0.32, own(0x88b4d8, 0x223344, 0.3, 0.1), w * 0.38, 1.55, 0, g, false);
     [[-w * 0.35, 1], [-w * 0.35, -1], [w * 0.32, 1], [w * 0.32, -1]].forEach(function (p) { var wh = cyl(0.42, 0.42, 0.3, std(0x111111), p[0], 0.42, p[1] * (d / 2 - 0.1), g, 12); wh.rotation.x = Math.PI / 2; });
     var hatch = box(w * 0.5, 1.0, 0.05, own(0xffe9b8, 0xffd27a, 0.6, 0.4), -w * 0.12, 1.75, d / 2 - 0.08, g, false);
@@ -10015,7 +10017,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     signPanel(g, [{ t: C.n.toUpperCase(), c: "#fff" }], w * 0.6, 0.5, -w * 0.12, 2.9, d / 2 + 0.03, { bg: hex(col) });
     var menu = signPanel(g, [{ t: "MENU", c: "#111", s: 18 }, { t: C.price + " €", c: "#111", s: 22 }], 0.7, 0.9, w * 0.38 + 0.6, 0.9, d / 2 + 0.6, { bg: "#f3f1ea" }); cyl(0.03, 0.03, 0.5, std(0x333333), w * 0.38 + 0.6, 0.25, d / 2 + 0.6, g, 4);
     staffFig(g, -w * 0.12, d / 2 - 0.7, 0xffffff, 0, 0.5);
-    return { hatch: hatch };
+    // halo chaud au sol devant le comptoir (visible la nuit)
+    if (!I._foodGlowT) { var gc = document.createElement("canvas"); gc.width = gc.height = 64; var gx = gc.getContext("2d"), gg = gx.createRadialGradient(32, 32, 1, 32, 32, 31); gg.addColorStop(0, "rgba(255,200,120,0.9)"); gg.addColorStop(0.5, "rgba(255,170,90,0.35)"); gg.addColorStop(1, "rgba(255,150,80,0)"); gx.fillStyle = gg; gx.fillRect(0, 0, 64, 64); I._foodGlowT = new THREE.CanvasTexture(gc); }
+    var glow = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.95, 5), new THREE.MeshBasicMaterial({ map: I._foodGlowT, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); glow.rotation.x = -Math.PI / 2; glow.position.set(-w * 0.12, 0.06, d / 2 + 2.2); glow.renderOrder = 2; g.add(glow);
+    return { hatch: hatch, glow: glow };
   };
   // ---------------------------------------------------------------- toilettes autonomes : cabines plastique, toit clair, aérations
   BUILD.wc = function (b, g, T) {
@@ -10286,9 +10291,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
         P.barmen.forEach(function (f, i) { f.visible = !bb.closed && i < Math.ceil(bb.barmen / Math.max(1, D.BT[b.k].maxBarmen / P.barmen.length)); if (f.visible && !I.reduce && bb.served > 0) f.rotation.y = Math.sin(clock * 3 + i) * 0.6; });
         blockAt(e, bb.closed, ev); }
       if (!I.reduce && e.g.userData.grow == null && S) { var em = (e.em = (e.em || 0) + rdt);
-        if (T.food && S.foods[id] && !S.foods[id].out && pw && em > 0.18) { e.em = 0; _v3.set(-D.BT.food.w * 0.3, 3.7, -0.3); e.g.localToWorld(_v3); puff(_v3.x, _v3.y, _v3.z, 0xe6e2da, 2.1, 3.2, (w && w.wind ? w.wind / 40 : 0.3), 1.1, 0.15, 0, 0.6); }
+        if (T.food && S.foods[id] && !S.foods[id].out && pw && em > 0.11) { e.em = 0; _v3.set(-D.BT.food.w * 0.3 + (Math.random() - 0.5) * 0.4, 3.7, -0.3); e.g.localToWorld(_v3); puff(_v3.x, _v3.y, _v3.z, 0xd8d4cc, 0.75 + Math.random() * 0.35, 3.6, (w && w.wind ? w.wind / 40 : 0.3) + (Math.random() - 0.5) * 0.3, 0.8 + Math.random() * 0.4, 0.15 + (Math.random() - 0.5) * 0.3, 0, 0.2); }
         if (b.k === "generator" && S.gens && S.gens[id] && S.gens[id].ok && em > 0.5 - Math.min(0.3, (S.gens[id].load || 0) * 0.2)) { e.em = 0; _v3.set(D.BT.generator.w * 0.3, 2.6, 0); e.g.localToWorld(_v3); puff(_v3.x, _v3.y, _v3.z, 0x4a4d54, 1.6, 2.4, 0.3, 1.6, 0, 0, 0.7); } }
-      if (T.food && S && S.foods[id]) { var fd = S.foods[id]; P.hatch.material.emissiveIntensity = fd.out || !pw ? 0 : 0.7; if (fd.out) { al = "RUPTURE"; alC = "#FF3D52"; } else if (fd.svc < 0.65) { al = "FILE"; alC = "#B79BFF"; } }
+      if (T.food && S && S.foods[id]) { var fd = S.foods[id]; P.hatch.material.emissiveIntensity = fd.out || !pw ? 0 : 0.7; if (P.glow) P.glow.material.opacity = fd.out || !pw ? 0 : Math.max(0, 0.75 - dl * 1.2); if (fd.out) { al = "RUPTURE"; alC = "#FF3D52"; } else if (fd.svc < 0.65) { al = "FILE"; alC = "#B79BFF"; } }
       if (T.wc && S && S.wcs[id]) { var c2 = S.wcs[id]; al = c2.fill >= 100 ? "PLEIN · FERMÉ" : c2.fill > 70 && c2.job == null ? "SALE · " + Math.round(c2.fill) + " %" : null; alC = c2.fill >= 100 ? "#FF3D52" : "#FFB020"; }
       if (T.bin && S && S.bins[id]) { var bn = S.bins[id]; P.fill.scale.y = Math.max(0.01, bn.level / 100); P.fill.position.y = 0.1 + bn.level / 100 * 0.6 + (bn.level >= 100 ? 0.25 : 0); P.fillMat.color.setHex(bn.level > 85 ? 0xd4a24a : 0x9aa0aa); al = bn.level >= 100 && bn.job == null ? "DÉBORDE" : null; alC = "#FF3D52"; }
       if (T.entry && P.arch) { P.arch.forEach(function (m) { m.emissiveIntensity = dl < 0.6 ? 1.6 : 0.35; }); if (P.flood) P.flood.intensity = dl < 0.6 ? 1.3 : 0; }
@@ -12089,7 +12094,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     U.tline(body, "Carte de densité", "rouge : plus de 4 personnes au m², danger", function (v) { return v ? "Affichée" : "Masquée"; }, function () { return !!W._heat; }, function (v) { W.showHeat(v); }, L);
     var k = mk(body, "div", "kpis"); Sim.stagesOf(e).forEach(function (b) { U.kpi(k, U.bName(b), function () { var st = S.stages[b.id], d = st.crowd / D.BT[b.k].cap; return [Math.round(d * 100) + " %" + (st.blocked ? " · fermé" : ""), d > 1 ? "bad" : d > 0.9 ? "warn" : "", d * 100]; }, L); });
     sec(body, "Fermer ou ouvrir un espace");
-    Sim.stagesOf(e).forEach(function (b) { var st = S.stages[b.id]; U.tline(body, U.bName(b), "barrières sur trois côtés, stewards à l'entrée de la zone", function (v) { return v ? "Accès fermé" : "Ouvert"; }, function () { return st.blocked; }, function (v) { st.blocked = v; Sim.log((v ? "Accès fermé devant " : "Accès rouvert devant ") + Sim.stageName(b.id) + ".", "a", "Sécu"); }, L); });
+    Sim.stagesOf(e).forEach(function (b) { var st = S.stages[b.id]; U.tline(body, U.bName(b), "barrières sur trois côtés, stewards à l'entrée de la zone", function (v) { return v ? "Accès fermé" : "Ouvert"; }, function () { return st.blocked; }, function (v) { st.blocked = v; st.autoOpen = 0; Sim.log((v ? "Accès fermé devant " : "Accès rouvert devant ") + Sim.stageName(b.id) + ".", "a", "Sécu"); }, L); });
     sec(body, "Signaleurs");
     note(body, "Les signaleurs orientent le public : avec assez de signaleurs, la foule suit vite tes barrières et déviations. Sinon, une partie force le passage ou se perd.");
     var l = mk(body, "div", "line"), t = mk(l, "div", "lbl", "Signaleurs"), s = mk(t, "small"); L.push(function () { s.textContent = S.staff.stewards + " en poste, recommandé " + Math.ceil(e.cap / 500); }); smallHire(l, "stewards", 4, L);
@@ -12246,7 +12251,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     Sim.stagesOf(e).forEach(function (b) {
       var st = S.stages[b.id], TT = D.BT[b.k], x = srow(body, U.bName(b)), m = meter(x.r), pm = meter(x.r, true), now = mk(x.r, "p", "note");
       var bt = mk(x.r, "div", "btns"), bl = mk(bt, "button"), rd = mk(bt, "button", null, "Écrans : attirer ici"), sc = mk(bt, "button", null, "Sécu : réguler"), pw = mk(bt, "button", "go2", "Relancer le son"), sp = mk(bt, "button", null, "Artiste surprise"), ev2 = mk(bt, "button", null, "Évacuer la zone"), vw = mk(bt, "button", null, "Voir");
-      bl.onclick = function () { st.blocked = !st.blocked; U.refresh(true); }; rd.onclick = function () { Sim.redirect(b.id); U.refresh(true); }; sc.onclick = function () { Sim.order("calm", b.id); U.refresh(true); }; pw.onclick = function () { Sim.order("sound", b.id); U.refresh(true); };
+      bl.onclick = function () { st.blocked = !st.blocked; st.autoOpen = 0; U.refresh(true); }; rd.onclick = function () { Sim.redirect(b.id); U.refresh(true); }; sc.onclick = function () { Sim.order("calm", b.id); U.refresh(true); }; pw.onclick = function () { Sim.order("sound", b.id); U.refresh(true); };
       sp.onclick = function () { U.confirm("Artiste surprise ?", "Un artiste connu monte sur scène sans prévenir (25 000 €) : le public se rue devant " + U.bName(b) + ". Vérifie la place et la sécurité.", "Annoncer", function () { Sim.surprise("artist", b.id); U.refresh(true); }); };
       ev2.onclick = function () { Sim.startEvac({ kind: "zone", stage: b.id, reason: "danger" }); U.refresh(true); }; vw.onclick = function () { var z = Sim.zone(b); view((z.x0 + z.x1) / 2, (z.z0 + z.z1) / 2, 50, 0.55); };
       L.push(function () { var d = st.crowd / TT.cap, set = Sim.setOfStage(b.id), a = set && Sim.artist(e, set.art), nx = Sim.nextSetOfStage(b.id); tag(x.tg, st.out ? "SON COUPÉ" : st.blocked ? "ACCÈS FERMÉ" : !Sim.powered(b) ? "NOIR" : a ? D.GENRES[a.g] : "ENTRE DEUX", st.out || st.blocked || !Sim.powered(b) ? "red" : a ? "" : "grey");
@@ -12549,7 +12554,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   C._default = function (b, head) { head(U.bName(b), function () { return D.BT[b.k].desc; }); };
   function stageCtx(b, head, btn) { var S = Sim.get(), e = ev(), st = S.stages[b.id], TT = D.BT[b.k];
     head(U.bName(b), function () { var set = Sim.setOfStage(b.id), nx = Sim.nextSetOfStage(b.id), a = set && Sim.artist(e, set.art); return nb(st.crowd) + " / " + nb(TT.cap) + " · " + Math.round(st.crowd / TT.cap * 100) + " %" + (st.press > 1 ? " · pression " + Math.round(st.press) : "") + " · " + (a ? "♪ " + a.n + " (" + D.GENRES[a.g] + ")" : nx ? "prochain : " + Sim.artist(e, nx.art).n + " à " + hm(nx.start + S.sets[nx.id].delay) : "plus de concert"); });
-    btn("orange", "Accès", function () { return [st.blocked ? "Rouvrir l'accès" : "Fermer l'accès", st.blocked ? "barrières en place" : "plus personne n'entre"]; }, function () { st.blocked = !st.blocked; Sim.log((st.blocked ? "Accès fermé devant " : "Accès rouvert devant ") + Sim.stageName(b.id) + ".", "a", "Sécu"); });
+    btn("orange", "Accès", function () { return [st.blocked ? "Rouvrir l'accès" : "Fermer l'accès", st.blocked ? "barrières en place" : "plus personne n'entre"]; }, function () { st.blocked = !st.blocked; st.autoOpen = 0; Sim.log((st.blocked ? "Accès fermé devant " : "Accès rouvert devant ") + Sim.stageName(b.id) + ".", "a", "Sécu"); });
     btn("ice", "Écrans", function () { return ["Attirer le public ici", S.redirectCd > S.t ? "disponible à " + hm(S.redirectCd) : "pendant 20 min"]; }, function () { Sim.redirect(b.id); }, function () { return S.redirectCd > S.t || st.blocked || S.evac; });
     btn("orange", "Sécu", function () { var u2 = Sim.busyBy("calm", b.id); return u2 ? u2.name + " régule" : "réguler la foule"; }, function () { Sim.order("calm", b.id); }, function () { return st.guard != null; });
     if (st.out) btn("fix", "Relancer le son", function () { var u3 = Sim.busyBy("sound", b.id); return u3 ? u3.name + " y va" : "envoyer la technique"; }, function () { Sim.order("sound", b.id); }, function () { return st.job != null; });
