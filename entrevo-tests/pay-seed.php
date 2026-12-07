@@ -14,6 +14,7 @@ const TABLES = ['bars', 'bar_products', 'pos_categories', 'pos_devices', 'pos_se
 if (($argv[1] ?? '') === '--nettoyer') {
     $st = json_decode((string)($argv[2] ?? ''), true);
     if (!is_array($st) || empty($st['max'])) { fwrite(STDERR, "État illisible\n"); exit(1); }
+    if (isset($st['max']['bars'])) q('DELETE FROM pos_stock WHERE bar_id > ?', [(int)$st['max']['bars']]); // pas de colonne id : par bar créé
     foreach (array_reverse(TABLES) as $t) if (isset($st['max'][$t])) { try { q("DELETE FROM $t WHERE id > ?", [(int)$st['max'][$t]]); } catch (Throwable $e) {} }
     q('UPDATE events SET cashless_enabled = ?, pos_json = ?, click_collect = ?, click_collect_bars = ? WHERE id = ?',
         [$st['event']['cashless_enabled'], $st['event']['pos_json'], $st['event']['click_collect'], $st['event']['click_collect_bars'], EV]);
