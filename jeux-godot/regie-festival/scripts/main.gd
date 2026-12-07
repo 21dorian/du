@@ -23,6 +23,7 @@ var views := {
 	"entree": [Vector3(0, 3, 80), 0.3, -0.22, 45.0],
 	"aerien": [Vector3(5, 0, -5), 0.2, -1.2, 230.0],
 	"route": [Vector3(-8, 0, 104), 0.55, -0.42, 62.0],
+	"plan": [Vector3(4, 0, 30), 0.0, -1.45, 300.0],
 	"issue": [Vector3(-96, 0, 30), PI / 2 + 0.55, -0.32, 30.0],
 	"evac": [Vector3(25, 0, 82), PI - 0.35, -0.6, 80.0],
 	"fosse": [Vector3(-48, 0, -48), PI / 4 + 0.2, -0.42, 48.0],
@@ -57,11 +58,21 @@ func _ready() -> void:
 	ui.showcase.connect(_start_visit)
 	ui.to_menu.connect(_go_menu)
 	ui.quality.connect(set_quality)
+	ui.view_req.connect(_set_view)
 	if args.has("hour"):
 		hour = float(args["hour"])
 	if args.has("play"):
 		_start_game("Les Nuits du Parc", 1, 3)
-		_demo_layout()
+		if args.has("auto"):
+			game.planner.auto_all()
+			var cnt := {}
+			for b in game.buildings:
+				cnt[b.id] = cnt.get(b.id, 0) + 1
+			print("auto: ", cnt, " argent=", game.money, " prévision=", game.forecast(), " UP=", game.safety.exit_up(), "/", game.safety.need_up())
+			print("checklist: ", game.checklist())
+			print("staff: ", game.staff)
+		else:
+			_demo_layout()
 		if args.has("open"):
 			game.open_doors()
 			game.speed = 1
@@ -211,6 +222,8 @@ func _start_game(name: String, diff: int, days: int) -> void:
 	_new_play_world()
 	game.new_game(name, diff, days)
 	ui.show_hud(game)
+	if ui.auto_new and not args.has("play"):
+		game.planner.auto_all()
 
 func _continue_game() -> void:
 	_new_play_world()
@@ -273,9 +286,14 @@ func _shoot(path: String, frames: int, wait := 0.0) -> void:
 	print("capture: ", path)
 	get_tree().quit()
 
+var plan_view := false
 func _set_view(n: String) -> void:
 	if not views.has(n):
 		return
+	if n == "plan" and plan_view and cam.projection == Camera3D.PROJECTION_ORTHOGONAL:
+		n = "vue"
+	plan_view = n == "plan"
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL if plan_view else Camera3D.PROJECTION_PERSPECTIVE
 	var v: Array = views[n]
 	target = v[0]; yaw = v[1]; pitch = v[2]; dist = v[3]
 
@@ -375,6 +393,8 @@ func _update_cam() -> void:
 	var p := target + off
 	p.y = maxf(p.y, 1.6)
 	cam.look_at_from_position(p, target, Vector3.UP)
+	if cam.projection == Camera3D.PROJECTION_ORTHOGONAL:
+		cam.size = dist * 0.9
 
 func _unhandled_input(e: InputEvent) -> void:
 	if mode == "play" and game:

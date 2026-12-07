@@ -75,7 +75,7 @@ const PROG := [
 const ROLES := [
 	{"k": "scanners", "n": "Contrôle billets", "d": "Un scanneur par portique ouvert (~14 billets/min, 19 en RFID).", "cost": 19, "max": 144},
 	{"k": "secuIn", "n": "Sécurité · entrées", "d": "Palpation : un agent par portique ouvert (~4,6 pers./min).", "cost": 32, "max": 180},
-	{"k": "stewards", "n": "Signaleurs", "d": "Orientent le public dans les allées et les files.", "cost": 19, "max": 180},
+	{"k": "stewards", "n": "Stadiers", "d": "Orientent le public dans les allées et les files, tiennent les fosses filtrées et ouvrent les issues de secours en cas d'évacuation.", "cost": 19, "max": 180},
 	{"k": "boxOffice", "n": "Billetterie sur place", "d": "Caissiers aux entrées : un peu plus d'une vente par minute chacun.", "cost": 18, "max": 90},
 	{"k": "crossAg", "n": "Signaleurs de traversée", "d": "Aux passages piétons : arrêtent les voitures pour faire traverser la foule (deux par passage).", "cost": 19, "max": 60},
 	{"k": "polTraffic", "n": "Police · circulation", "d": "Aux passages piétons (deux par passage) : moins de bouchons.", "cost": 55, "max": 40},

@@ -369,6 +369,7 @@ func start_general(reason := "décision de la régie") -> void:
 	if game.staff.get("stewards", 0) == 0:
 		game.emit_signal("notify", "Aucun stadier : personne n'est posté pour ouvrir les issues de secours !", 2)
 	_build_evac_vis()
+	show_plan(true)
 	game.emit_signal("changed")
 
 func _did(b: Dictionary) -> String:
@@ -418,7 +419,7 @@ func _assign(c: Dictionary, ds: Array, guided: bool) -> void:
 		var bd := INF
 		for d in ds:
 			if d.b.has("up"):
-				var dd: float = (d.p as Vector3).distance_to(c.p)
+				var dd: float = (d.p as Vector3).distance_to(c.p) + behind_penalty(c.stage, d.p)
 				if dd < bd:
 					bd = dd; c.door = d.id; c.dist = dd * 1.25
 		if c.door != "":
@@ -767,3 +768,104 @@ func _process(dt: float) -> void:
 		var g: OmniLight3D = b.node.get_node_or_null("glow")
 		if g:
 			g.light_energy = (2.5 if b.get("open", false) else 0.8) if night else 0.0
+
+# ================================================================ plan d'évacuation affiché sur le terrain
+var plan_node: Node3D
+var plan_on := false
+
+## Une issue derrière la scène oblige à contourner le plateau : à éviter.
+static func behind_penalty(stage: Dictionary, p: Vector3) -> float:
+	var lp: Vector3 = Basis(Vector3.UP, stage.yaw).inverse() * (p - stage.pos)
+	return 400.0 if lp.z < 4.0 else 0.0
+
+## Issue affectée à une fosse : la plus proche (c'est aussi celle qu'indiquent les stadiers).
+func zone_exit(stage: Dictionary) -> Dictionary:
+	var c: Vector3 = stage.pos + Basis(Vector3.UP, stage.yaw) * Vector3(0, 0, Catalog.item(stage.id).fosse[1] * 0.45)
+	var best := {}
+	var bd := INF
+	for b in exits():
+		var d: float = b.pos.distance_to(c) + behind_penalty(stage, b.pos)
+		if d < bd:
+			bd = d; best = b
+	return best
+
+func show_plan(on: bool) -> void:
+	plan_on = on
+	if plan_node and is_instance_valid(plan_node):
+		plan_node.queue_free()
+	plan_node = null
+	if not on:
+		return
+	plan_node = Node3D.new()
+	add_child(plan_node)
+	var ribbon := MeshKit.new()
+	var arrows := MeshKit.new()
+	var ex := exits()
+	for i in ex.size():
+		var b: Dictionary = ex[i]
+		var o: Vector3 = Basis(Vector3.UP, b.yaw) * Vector3(0, 0, 1)
+		_tag(world.label("ISSUE %d · %d UP" % [i + 1, Catalog.item(b.id).up], b.pos - o * 2.0 + Vector3(0, 5.2, 0), 1.0, Color(0.4, 1.0, 0.55), plan_node))
+	var zi := 0
+	for s in game.buildings:
+		if not Catalog.is_stage(s.id):
+			continue
+		zi += 1
+		var e := zone_exit(s)
+		if e.is_empty():
+			continue
+		var it: Dictionary = Catalog.item(s.id)
+		var start: Vector3 = s.pos + Basis(Vector3.UP, s.yaw) * Vector3(0, 0, it.fosse[1] * 0.45)
+		var o: Vector3 = Basis(Vector3.UP, e.yaw) * Vector3(0, 0, 1)
+		var pts := [start, e.pos - o * 6.0, e.pos + o * 8.0]
+		var asm := {}
+		var ad := INF
+		for a in assemblies():
+			var d: float = a.pos.distance_to(e.pos)
+			if d < ad and d < 140.0:
+				ad = d; asm = a
+		if not asm.is_empty():
+			pts.append(asm.pos)
+		_path(ribbon, arrows, pts)
+		_tag(world.label("ZONE %d → ISSUE %d" % [zi, ex.find(e) + 1], start + Vector3(0, 4.0, 0), 1.2, Color(0.5, 1.0, 0.6), plan_node))
+	for a in assemblies():
+		_tag(world.label("RASSEMBLEMENT", a.pos + Vector3(0, 4.5, 0), 1.0, Color(0.5, 1.0, 0.6), plan_node))
+	# le reste du public : vers l'entrée la plus proche et les issues du sud
+	for b in access.entries():
+		var p := Vector3(b.pos.x, 0, Z1)
+		_path(ribbon, arrows, [p + Vector3(0, 0, -30), p + Vector3(0, 0, -3), p + Vector3(0, 0, 10)])
+	var m1 := StandardMaterial3D.new()
+	m1.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m1.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m1.albedo_color = Color(0.1, 0.9, 0.35, 0.4)
+	m1.cull_mode = BaseMaterial3D.CULL_DISABLED
+	plan_node.add_child(ribbon.node(m1, false))
+	var m2 := m1.duplicate()
+	m2.albedo_color = Color(0.6, 1.0, 0.7, 0.85)
+	plan_node.add_child(arrows.node(m2, false))
+
+## Étiquette lisible à toute distance (vue plan comme vue 3D).
+func _tag(l: Label3D) -> void:
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.fixed_size = true
+	l.pixel_size = 0.00034
+	l.outline_size = 18
+	l.outline_modulate = Color(0, 0, 0, 0.85)
+	l.no_depth_test = true
+
+func _path(ribbon: MeshKit, arrows: MeshKit, pts: Array) -> void:
+	for i in pts.size() - 1:
+		var a: Vector3 = pts[i]; var b: Vector3 = pts[i + 1]
+		a.y = 0.12; b.y = 0.12
+		var d := (b - a)
+		var L := d.length()
+		if L < 0.5:
+			continue
+		var dir := d / L
+		var side := dir.cross(Vector3.UP) * 2.4
+		ribbon.quad(a + side, b + side, b - side, a - side, Vector3.UP)
+		var k := 4.0
+		while k < L - 2.0:
+			var c := a + dir * k + Vector3(0, 0.03, 0)
+			var sd := dir.cross(Vector3.UP)
+			arrows.quad(c + dir * 2.2, c + dir * 2.2, c - dir * 1.0 + sd * 1.9, c - dir * 1.0 - sd * 1.9, Vector3.UP)
+			k += 7.0

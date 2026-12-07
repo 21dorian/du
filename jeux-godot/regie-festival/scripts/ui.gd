@@ -1,6 +1,8 @@
 ## Interface : menu principal, nouvelle partie, options, HUD de jeu, construction, billetterie, bilans.
 extends CanvasLayer
 
+signal view_req(name: String)
+var auto_new := true
 signal start_game(name: String, diff: int, days: int)
 signal continue_game
 signal showcase
@@ -194,6 +196,12 @@ func _new_game_dialog() -> void:
 	dd.add_item("1 jour"); dd.add_item("3 jours (week-end)"); dd.add_item("5 jours")
 	dd.select(1)
 	v.add_child(dd)
+	var ac := CheckBox.new()
+	ac.text = "La régie prépare le site (scènes, services, évacuation, personnel)"
+	ac.tooltip_text = "Implantation complète dimensionnée pour le public prévu. Tout reste modifiable : déplacer, démonter, ajouter."
+	ac.button_pressed = auto_new
+	ac.toggled.connect(func(on: bool): auto_new = on)
+	v.add_child(ac)
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_END
 	h.add_theme_constant_override("separation", 10)
@@ -256,6 +264,9 @@ func show_hud(g: Node) -> void:
 	safety_btn = _button("Sécurité", _safety_dialog, 14)
 	hb.add_child(safety_btn)
 	hb.add_child(_button("Billets", _ticket_dialog, 14))
+	hb.add_child(_button("Plan", func():
+		game.safety.show_plan(true)
+		emit_signal("view_req", "plan"), 14))
 	hb.add_child(_button("Menu", pause_menu, 14))
 	# notifications
 	notif_box = VBoxContainer.new()
@@ -303,6 +314,9 @@ func show_hud(g: Node) -> void:
 	hint.offset_top = 60; hint.offset_bottom = 84
 	game.notify.connect(add_notif)
 	game.changed.connect(refresh)
+	game.changed.connect(func():
+		if game.phase == "prep" and game.selected == null and not has_modal():
+			refresh_info())
 	game.day_report.connect(_report_dialog)
 	game.selection_changed.connect(func(_b): refresh_info())
 	refresh()
@@ -351,7 +365,7 @@ func refresh() -> void:
 	lbl.argent.text = Catalog.euros(game.money)
 	lbl.argent.add_theme_color_override("font_color", Color(1, 0.4, 0.35) if game.money < 0 else Color(0.92, 0.93, 0.95))
 	if game.phase == "open":
-		lbl.public.text = "Public %d/%d · file %d (%d min)" % [game.present, game.expected, game.entry_queue, game.access.wait_min()]
+		lbl.public.text = "Public %d/%d" % [game.present, game.expected] + ((" · file %d (%d min)" % [game.entry_queue, game.access.wait_min()]) if game.entry_queue >= 50 else "")
 	else:
 		lbl.public.text = "Prévision %d" % game.forecast()
 	lbl.satisf.text = "Satisfaction %d%%" % game.sat
@@ -494,6 +508,20 @@ func _site_overview() -> void:
 		info_box.add_child(_label("Prévision billets : %d à %d €" % [game.forecast(), game.price]))
 		info_box.add_child(_label("Programmation : %s" % Catalog.euros(game.prog_cost())))
 		info_box.add_child(_label("Personnel : %s" % Catalog.euros(game.staff_cost())))
+		info_box.add_child(_label("Régie automatique", 15, ACC))
+		var ha := HFlowContainer.new()
+		ha.add_theme_constant_override("h_separation", 6)
+		ha.add_theme_constant_override("v_separation", 6)
+		var b1 := _button("Compléter le site", func(): game.planner.complete_site(), 13)
+		b1.tooltip_text = "Ajoute ce qui manque (scènes, entrées, bars, toilettes, restauration, secours, électricité, éclairage, parkings) au bon endroit, puis prépare l'évacuation. Rien n'est démonté."
+		ha.add_child(b1)
+		var b2 := _button("Plan d'évacuation", func(): game.planner.auto_safety(), 13)
+		b2.tooltip_text = "Issues de secours (1 UP / 100 pers. + 15 %), points de rassemblement, options du plan."
+		ha.add_child(b2)
+		var b3 := _button("Effectifs conseillés", func(): game.planner.apply_staff(), 13)
+		b3.tooltip_text = "Règle chaque poste selon le public prévu, les couloirs, les passages, les parkings et les fosses."
+		ha.add_child(b3)
+		info_box.add_child(ha)
 		var w: Array = game.checklist()
 		if w.size() > 0:
 			info_box.add_child(_label("À vérifier", 15, ACC))
@@ -656,14 +684,19 @@ func _staff_dialog() -> void:
 	var info := _label("", 14, Color(0.75, 0.77, 0.82))
 	v.add_child(info)
 	var grid := GridContainer.new()
-	grid.columns = 5
+	grid.columns = 6
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 4)
 	v.add_child(grid)
 	var counts := {}
+	var recs := {}
 	var upd := func():
+		var rec: Dictionary = game.planner.recommended_staff()
 		for r in Catalog.ROLES:
 			counts[r.k].text = str(game.staff.get(r.k, 0))
+			var d: int = game.staff.get(r.k, 0) - rec[r.k]
+			recs[r.k].text = "conseillé %d" % rec[r.k]
+			recs[r.k].add_theme_color_override("font_color", Color(0.6, 0.9, 0.65) if d >= 0 else Color(1, 0.6, 0.4))
 		info.text = "Coût du personnel pour la journée : %s   ·   Public prévu : %d" % [Catalog.euros(game.staff_cost()), game.forecast() if game.phase == "prep" else game.expected]
 		game.emit_signal("changed")
 	for r in Catalog.ROLES:
@@ -685,11 +718,21 @@ func _staff_dialog() -> void:
 		grid.add_child(_button("+", func():
 			game.staff[r.k] = mini(r.max, game.staff.get(r.k, 0) + step)
 			upd.call(), 15, 34))
+		var rc := _label("", 13, Color(0.6, 0.9, 0.65))
+		rc.custom_minimum_size.x = 90
+		recs[r.k] = rc
+		grid.add_child(rc)
 	var hint2 := _label("Survolez un poste pour sa description. Les effectifs peuvent être modifiés pendant le festival (renforts).", 12, Color(0.65, 0.67, 0.72))
 	hint2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(hint2)
 	upd.call()
-	v.add_child(_button("Fermer", close_modals))
+	var hs := HBoxContainer.new()
+	hs.add_theme_constant_override("separation", 10)
+	hs.add_child(_button("Appliquer les effectifs conseillés", func():
+		game.planner.apply_staff()
+		upd.call(), 15))
+	hs.add_child(_button("Fermer", close_modals))
+	v.add_child(hs)
 
 # ---------------------------------------------------------------- accès & route
 func _access_dialog() -> void:
@@ -1060,6 +1103,28 @@ func _safety_dialog() -> void:
 					close_modals(), 14))
 		v.add_child(hz)
 	v.add_child(_label("Plan d'évacuation (préparé avant l'ouverture) — score %d / 100" % S.plan_score(), 16, ACC))
+	var hp := HBoxContainer.new()
+	hp.add_theme_constant_override("separation", 10)
+	var ab := _button("Préparer le plan automatiquement", func():
+		game.planner.auto_safety()
+		_safety_dialog(), 14)
+	ab.disabled = not prep
+	hp.add_child(ab)
+	var sc := CheckBox.new()
+	sc.text = "Afficher le plan sur le terrain"
+	sc.button_pressed = S.plan_on
+	sc.toggled.connect(func(on: bool): S.show_plan(on))
+	hp.add_child(sc)
+	v.add_child(hp)
+	var zl := []
+	var zi := 0
+	for b in game.buildings:
+		if Catalog.is_stage(b.id):
+			zi += 1
+			var e: Dictionary = S.zone_exit(b)
+			zl.append("Zone %d (%s) → %s" % [zi, Catalog.item(b.id).nom, ("issue %d" % (S.exits().find(e) + 1)) if not e.is_empty() else "aucune issue !"])
+	if not zl.is_empty():
+		v.add_child(_label("  ·  ".join(zl), 13, Color(0.6, 1.0, 0.7)))
 	for k in S.PLAN_TXT:
 		var c := CheckBox.new()
 		var cost: int = S.PLAN_COST.get(k, 0)

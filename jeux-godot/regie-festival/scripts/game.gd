@@ -59,6 +59,7 @@ var access: Node3D
 var staff := {}
 var transport: Node
 var safety: Node3D
+var planner: Node
 
 func _ready() -> void:
 	rng.randomize()
@@ -100,6 +101,9 @@ func _init_visuals() -> void:
 	safety = preload("res://scripts/safety.gd").new()
 	world.add_child(safety)
 	safety.setup(self, world, access)
+	planner = preload("res://scripts/planner.gd").new()
+	add_child(planner)
+	planner.setup(self)
 	_rebuild_wanderers()
 
 func save_game() -> bool:
