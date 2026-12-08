@@ -17,7 +17,7 @@ $mask = fn(string $v) => $v === '' ? '' : str_repeat('•', 8) . substr($v, -4);
     <p class="muted mb0"><small>Connecte-toi avec ta clé API (en-tête <span class="mono">Authorization: Bearer</span>). Déclencheurs instantanés par abonnement REST, actions : créer une invitation.</small></p>
     <?php if ($org['api_key']): ?><div class="field"><label>Clé API</label><div class="row"><input readonly value="<?= e($org['api_key']) ?>" class="grow mono u-fs12"><button type="button" class="btn btn-sm btn-light" data-copy="<?= e($org['api_key']) ?>">Copier</button></div></div>
     <?php else: ?><form method="post"><?= csrf_field() ?><button class="btn btn-sm" name="action" value="api_key">Créer ma clé API</button></form><?php endif; ?>
-    <div class="code-block mono" style="font-size:12px;white-space:pre-wrap;background:var(--panel2,#f5f5f7);border-radius:12px;padding:12px">POST <?= e(abs_url('/api/v1/hooks')) . "\n" ?>{"url": "https://hooks.zapier.com/…", "event": "order.paid"}
+    <div class="code-block mono" style="font-size:12px;white-space:pre-wrap;background:var(--panel2,#F6F5F9);border-radius:12px;padding:12px">POST <?= e(abs_url('/api/v1/hooks')) . "\n" ?>{"url": "https://hooks.zapier.com/…", "event": "order.paid"}
 DELETE <?= e(abs_url('/api/v1/hooks/{id}')) . "\n" ?>
 GET <?= e(abs_url('/api/v1/samples/order.paid')) ?>   (exemple pour le mappage)
 POST <?= e(abs_url('/api/v1/invitations')) ?></div>

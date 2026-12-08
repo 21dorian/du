@@ -32,7 +32,7 @@ function follow_org(string $slug): never
     $tok = bin2hex(random_bytes(16));
     q('INSERT INTO org_followers (organizer_id, email, token, created_at) VALUES (?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE unsub_at = NULL', [$org['id'], $email, $tok]);
     $tok = (string)val('SELECT token FROM org_followers WHERE organizer_id = ? AND email = ?', [$org['id'], $email]);
-    try { Mailer::send($email, 'Tu suis ' . $org['name'], '<p>C\'est noté : tu recevras un e-mail dès que <b>' . e($org['name']) . '</b> met un nouvel événement en vente.</p><p style="color:#86868b"><a href="' . e(abs_url('/suivre/' . $tok)) . '">Ne plus suivre</a></p>'); } catch (Throwable $e) { log_line('emails', $e->getMessage()); }
+    try { Mailer::send($email, 'Tu suis ' . $org['name'], '<p>C\'est noté : tu recevras un e-mail dès que <b>' . e($org['name']) . '</b> met un nouvel événement en vente.</p><p style="color:#6B6385"><a href="' . e(abs_url('/suivre/' . $tok)) . '">Ne plus suivre</a></p>'); } catch (Throwable $e) { log_line('emails', $e->getMessage()); }
     back(['success' => 'C\'est noté : tu seras prévenu(e) des prochaines dates de ' . $org['name'] . '.']);
 }
 
@@ -67,7 +67,7 @@ function carpool(string $slug): string
             $c = one('SELECT * FROM carpools WHERE id = ? AND event_id = ? AND active = 1', [(int)input('id'), $ev['id']]);
             $email = strtolower(trim((string)input('email'))); $msg = trim((string)input('message'));
             if (!$c || !is_email($email) || mb_strlen($msg) < 5) back(['error' => 'Ton e-mail et un petit message sont nécessaires.']);
-            try { Mailer::send($c['email'], 'Covoiturage ' . $ev['name'] . ' : un message de ' . mb_substr(trim((string)input('name')), 0, 60), '<p>Au sujet de ton annonce (' . e($c['city']) . ') :</p><blockquote style="border-left:3px solid #d2d2d7;padding-left:12px">' . nl2br(e(mb_substr($msg, 0, 1500))) . '</blockquote><p>Réponds simplement à cet e-mail, ou écris à <a href="mailto:' . e($email) . '">' . e($email) . '</a>.</p>', [], $email); } catch (Throwable $e) { back(['error' => 'Le message n\'est pas parti, réessaie.']); }
+            try { Mailer::send($c['email'], 'Covoiturage ' . $ev['name'] . ' : un message de ' . mb_substr(trim((string)input('name')), 0, 60), '<p>Au sujet de ton annonce (' . e($c['city']) . ') :</p><blockquote style="border-left:3px solid #CFC9DA;padding-left:12px">' . nl2br(e(mb_substr($msg, 0, 1500))) . '</blockquote><p>Réponds simplement à cet e-mail, ou écris à <a href="mailto:' . e($email) . '">' . e($email) . '</a>.</p>', [], $email); } catch (Throwable $e) { back(['error' => 'Le message n\'est pas parti, réessaie.']); }
             back(['success' => 'Message envoyé à ' . $c['name'] . '. Sa réponse arrivera dans ta boîte mail.']);
         }
         back();

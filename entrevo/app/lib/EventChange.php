@@ -349,7 +349,7 @@ final class EventChange
             $head = '<p><b>' . e($ev['name']) . '</b>' . e($when) . ' est <b>reporté au ' . e(fr_date((string)$c['new_starts_at'])) . '</b>' . ($c['new_venue'] ? ', à ' . e((string)$c['new_venue']) : '') . '.</p>';
         }
         $html = $head . '<p style="color:#555">Raison : ' . e((string)$c['reason']) . '</p>';
-        if (!empty($c['message'])) $html .= '<div style="border-left:3px solid #d2d2d7;padding:2px 0 2px 14px;margin:14px 0">' . nl2br(e((string)$c['message'])) . '</div>';
+        if (!empty($c['message'])) $html .= '<div style="border-left:3px solid #CFC9DA;padding:2px 0 2px 14px;margin:14px 0">' . nl2br(e((string)$c['message'])) . '</div>';
         if ($outcome) $html .= $outcome;
         if ($choice) {
             $amount = self::amountFor($o, self::tickets($o, $c['session_id'] ? (int)$c['session_id'] : null), (bool)$c['refund_fees']);
@@ -381,7 +381,7 @@ final class EventChange
     {
         if (!is_email((string)$o['email'])) return;
         $org = one('SELECT * FROM organizers WHERE id = ?', [$o['organizer_id']]);
-        try { Mailer::send((string)$o['email'], $subject, '<p>Bonjour ' . e((string)$o['first_name']) . ',</p>' . $html . '<p style="color:#86868b">Commande ' . e($o['ref']) . ' · ' . e($org['name'] ?? '') . (!empty($org['email']) ? ' · ' . e($org['email']) : '') . '</p>', [], $org['email'] ?? null); }
+        try { Mailer::send((string)$o['email'], $subject, '<p>Bonjour ' . e((string)$o['first_name']) . ',</p>' . $html . '<p style="color:#6B6385">Commande ' . e($o['ref']) . ' · ' . e($org['name'] ?? '') . (!empty($org['email']) ? ' · ' . e($org['email']) : '') . '</p>', [], $org['email'] ?? null); }
         catch (Throwable $e) { log_line('emails', 'Report/annulation ' . $o['ref'] . ' : ' . $e->getMessage()); }
     }
 }

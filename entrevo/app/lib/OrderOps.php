@@ -167,7 +167,7 @@ final class OrderOps
     private static function mail(array $o, array $ev, array $org, string $subject, string $html): void
     {
         if (!is_email((string)$o['email'])) return;
-        try { Mailer::send((string)$o['email'], $subject, '<p>Bonjour ' . e((string)$o['first_name']) . ',</p>' . $html . '<p style="color:#86868b">' . e($org['name']) . ($org['email'] ? ' · ' . e($org['email']) : '') . '</p>', [], $org['email'] ?? null); }
+        try { Mailer::send((string)$o['email'], $subject, '<p>Bonjour ' . e((string)$o['first_name']) . ',</p>' . $html . '<p style="color:#6B6385">' . e($org['name']) . ($org['email'] ? ' · ' . e($org['email']) : '') . '</p>', [], $org['email'] ?? null); }
         catch (Throwable $e) { log_line('emails', 'Commande ' . $o['ref'] . ' : ' . $e->getMessage()); }
     }
 }

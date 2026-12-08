@@ -135,7 +135,7 @@ function csrf_check(): void
     if (!is_string($t) || !hash_equals(csrf_token(), $t)) {
         http_response_code(419);
         header('Content-Type: text/html; charset=utf-8');
-        exit('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Session expirée</title><body style="font-family:Schibsted,system-ui,sans-serif;max-width:520px;margin:12vh auto;padding:0 20px;color:#1B1033"><h1 style="font-size:22px">Ta session a expiré</h1><p>Recharge la page et recommence : rien n\'a été enregistré.</p><p><a href="javascript:history.back()" style="color:#E0156F">Revenir en arrière</a></p></body>'); // 4.11 : page lisible au lieu d'un texte brut
+        exit('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Session expirée</title><body style="font-family:Archivo,system-ui,sans-serif;max-width:520px;margin:12vh auto;padding:0 20px;color:#1B1033"><h1 style="font-size:22px">Ta session a expiré</h1><p>Recharge la page et recommence : rien n\'a été enregistré.</p><p><a href="javascript:history.back()" style="color:#E0156F">Revenir en arrière</a></p></body>'); // 4.11 : page lisible au lieu d'un texte brut
     }
 }
 

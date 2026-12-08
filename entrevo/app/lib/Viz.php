@@ -33,7 +33,7 @@ final class Viz
         return '<svg class="ring" viewBox="0 0 ' . $size . ' ' . $size . '" width="' . $size . '" height="' . $size . '" role="img" aria-label="' . e($center ?: round($p) . ' %') . '">'
             . '<circle cx="' . $size / 2 . '" cy="' . $size / 2 . '" r="' . $r . '" fill="none" stroke="#F0E9F1" stroke-width="8" class="ring-track"/>'
             . '<circle cx="' . $size / 2 . '" cy="' . $size / 2 . '" r="' . $r . '" fill="none" stroke="' . $color . '" stroke-width="8" stroke-linecap="round" class="ring-arc" stroke-dasharray="' . round($c * $p / 100, 2) . ' ' . round($c, 2) . '" transform="rotate(-90 ' . $size / 2 . ' ' . $size / 2 . ')"/>'
-            . '<text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" font-family="Schibsted,sans-serif" font-weight="600" font-size="' . round($size / 5) . '" fill="#1B1033" class="ring-txt">' . e($center ?: ($pct === null ? '∞' : round($p) . '%')) . '</text></svg>';
+            . '<text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" font-family="Archivo,sans-serif" font-stretch="68%" font-weight="800" font-size="' . round($size / 5) . '" fill="#1B1033" class="ring-txt">' . e($center ?: ($pct === null ? '∞' : round($p) . '%')) . '</text></svg>';
     }
 
     /** Couleurs des anneaux concentriques sur fond nuit (ordre fixe, validé daltonisme et contraste). */
@@ -56,8 +56,8 @@ final class Viz
             if ($len > 0) $out .= '<circle cx="' . $mid . '" cy="' . $mid . '" r="' . round($r, 2) . '" fill="none" stroke="' . self::RINGS_DARK[$k] . '" stroke-width="' . $sw . '" stroke-linecap="round" stroke-dasharray="' . round(min($len, $c), 2) . ' ' . round($c, 2) . '" transform="rotate(-90 ' . $mid . ' ' . $mid . ')"><title>' . e($it['label']) . '</title></circle>';
         }
         $fs = $n > 3 ? round($size / 8) : round($size / 6.5);
-        $out .= '<text x="50%" y="' . round($mid - $fs * 0.15) . '" text-anchor="middle" font-family="Schibsted,sans-serif" font-weight="600" font-size="' . $fs . '" fill="#fff">' . e($big) . '</text>'
-            . '<text x="50%" y="' . round($mid + $fs * 0.75) . '" text-anchor="middle" font-family="Schibsted,sans-serif" font-size="' . max(11, round($size / 17)) . '" fill="#F5B3CF">' . e($small) . '</text></svg>';
+        $out .= '<text x="50%" y="' . round($mid - $fs * 0.15) . '" text-anchor="middle" font-family="Archivo,sans-serif" font-stretch="68%" font-weight="800" font-size="' . $fs . '" fill="#fff">' . e($big) . '</text>'
+            . '<text x="50%" y="' . round($mid + $fs * 0.75) . '" text-anchor="middle" font-family="Archivo,sans-serif" font-size="' . max(11, round($size / 17)) . '" fill="#F5B3CF">' . e($small) . '</text></svg>';
         return $out;
     }
 

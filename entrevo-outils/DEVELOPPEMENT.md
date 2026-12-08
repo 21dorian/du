@@ -11,9 +11,10 @@ Application PHP 8.1+ / MySQL sans framework ni Composer (bibliothèques copiées
 - `maj-secours.php` : retour arrière autonome (protégé : jamais modifié par une mise à jour).
 
 ## Ton & design
-- Depuis 4.9 : charte « Signal ». Violet `#5B3DF5` (réglage `primary_color`, la marque blanche reste possible), menthe `#2EE6A6` réservée au « en direct / validé », nuit `#17112F` (encre et blocs sombres), fond `#FAF9FE`, texte secondaire `#6A6290`. Polices auto-hébergées (`assets/fonts/`, licence OFL) : Unbounded (titres et grands chiffres), Geist (tout le reste). Signature : l'anneau (logo `partials/logo.php`, jauges `Viz::ring`, appli de scan). Chaque feuille (`app.css`, `vitrine.css`, `scan.css`, `caisse/app.css`, `pay*.css`) se termine par sa couche « 4.9 Signal » : la modifier là plutôt que dans les couches plus anciennes.
-- Appli de scan, caisse, PC sécurité : fond nuit.
-- Graphiques : `assets/js/charts.js` (violet / gris), règles dataviz en tête du fichier.
+- Depuis 4.14 : charte « Bracelet ». Encre `#1B1033` (texte, blocs sombres), fuchsia `#E0156F` (action ; réglage `primary_color`, la marque blanche reste possible), jaune pression `#FFD23F` réservé au « en ligne / maintenant », fond `#F6F5F9`, texte secondaire `#6B6385`. Une seule police auto-hébergée, Archivo variable (`assets/fonts/`, `caisse/fonts/`, licence OFL) : large (118 %) pour les titres, serrée (68 %) pour les chiffres. Rayons 4/6/8 px, pas de flou ni d'ombres décoratives ; signature : la découpe pointillée du ticket.
+- Les feuilles `app.css`, `pay.css`, `pay-portal.css`, `vitrine.css` et `caisse/app.css` sont générées par `entrevo-outils/css-bracelet.py` à partir de l'ancienne feuille et des sources `entrevo-outils/bracelet/` (`_jetons.css`, `_composants.css`, `_caisse-tete.css`, `_caisse.css`…). Modifier les sources puis régénérer, pas le fichier généré.
+- Appli de scan, caisse, PC sécurité : version nuit (fond `#1B1033`, panneaux `#2A1846`, secondaire `#F5B3CF`, vert `#2EE6A6`).
+- Graphiques : `assets/js/charts.js` (fuchsia / gris), règles dataviz en tête du fichier.
 - Contraste vérifié WCAG AA (4,5:1 texte, 3:1 grands textes).
 - Textes : tutoiement, ton direct, sans émojis, toujours clairs sur prix, paiements, erreurs.
 

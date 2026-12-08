@@ -152,6 +152,6 @@ final class Broadcast
         $btn = $o ? '<p style="margin:22px 0"><a href="' . e(abs_url('/commande/' . $o['ref'], ['t' => $o['token']])) . '" style="display:inline-block;background:#E0156F;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:600">Voir mes billets</a></p>' : '';
         $why = $o ? 'Tu le reçois car tu as un billet pour cet événement.' : 'Tu le reçois car tu es inscrit sur la liste d\'attente.';
         return '<div style="white-space:pre-line;line-height:1.5">' . self::fill($body, $ev, $r, $o) . '</div>' . $btn
-            . '<p style="color:#6e6e73;font-size:13px;margin-top:22px">Message de l\'organisateur de « ' . e($ev['name']) . ' ». ' . $why . '</p>';
+            . '<p style="color:#6B6385;font-size:13px;margin-top:22px">Message de l\'organisateur de « ' . e($ev['name']) . ' ». ' . $why . '</p>';
     }
 }

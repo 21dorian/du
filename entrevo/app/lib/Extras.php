@@ -86,7 +86,7 @@ final class Extras
             $bar = (int)val("SELECT COALESCE(SUM(amount), 0) FROM pos_sales WHERE event_id = ? AND undone = 0 AND kind IN ('sale','refund')", [$ev['id']]);
             foreach (all("SELECT email FROM users WHERE organizer_id = ? AND role = 'owner' AND active = 1", [$ev['organizer_id']]) as $u) {
                 try { Mailer::send($u['email'], 'Le bilan de « ' . $ev['name'] . ' »', '<p>Bravo pour « <b>' . e($ev['name']) . '</b> » ! Voici les premiers chiffres :</p><ul><li><b>' . $sold . '</b> billets, <b>' . $came . '</b> présents (' . ($sold ? (int)round($came / $sold * 100) : 0) . ' %)</li><li>Billetterie : <b>' . e(money($rev)) . '</b></li>' . ($bar ? '<li>Bars : <b>' . e(money($bar)) . '</b></li>' : '') . '</ul>'
-                    . '<p><a href="' . e(abs_url('/pro/evenements/' . $ev['id'] . '/rapport.pdf')) . '">Télécharger le rapport complet (PDF)</a> · <a href="' . e(abs_url('/pro/evenements/' . $ev['id'] . '/360')) . '">Vue 360</a></p><p style="color:#86868b">Tu peux partager ces chiffres en lecture seule avec un partenaire depuis la Vue 360.</p>'); $n++; } catch (Throwable $e) { log_line('emails', $e->getMessage()); }
+                    . '<p><a href="' . e(abs_url('/pro/evenements/' . $ev['id'] . '/rapport.pdf')) . '">Télécharger le rapport complet (PDF)</a> · <a href="' . e(abs_url('/pro/evenements/' . $ev['id'] . '/360')) . '">Vue 360</a></p><p style="color:#6B6385">Tu peux partager ces chiffres en lecture seule avec un partenaire depuis la Vue 360.</p>'); $n++; } catch (Throwable $e) { log_line('emails', $e->getMessage()); }
             }
         }
         return $n;
@@ -158,7 +158,7 @@ final class Extras
         do { $code = strtoupper(substr($scenario, 0, 4)) . strtoupper(substr(bin2hex(random_bytes(4)), 0, 6)); } while (val('SELECT id FROM promos WHERE event_id = ? AND code = ?', [$ev['id'], $code]));
         insert('promos', ['event_id' => $ev['id'], 'code' => $code, 'kind' => 'percent', 'value' => $pct, 'max_uses' => 1, 'used' => 0, 'valid_until' => date('Y-m-d 23:59:59', strtotime('+30 days')), 'active' => 1, 'once_per_email' => 1, 'batch' => 'auto-' . $scenario, 'label' => 'Code automatique · ' . $scenario]);
         insert('auto_codes', ['organizer_id' => $org['id'], 'email' => $email, 'scenario' => $scenario, 'ref' => $ref, 'code' => $code, 'event_id' => $ev['id'], 'created_at' => now()]);
-        try { Mailer::send($email, $subject, '<p>' . ($first ? 'Bonjour ' . e($first) . ',' : 'Bonjour,') . '</p><p>' . $intro . '</p><p style="font-size:22px"><b>' . e($code) . '</b> : −' . $pct . ' % sur « ' . e($ev['name']) . ' » (' . e(fr_date($ev['starts_at'], false)) . ')</p><p><a href="' . e(abs_url('/e/' . $ev['slug'], ['code' => $code])) . '">J\'en profite</a></p><p style="color:#86868b">Code personnel, valable 30 jours, une seule utilisation. ' . e($org['name']) . '</p>'); } catch (Throwable $e) { log_line('emails', $e->getMessage()); }
+        try { Mailer::send($email, $subject, '<p>' . ($first ? 'Bonjour ' . e($first) . ',' : 'Bonjour,') . '</p><p>' . $intro . '</p><p style="font-size:22px"><b>' . e($code) . '</b> : −' . $pct . ' % sur « ' . e($ev['name']) . ' » (' . e(fr_date($ev['starts_at'], false)) . ')</p><p><a href="' . e(abs_url('/e/' . $ev['slug'], ['code' => $code])) . '">J\'en profite</a></p><p style="color:#6B6385">Code personnel, valable 30 jours, une seule utilisation. ' . e($org['name']) . '</p>'); } catch (Throwable $e) { log_line('emails', $e->getMessage()); }
         return true;
     }
 
@@ -201,7 +201,7 @@ final class Extras
         foreach (all("SELECT e.*, o.name org, o.slug oslug FROM events e JOIN organizers o ON o.id = e.organizer_id WHERE e.status = 'published' AND e.followers_notified_at IS NULL AND e.starts_at > NOW() AND e.created_at >= NOW() - INTERVAL 30 DAY LIMIT 5") as $ev) {
             update('events', ['followers_notified_at' => now()], 'id = ?', [$ev['id']]);
             foreach (all('SELECT * FROM org_followers WHERE organizer_id = ? AND unsub_at IS NULL LIMIT 5000', [$ev['organizer_id']]) as $f) {
-                try { Mailer::send($f['email'], 'Nouveau : ' . $ev['name'], '<p><b>' . e($ev['org']) . '</b> vient de mettre en vente un nouvel événement :</p><p style="font-size:20px"><b>' . e($ev['name']) . '</b><br>' . e(fr_date($ev['starts_at'])) . ($ev['city'] ? ' · ' . e($ev['city']) : '') . '</p><p><a href="' . e(abs_url('/e/' . $ev['slug'])) . '">Voir et réserver</a></p><p style="color:#86868b"><a href="' . e(abs_url('/suivre/' . $f['token'])) . '">Ne plus suivre ' . e($ev['org']) . '</a></p>'); $n++; } catch (Throwable $e) { log_line('emails', $e->getMessage()); }
+                try { Mailer::send($f['email'], 'Nouveau : ' . $ev['name'], '<p><b>' . e($ev['org']) . '</b> vient de mettre en vente un nouvel événement :</p><p style="font-size:20px"><b>' . e($ev['name']) . '</b><br>' . e(fr_date($ev['starts_at'])) . ($ev['city'] ? ' · ' . e($ev['city']) : '') . '</p><p><a href="' . e(abs_url('/e/' . $ev['slug'])) . '">Voir et réserver</a></p><p style="color:#6B6385"><a href="' . e(abs_url('/suivre/' . $f['token'])) . '">Ne plus suivre ' . e($ev['org']) . '</a></p>'); $n++; } catch (Throwable $e) { log_line('emails', $e->getMessage()); }
             }
         }
         return $n;

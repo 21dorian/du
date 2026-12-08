@@ -54,7 +54,7 @@ function crew_logistics(string $id): string
             foreach ($to as $m) {
                 if (!is_email((string)$m['email'])) continue;
                 $n++;
-                try { Mailer::send((string)$m['email'], $subject, '<p>Bonjour ' . e($m['first_name']) . ',</p><div style="white-space:pre-line">' . e($body) . '</div><p><a href="' . e(Staff::portalUrl($m)) . '">Mon espace bénévole et mon planning</a></p><p style="color:#86868b">' . e($org['name']) . ' · ' . e($ev['name']) . '</p>', [], $org['email'] ?? null); }
+                try { Mailer::send((string)$m['email'], $subject, '<p>Bonjour ' . e($m['first_name']) . ',</p><div style="white-space:pre-line">' . e($body) . '</div><p><a href="' . e(Staff::portalUrl($m)) . '">Mon espace bénévole et mon planning</a></p><p style="color:#6B6385">' . e($org['name']) . ' · ' . e($ev['name']) . '</p>', [], $org['email'] ?? null); }
                 catch (Throwable $e) { $fail++; log_line('emails', 'Équipe : ' . $e->getMessage()); }
             }
             Audit::log('staff.message', $subject . ' → ' . $n, $evId);

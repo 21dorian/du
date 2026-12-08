@@ -145,7 +145,7 @@ final class Store
                 '<p>Bonjour' . ($c['recipient_name'] ? ' ' . e($c['recipient_name']) : '') . ',</p>'
                 . ($forOther ? '<p><b>' . e(trim($o['first_name'] . ' ' . $o['last_name'])) . '</b> t\'offre une carte cadeau de <b>' . e(money((int)$c['initial'])) . '</b> à utiliser pour les événements de <b>' . e($org['name']) . '</b>.</p>'
                     : '<p>Voici ta carte cadeau de <b>' . e(money((int)$c['initial'])) . '</b> pour les événements de <b>' . e($org['name']) . '</b>. Le PDF est prêt à être imprimé ou offert.</p>')
-                . ($c['message'] ? '<blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #d4af37;background:#f5f5f7">' . nl2br(e($c['message'])) . '</blockquote>' : '')
+                . ($c['message'] ? '<blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid #d4af37;background:#F6F5F9">' . nl2br(e($c['message'])) . '</blockquote>' : '')
                 . '<p style="font-size:20px;font-family:monospace;letter-spacing:1px"><b>' . e($c['code']) . '</b></p>'
                 . '<p>À saisir dans « Code promo ou carte cadeau » au moment de réserver. Valable jusqu\'au ' . e(date('d/m/Y', strtotime((string)$c['expires_at']))) . '.</p>'
                 . '<p><a href="' . e(abs_url('/o/' . $org['slug'])) . '" style="display:inline-block;background:#1B1033;color:#fff;padding:12px 20px;border-radius:980px;text-decoration:none">Voir les événements</a></p>',
@@ -199,7 +199,7 @@ final class Store
                 '<p>Bonjour ' . e((string)$p['first_name']) . ',</p><p>Bienvenue parmi les abonnés de <b>' . e($org['name']) . '</b> !</p>'
                 . '<p>Ton ' . e($type['name']) . ($p['uses_left'] !== null ? ' (' . (int)$p['uses_left'] . ' entrées)' : '') . ' est actif. Réserve ta place à chaque événement depuis ton espace, en un clic :</p>'
                 . '<p><a href="' . e(abs_url('/pass/' . $p['token'])) . '" style="display:inline-block;background:#1B1033;color:#fff;padding:12px 20px;border-radius:980px;text-decoration:none">Mon abonnement</a></p>'
-                . '<p style="color:#86868b">Numéro d\'abonné : ' . e($p['code']) . '</p>', [], $org['email'] ?? null);
+                . '<p style="color:#6B6385">Numéro d\'abonné : ' . e($p['code']) . '</p>', [], $org['email'] ?? null);
         } catch (Throwable $e) { log_line('emails', 'Pass ' . $p['code'] . ' : ' . $e->getMessage()); }
     }
 

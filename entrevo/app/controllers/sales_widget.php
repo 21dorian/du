@@ -19,7 +19,7 @@ function widget_frame_headers(): void
 function widget_settings(array $ev): array
 {
     $j = json_decode((string)($ev['widget_json'] ?? ''), true);
-    return (is_array($j) ? $j : []) + ['color' => (string)setting('primary_color', '#E0156F'), 'button' => 'Réserver mes billets', 'radius' => 18, 'theme' => 'light', 'show_image' => 1, 'show_desc' => 0, 'products' => 1, 'promo' => 1];
+    return (is_array($j) ? $j : []) + ['color' => (string)setting('primary_color', '#E0156F'), 'button' => 'Réserver mes billets', 'radius' => 8, 'theme' => 'light', 'show_image' => 1, 'show_desc' => 0, 'products' => 1, 'promo' => 1];
 }
 
 /** 4.11 : événement protégé par mot de passe ou avec file d'attente : le widget ne vend pas directement (sinon il contournait ces protections). */
@@ -40,7 +40,7 @@ function widget_full(string $slug): string
     if (widget_gated($ev)) {
         $link = e(abs_url('/e/' . $ev['slug']));
         return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . e($ev['name']) . '</title><link rel="stylesheet" href="' . asset('css/app.css') . '"></head>'
-            . '<body style="margin:0;padding:24px;font-family:Schibsted,system-ui,sans-serif;background:transparent"><p style="margin:0 0 14px"><b>' . e($ev['name']) . '</b><br><span class="muted">La billetterie de cet événement est protégée' . (!empty($ev['queue_enabled']) ? ' (file d\'attente)' : '') . ' : la réservation se fait sur sa page.</span></p>'
+            . '<body style="margin:0;padding:24px;font-family:Archivo,system-ui,sans-serif;background:transparent"><p style="margin:0 0 14px"><b>' . e($ev['name']) . '</b><br><span class="muted">La billetterie de cet événement est protégée' . (!empty($ev['queue_enabled']) ? ' (file d\'attente)' : '') . ' : la réservation se fait sur sa page.</span></p>'
             . '<a class="btn" href="' . $link . '" target="_blank" rel="noopener">Accéder à la billetterie</a></body></html>';
     }
     $sessions = array_values(array_filter(Tickets::sessions((int)$ev['id']), fn($x) => strtotime((string)($x['ends_at'] ?: $x['starts_at'])) >= time()));
@@ -137,7 +137,7 @@ function widget_script(): never
     x.onclick = close; o.addEventListener('click', function(e){ if (e.target === o) close(); }); document.addEventListener('keydown', esc); }
   function init(){ document.querySelectorAll('[data-entrevo-event]').forEach(function(el){ if (el.dataset.entrevoReady) return; el.dataset.entrevoReady = 1; var slug = el.getAttribute('data-entrevo-event');
       if ((el.getAttribute('data-mode') || 'inline') === 'button') { var b = document.createElement('button'); b.type = 'button'; b.textContent = el.getAttribute('data-label') || 'Réserver mes billets';
-        var c = el.getAttribute('data-color') || '#E0156F'; b.style.cssText = 'background:' + c + ';color:#fff;border:0;border-radius:999px;padding:14px 26px;font:600 16px -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer;box-shadow:0 8px 24px ' + c + '55';
+        var c = el.getAttribute('data-color') || '#E0156F'; b.style.cssText = 'background:' + c + ';color:#fff;border:0;border-radius:6px;padding:14px 26px;font:700 16px Archivo,system-ui,Segoe UI,Roboto,sans-serif;cursor:pointer';
         b.onclick = function(){ overlay(slug); }; el.appendChild(b); }
       else { var f = frame(slug); f.setAttribute('data-entrevo', ''); el.appendChild(f); } }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

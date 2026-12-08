@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var NS = 'http://www.w3.org/2000/svg';
-  var COLORS = ['#E0156F', '#7d8699'];
+  var COLORS = ['#E0156F', '#8E86A6'];
   function el(tag, attrs, parent) { var n = document.createElementNS(NS, tag); for (var k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; }
   function fmt(v, f) {
     if (f === 'money') return (v / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: v % 100 ? 2 : 0 });
@@ -64,7 +64,7 @@
     var y = function (v) { return padT + ih - (v / max) * ih; };
     for (var g = 0; g <= ticks; g++) {
       var gv = max / ticks * g, gy = y(gv);
-      el('line', { x1: padL, x2: W - padR, y1: gy, y2: gy, stroke: g ? '#edf1f6' : '#d5dce7', 'stroke-width': 1 }, svg);
+      el('line', { x1: padL, x2: W - padR, y1: gy, y2: gy, stroke: g ? '#EFEDF4' : '#CFC9DA', 'stroke-width': 1 }, svg);
       var tx = el('text', { x: padL - 8, y: gy + 4, 'text-anchor': 'end', class: 'viz-axis' }, svg); tx.textContent = axisFmt(gv, f);
     }
     var step = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(iw / 70))));
@@ -87,7 +87,7 @@
     // aire / courbe
     var x = function (i) { return padL + (n <= 1 ? iw / 2 : iw * i / (n - 1)); };
     if (d.ref) {
-      el('line', { x1: padL, x2: W - padR, y1: y(d.ref.value), y2: y(d.ref.value), stroke: '#141414', 'stroke-width': 1 }, svg);
+      el('line', { x1: padL, x2: W - padR, y1: y(d.ref.value), y2: y(d.ref.value), stroke: '#1B1033', 'stroke-width': 1 }, svg);
       var rt = el('text', { x: W - padR, y: y(d.ref.value) - 6, 'text-anchor': 'end', class: 'viz-axis viz-ref' }, svg); rt.textContent = d.ref.label;
     }
     series.slice().reverse().forEach(function (s, ri) {
@@ -100,7 +100,7 @@
       var lv = el('text', { x: x(last) - 8, y: y(+series[0].values[last] || 0) - 10, 'text-anchor': 'end', class: 'viz-val' }, svg); lv.textContent = fmt(+series[0].values[last] || 0, f);
     }
     labels.forEach(function (l, i) { if ((i % step === 0 && (i === last || last - i >= Math.ceil(step * 0.75))) || i === last) { var t = el('text', { x: x(i), y: H - 8, 'text-anchor': i === 0 ? 'start' : (i === last ? 'end' : 'middle'), class: 'viz-axis' }, svg); t.textContent = l; } });
-    var cross = el('line', { y1: padT, y2: padT + ih, stroke: '#141414', 'stroke-width': 1, opacity: 0 }, svg);
+    var cross = el('line', { y1: padT, y2: padT + ih, stroke: '#1B1033', 'stroke-width': 1, opacity: 0 }, svg);
     var dots = series.map(function (s, i) { return el('circle', { r: 5, fill: COLORS[i] || '#999', stroke: '#fff', 'stroke-width': 2, opacity: 0 }, svg); });
     var hit = el('rect', { x: padL, y: padT, width: iw, height: ih, fill: 'transparent', tabindex: 0 }, svg);
     var at = function (i) {

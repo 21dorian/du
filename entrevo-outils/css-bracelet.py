@@ -9,14 +9,15 @@ Ce script garde la mise en page des modules et retire ce qui tenait aux ancienne
   - les !important (sauf mouvement réduit, impression, utilitaires d'accessibilité) ;
   - les rayons d'angle ramenés à l'échelle 4 / 6 / 8 px ; les couleurs de marque en variables.
 Les composants communs sont redéfinis dans _composants.css, ajouté en fin de feuille.
-Usage : python3 css-bracelet.py SOURCE.css JETONS.css COMPOSANTS.css SORTIE.css
+Usage : python3 css-bracelet.py SOURCE.css JETONS.css|- COMPOSANTS.css|- SORTIE.css  (- : pas de tête / pas de fin)
 """
 import re, sys
 import tinycss2
 
 SRC, TOK, COMP, OUT = sys.argv[1:5]
 import os
-DROP_TOKENS = os.path.basename(OUT) == 'app.css'  # seule la feuille principale perd ses anciens blocs de variables
+DROP_TOKENS = os.path.basename(OUT) == 'app.css'  # app.css du site et de la caisse : un seul jeu de variables, placé en tête
+DROP_IMPORTANT = OUT.replace('\\', '/').endswith('assets/css/app.css')  # ailleurs, les !important servent à surcharger : on les garde
 
 OVERLAY = re.compile(r'drawer|menu-list|cal-pop|cmdk|toast|modal|dialog|popover|-pop\b|dropdown|tooltip|sheet|dd-panel|ddpanel|notif-panel|lightbox|bulk-bar|buy-sticky')
 ROUND = re.compile(r'avatar|dot|ring|switch|toggle|knob|thumb|circle|rank|bullet|pip|-av\b|state-mark|spinner|radio|badge-n|count|pc-badge|lb-|swatch|color')
@@ -105,7 +106,7 @@ def fix_decls(sel, content, keep_important, drop_tokens=False):
         for pat, rep in COLOR_MAP:
             lv = re.sub(pat, rep, lv, flags=re.I)
         if lv != val: stats['color'] += 1; val = lv
-        if imp and not keep_important and DROP_TOKENS:  # feuilles secondaires : leurs !important surchargent app.css, on les garde
+        if imp and not keep_important and DROP_IMPORTANT:  # feuilles secondaires : leurs !important surchargent app.css, on les garde
             stats['important'] += 1; imp = False
         if val.count('(') != val.count(')'): raise SystemExit(f'parenthèses déséquilibrées : {sel} {{{d.name}:{val}}}')
         out.append(f'{d.name}:{val}' + ('!important' if imp else ''))
