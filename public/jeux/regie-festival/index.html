@@ -7099,7 +7099,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   Sim.lineCapH = function (ev, k) { var B = D.BUS[ev.tr.lines[k].bus]; return 60 / Sim.headway(ev, k) * B.cap; };
   Sim.busCostH = function (ev) { var c = 0; D.LINEK.forEach(function (k) { var L = ev.tr.lines[k]; if (L.on) c += L.fleet * D.BUS[L.bus].costH; }); return c; };
   Sim.sponsorCond = function (ev, k) { var s = D.SPONSORS.filter(function (x) { return x.k === k; })[0]; if (!s) return false;
-    switch (s.cond) { case "beerMax5": return !ev.on.beer || ev.prices.beer <= 5; case "freeCharge": return !ev.info.charge || !ev.info.chargePrice; case "cashless": return !!ev.cashless; case "screens2": return ev.layout.filter(function (b) { return b.k === "screen"; }).length >= 2; case "shuttle": return ev.layout.some(function (b) { return b.k === "shuttle"; }) && D.LINEK.some(function (l) { return ev.tr.lines[l].on; }); case "eco": return ev.eco.cups === "reuse" && !!ev.eco.tri; } return true; };
+    switch (s.cond) { case "beerMax5": return !ev.on.beer || ev.prices.beer <= 5; case "freeCharge": return !ev.info.charge || !ev.info.chargePrice; case "cashless": return !!ev.cashless; case "screens2": return ev.layout.filter(function (b) { return b.k === "screen"; }).length >= 2; case "shuttle": return ev.layout.some(function (b) { return D.BT[b.k].stop; }) && D.LINEK.some(function (l) { return ev.tr.lines[l].on; }); case "eco": return ev.eco.cups === "reuse" && !!ev.eco.tri; } return true; };
   Sim.sponsorPay = function (ev) { return (ev.sponsors || []).reduce(function (a, k) { var s = D.SPONSORS.filter(function (x) { return x.k === k; })[0]; return a + (s && Sim.sponsorCond(ev, k) ? s.pay : 0); }, 0); };
   Sim.budget = function (ev, profile) {
     var dm = Sim.demand(ev, profile), V = venue(ev), b = {}, M = Sim.modal(ev), ppl = (dm.total || ev.cap) * ev.days;
@@ -11342,7 +11342,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     if (U.mode === "live") { if (e.key === " ") { e.preventDefault(); setSpeed(U.speed ? 0 : 1); } if (e.key === "Escape") { U.sel = null; U.tool = null; W.barrierPreview(null); U.refresh(true); } }
   });
   U.removeBuilding = function (id) { var ev = U.ev, b = Sim.find(ev, id); ev.layout = ev.layout.filter(function (x) { return x.id !== id; }); ev.lineup = ev.lineup.filter(function (s) { return s.stage !== id; }); D.LINEK.forEach(function (k) { if (ev.tr.lines[k].stop === id) delete ev.tr.lines[k].stop; }); Object.keys(ev.tr.route).forEach(function (k) { if (k === id || ev.tr.route[k] === id) delete ev.tr.route[k]; }); U.sel = null; W.select(null); A.sfx("tap"); U.afterLayout(b); };
-  function launch() {
+  function launch() { if (U.ppGate && U.ppGate(launchNow)) return; launchNow(); }
+  function launchNow() {
     var ev = U.ev; U.profile = Sim.profile(); if (ev.fin && ev.fin.loan) { U.profile.cash += ev.fin.loan; Sim.saveProfile(U.profile); }
     ev.control = { run: "auto", clean: "auto", pat: "auto", med: "auto" }; Sim.start(ev, U.profile); U.demo = false; W.clearDynamic(); W.setVenue(ev); W.syncLayout(ev, true); W.recolorCrowd(ev.month);
     try { localStorage.setItem("rf_last", JSON.stringify(ev)); } catch (e) {}
@@ -11596,7 +11597,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     $("endNext").onclick = function () { nextEdition(ev); }; $("endMenu").onclick = showMenu;
   }
   U.finish = finish;
-  U.MONEY_N = { accueil: "Accueil (fast-track, accessibilité, prévention)", tickets: "Billetterie (prévente)", insurance: "Assurance annulation", door: "Billets sur place", vip: "Billets VIP", bars: "Bars", food: "Redevances food", vest: "Vestiaire", cashless: "Cashless (crédit non dépensé)", sponsors: "Partenaires et subventions", parking: "Parkings", shuttleTix: "Billets de navette", relais: "Parking relais", campingTix: "Camping", merch: "Merchandising", partner: "Stands partenaires", lockers: "Casiers", charge: "Recharge téléphones", deposit: "Consigne des gobelets", artists: "Cachets des artistes", artLog: "Hôtels et transport artistes", prod: "Clôtures et production", rent: "Location du lieu", build: "Montage des installations", staff: "Équipe", stock: "Stock et commandes", copyright: "Droits d'auteur", security: "Assurance et sécurité", cashlessCost: "Système cashless", shuttle: "Navettes", comms: "Communication", eco: "Développement durable", utilities: "Eau, carburant, bennes", extra: "Renforts et imprévus", fines: "Amendes", refund: "Remboursements" };
+  U.MONEY_N = { accueil: "Accueil (fast-track, accessibilité, prévention)", tickets: "Billetterie (prévente)", insurance: "Assurance annulation", door: "Billets sur place", vip: "Billets VIP", bars: "Bars", food: "Redevances food", vest: "Vestiaire", cashless: "Cashless (crédit non dépensé)", sponsors: "Partenaires et subventions", parking: "Parkings", shuttleTix: "Billets de navette", relais: "Parking relais", campingTix: "Camping", merch: "Merchandising", partner: "Stands partenaires", lockers: "Casiers", charge: "Recharge téléphones", deposit: "Consigne des gobelets", artists: "Cachets des artistes", artLog: "Hôtels et transport artistes", prod: "Clôtures et production", rent: "Location du lieu", build: "Montage des installations", staff: "Équipe", stock: "Stock et commandes", copyright: "Droits d'auteur", security: "Assurance et sécurité", cashlessCost: "Système cashless", shuttle: "Navettes", comms: "Communication", eco: "Développement durable", utilities: "Eau, carburant, bennes", extra: "Renforts et imprévus", fines: "Amendes", refund: "Remboursements" , prepro: "Pré-production (dossiers, recrutement, agence, agios)", subs: "Subventions et mécènes" };
   function nextEdition(old) {
     U.profile = Sim.profile(); var ev = JSON.parse(JSON.stringify(old)); Sim.upgradeEvent && Sim.upgradeEvent(ev); ev.edition = U.profile.edition; ev.catalog = D.makeCatalog(60 + 45 * ev.days); Sim.autoLineup(ev); ev.name = old.name.replace(/\s#\d+$/, "") + (U.profile.edition > 1 ? " #" + U.profile.edition : ""); ev.scenario = "free"; ev.pers = Sim.pick(D.PERS).k; ev.sponsors = []; ev.campaigns = [];
     if (U.profile.rivPenalty) { ev.tech.db = Math.min(ev.tech.db, 99); setTimeout(function () { U.toast("Les riverains ont obtenu de la mairie un son limité à 99 dB cette année"); }, 600); }
@@ -11644,7 +11645,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     A.set(a.g, (+String(a.id).slice(1)) % 7, vol, st.out || !Sim.powered(b2) || S.volumeDown, U.speed > 0 && !S.paused); W.bpm = A.bpm();
   }
 
-  window.__rf = { Sim: Sim, W: W, U: U, ev: function () { return U.ev; }, mode: function () { return U.mode; }, wizard: function () { U.wizard(); }, goPrep: goPrep, launch: launch, setEv: function (e) { U.ev = e; }, setSpeed: setSpeed, refresh: U.refresh, openSheet: function (t) { U.openSheet(t); }, closeSheet: function () { U.closeSheet(); }, select: function (s) { U.sel = s; U.refresh(true); }, finish: finish, prepTab: function (t) { U.prepTab = t; drawPrep(); }, edit: function () { return U.edit; }, onTap: onTap, showMenu: showMenu };
+  window.__rf = { Sim: Sim, W: W, U: U, ev: function () { return U.ev; }, mode: function () { return U.mode; }, wizard: function () { U.wizard(); }, goPrep: goPrep, launch: launch, launchNow: launchNow, setEv: function (e) { U.ev = e; }, setSpeed: setSpeed, refresh: U.refresh, openSheet: function (t) { U.openSheet(t); }, closeSheet: function () { U.closeSheet(); }, select: function (s) { U.sel = s; U.refresh(true); }, finish: finish, prepTab: function (t) { U.prepTab = t; drawPrep(); }, edit: function () { return U.edit; }, onTap: onTap, showMenu: showMenu };
   U.boot = function () { var once = false, go = function () { if (!once) { once = true; boot(); } }; try { Promise.race([document.fonts.load("800 64px 'Barlow Condensed'"), new Promise(function (r) { setTimeout(r, 1500); })]).then(go, go); } catch (e) { go(); } };
 })();
 
@@ -11811,7 +11812,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     U.tline(body, "Invitations et nettoyage du quartier", "places offertes aux voisins, équipe propreté dans les rues (6 000 €)", function (v) { return v ? "Oui" : "Non"; }, function () { return !!e.riv.comp; }, function (v) { e.riv.comp = v; }, L());
     sec(body, "Partenaires");
     note(body, "Chaque partenaire paie s'il voit sa condition respectée. Si tu la rompres pendant l'événement, il ne paie que la moitié.".replace("rompres", "romps"));
-    D.SPONSORS.forEach(function (s) { var l = U.tline(body, s.n + " · " + money(s.pay), s.d, function (v) { return v ? "Signé" : "Non"; }, function () { return e.sponsors.indexOf(s.k) >= 0; }, function (v) { e.sponsors = e.sponsors.filter(function (x) { return x !== s.k; }); if (v) e.sponsors.push(s.k); }, L()); var tg = mk(l.querySelector(".lbl"), "small"); L().push(function () { var ok = Sim.sponsorCond(e, s.k), on = e.sponsors.indexOf(s.k) >= 0; tg.textContent = on ? (ok ? "✓ condition respectée" : "✗ condition non respectée : il ne paiera pas") : ""; tg.style.color = ok ? "var(--lime)" : "var(--red)"; }); });
+    D.SPONSORS.forEach(function (s) { var l = U.tline(body, s.n + " · " + money(s.pay), s.d, function (v) { return v ? "Signé" : "Non"; }, function () { return e.sponsors.indexOf(s.k) >= 0; }, function (v) { if (v && Sim.ppActive(e) && !(e.pp.sp[s.k] && (e.pp.sp[s.k].st === "offer" || e.pp.sp[s.k].st === "ok"))) { U.toast("Démarche d'abord ce partenaire dans l'onglet Production."); U.prepTab = "prod"; U.ppSub = "fin"; redraw(); return; } if (v && Sim.ppActive(e) && e.pp.sp[s.k].st === "offer") { Sim.ppSign(e, s.k); return; } e.sponsors = e.sponsors.filter(function (x) { return x !== s.k; }); if (v) e.sponsors.push(s.k); }, L()); var tg = mk(l.querySelector(".lbl"), "small"); L().push(function () { var ok = Sim.sponsorCond(e, s.k), on = e.sponsors.indexOf(s.k) >= 0; tg.textContent = on ? (ok ? "✓ condition respectée" : "✗ condition non respectée : il ne paiera pas") : ""; tg.style.color = ok ? "var(--lime)" : "var(--red)"; }); });
   };
 
   // ================================================================ transports et parkings
@@ -11993,7 +11994,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   };
 
   // ================================================================ budget
-  var BUD_N = { accueil: "Accueil (fast-track, accessibilité, prévention)", insurance: "Assurance annulation", tickets: "Billetterie (prévente)", insurance: "Assurance annulation", door: "Billets sur place", vip: "Billets VIP", bars: "Bars (estimation)", food: "Redevances food", sponsors: "Partenaires et subventions", parking: "Parkings", shuttleTix: "Billets de navette", campingTix: "Camping", merch: "Merchandising", artists: "Cachets des artistes", artLog: "Hôtels et transport artistes", rent: "Location du lieu", build: "Montage des installations", prod: "Clôtures et production", staff: "Équipe", stock: "Stock de boissons", copyright: "Droits d'auteur (6 %)", security: "Assurance et sécurité", cashless: "Système cashless", shuttle: "Navettes", comms: "Communication", eco: "Développement durable", vol: "Bénévoles" };
+  var BUD_N = { accueil: "Accueil (fast-track, accessibilité, prévention)", insurance: "Assurance annulation", tickets: "Billetterie (prévente)", insurance: "Assurance annulation", door: "Billets sur place", vip: "Billets VIP", bars: "Bars (estimation)", food: "Redevances food", sponsors: "Partenaires et subventions", parking: "Parkings", shuttleTix: "Billets de navette", campingTix: "Camping", merch: "Merchandising", artists: "Cachets des artistes", artLog: "Hôtels et transport artistes", rent: "Location du lieu", build: "Montage des installations", prod: "Clôtures et production", staff: "Équipe", stock: "Stock de boissons", copyright: "Droits d'auteur (6 %)", security: "Assurance et sécurité", cashless: "Système cashless", shuttle: "Navettes", comms: "Communication", eco: "Développement durable", vol: "Bénévoles", prepro: "Pré-production (dossiers, recrutement, agence, agios)", subs: "Subventions et mécènes" };
   P.budget = function (body) {
     var e = ev(), b = Sim.budget(e, U.profile), d = b.demand;
     var k = mk(body, "div", "kpis"); [[kmoney(b.total), "Résultat prévu", b.total >= 0 ? "ok" : "bad"], [kmoney(U.profile.cash), "Trésorerie actuelle", ""], [nb(e.price ? d.sold + d.door : d.total), e.price ? "Billets prévus" : "Visiteurs prévus", ""], [Math.round(d.appeal * 100) + " %", "Attrait du line-up", ""]].forEach(function (r) { var x = mk(k, "div", "kpi " + r[2]); mk(x, "b", null, r[0]); mk(x, "span", null, r[1]); });
@@ -12006,6 +12007,265 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     var tot = mk(ul, "li", "tot"); mk(tot, "span", null, "Résultat prévu"); mk(tot, "b", b.total < 0 ? "neg" : "pos", money(b.total));
     note(body, "Estimation : les ventes réelles dépendront de la météo, de l'ambiance, des files d'attente et de tes décisions.");
   };
+  // ================================================================ production : rétroplanning de J-180 au jour J
+  // dossiers administratifs, contrats d'artistes, bénévoles, partenaires, subventions et billetterie semaine par semaine
+  var PP_W0 = -26;
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function r100(x) { return Math.round(x / 100) * 100; }
+  D.PPDOSS = [
+    { k: "mairie", n: "Déclaration en mairie", d: "Obligatoire pour toute manifestation publique. Sans elle : amende et riverains pas prévenus.", lead: 6, cost: function () { return 0; } },
+    { k: "pref", n: "Dossier préfecture", d: "Plus de 5 000 personnes : plan de sécurité, accès des secours. Sans accord, la jauge est plafonnée à 4 999.", lead: 10, cost: function () { return 1500; }, need: function (e) { return e.cap >= 5000; } },
+    { k: "secu", n: "Commission de sécurité", d: "Dossier technique déposé à l'avance, visite la veille. Sans avis favorable, la jauge est réduite.", lead: 5, cost: function () { return 900; } },
+    { k: "dps", n: "Convention de secours (DPS)", d: "Secouristes d'une association agréée. Sans convention, les pompiers imposent un renfort facturé.", lead: 4, cost: function (e) { return r100(800 + e.cap * 0.12 * e.days); } },
+    { k: "sacem", n: "Déclaration SACEM", d: "Déclarer la programmation à l'avance, sinon pénalité de 25 % sur les droits d'auteur.", lead: 2, cost: function () { return 0; } },
+    { k: "rc", n: "Assurance RC organisateur", d: "Couvre les blessures et dégâts causés au public. Sans elle, chaque victime est indemnisée de ta poche.", lead: 2, cost: function (e) { return r100(1200 + e.cap * 0.15 * e.days); } },
+    { k: "licence", n: "Licence d'entrepreneur de spectacles", d: "Obligatoire pour vendre des concerts. Un contrôle sans licence coûte une lourde amende.", lead: 6, cost: function () { return 0; } },
+    { k: "buvette", n: "Licence temporaire de buvette", d: "Délivrée par le maire pour vendre de l'alcool. Sans elle, la police ferme les bars au premier contrôle.", lead: 3, cost: function () { return 0; } },
+    { k: "arrete", n: "Arrêté de circulation", d: "Rues fermées, stationnement interdit, déviations. Sans arrêté : voitures partout, fourrière, riverains furieux.", lead: 4, cost: function () { return 0; } },
+    { k: "montage", n: "Réservation des prestataires", d: "Scènes, structures, son et lumière. Réservés tôt : prix normal. Après J-84, le prix monte chaque semaine.", lead: 1, cost: function () { return 0; } }];
+  D.PPSUBS = [
+    { k: "dept", n: "Subvention du Département", d: "Modeste mais souvent accordée.", lead: 6, amt: function (e) { return Math.min(15000, 3000 + e.cap * 0.5); }, p: function () { return 0.7; } },
+    { k: "region", n: "Subvention de la Région", d: "Dossier lourd, jury exigeant : l'écologie et l'accessibilité comptent.", lead: 10, amt: function (e) { return Math.min(40000, 6000 + e.cap * 1.2); }, p: function (e) { return clamp(0.35 + Sim.ecoScore(e) * 0.004 + Sim.accessScore(e) * 0.003 + ((e.edition || 1) - 1) * 0.05, 0.1, 0.85); } },
+    { k: "drac", n: "Aide de la DRAC (culture)", d: "Exige une licence d'entrepreneur de spectacles accordée au moment de la décision.", lead: 12, amt: function (e) { return Math.min(30000, 5000 + e.cap * 0.8); }, p: function (e) { return ppOk(e, "licence") ? 0.55 : 0; } }];
+  D.PPVOLC = [[0, "Bouche-à-oreille", "gratuit · 1 à 3 inscrits par semaine", 0], [1, "Réseaux sociaux", "1 000 € · une dizaine par semaine", 1000], [2, "Campagne + associations", "2 500 € · écoles, clubs, assos", 2500]];
+  D.PPSHIFT = [["one", "Une seule équipe", "pas de relève : fatigue après 6 h, inspection du travail"], ["pause", "Pauses tournantes", "un peu moins de monde en poste, fatigue tardive"], ["two", "Deux équipes", "relève à mi-journée : +15 % de coût, aucune fatigue"]];
+  D.PPRIDER = [["min", "Minimal", "−300 €, l'agent tique"], ["std", "Standard", "loges, catering"], ["full", "Complet", "+1 200 €, l'artiste est ravi"]];
+  D.PPPCT = [[0.85, "85 %"], [0.95, "95 %"], [1, "100 %"], [1.1, "110 %"], [1.25, "125 %"]];
+
+  Sim.ppNew = function (e) { return { ed: e.edition || 1, wk: PP_W0, touched: false, agency: false, doss: {}, ct: {}, sp: {}, sub: {}, mec: null, mecGot: 0, vol: { signed: 0, trained: 0, camp: 0 }, shift: "pause", ann: null, sold: 0, spent: 0, agios: 0, news: [] }; };
+  function ppOf(e) { if (!e.pp || e.pp.ed !== (e.edition || 1)) e.pp = Sim.ppNew(e); return e.pp; }
+  Sim.pp = ppOf;
+  Sim.ppActive = function (e) { return !!(e && e.pp && e.pp.ed === (e.edition || 1) && (e.pp.touched || e.pp.agency)); };
+  function ppOk(e, k) { var x = e.pp && e.pp.doss[k]; return !!(x && (x.st === "ok" || x.st === "cond")); }
+  Sim.ppOk = ppOk;
+  function ppNeed(e, d) { return !d.need || d.need(e); }
+  function news(p, t, c) { p.news.unshift({ w: p.wk, t: t, c: c || "" }); if (p.news.length > 60) p.news.length = 60; }
+  function jLabel(w) { return w >= 0 ? "Jour J" : "J-" + (-w * 7); }
+  Sim.ppJ = jLabel;
+  function uniqArts(e) { var seen = {}, out = []; e.lineup.forEach(function (s) { if (!seen[s.art]) { seen[s.art] = 1; var a = Sim.artist(e, s.art); if (a) out.push(a); } }); return out; }
+  Sim.ppArts = uniqArts;
+  function rep(prof) { return prof ? prof.rep : 50; }
+  Sim.ppAcceptP = function (e, a, c, prof) { var p = ppOf(e); return clamp(0.52 + (c.pct - 1) * 2.4 + (rep(prof) - 50) / 250 + (c.rider === "full" ? 0.08 : c.rider === "min" ? -0.12 : 0) - (c.excl ? 0.15 : 0) - (c.cancel ? 0.05 : 0) - a.pop / 350 + (p.wk < -16 ? 0.05 : 0), 0.03, 0.97); };
+  Sim.ppSpPay = function (e, k) { var s = D.SPONSORS.filter(function (x) { return x.k === k; })[0], x = e.pp && e.pp.sp[k]; return x && x.pay ? x.pay : s ? s.pay : 0; };
+  Sim.ppAnnF = function (e) { if (!Sim.ppActive(e)) return 1; var a = e.pp.ann; if (a == null) return 0.82; return a <= -16 ? 1.04 : a <= -10 ? 1 : a <= -4 ? 0.93 : 0.86; };
+  function exclF(e) { var p = e.pp, f = 0; if (!p) return 0; Object.keys(p.ct).forEach(function (id) { var c = p.ct[id], a = Sim.artist(e, id); if (c.st === "ok" && c.excl && a) f += a.pop / 2500; }); return Math.min(0.08, f); }
+  function subsTotal(p) { return Object.keys(p.sub).reduce(function (a, k) { var x = p.sub[k]; return a + (x.st === "ok" ? x.amt : 0); }, 0) + (p.mecGot || 0); }
+  Sim.ppSubs = function (e) { return subsTotal(ppOf(e)); };
+  Sim.ppAgencyCost = function (e) { var p = ppOf(e); return r100((3500 + e.cap * 0.45) * (1 + Math.max(0, p.wk + 13) / 13)); };
+  Sim.ppCash = function (e, prof) { var p = ppOf(e); return (prof ? prof.cash : 0) + p.sold * Sim.tixAvg(e) * 0.94 + (p.mecGot || 0) - p.spent; };
+  Sim.ppSoldAt = function (e, w, prof) { var T = Sim.demand(e, prof).sold || 0, u = clamp((w - PP_W0) / -PP_W0, 0, 1), a = e.pp.ann, f = u * u; if (a != null && a < 0 && w >= a) f = Math.max(f, 0.12 * u + 0.88 * Math.pow(clamp((w - a) / -a, 0, 1), 0.6)); return Math.round(T * f); };
+  Sim.ppFile = function (e, k) { var p = ppOf(e), d = D.PPDOSS.filter(function (x) { return x.k === k; })[0]; if (!d || p.wk >= 0) return; var c = d.cost(e); p.spent += c; p.touched = true;
+    if (k === "montage") { p.doss[k] = { st: "ok", filed: p.wk, ans: p.wk, f: 1 + Math.max(0, p.wk + 12) * 0.025 }; news(p, "Prestataires réservés" + (p.doss[k].f > 1 ? " (+" + Math.round((p.doss[k].f - 1) * 100) + " % : c'était tard)." : " au prix normal."), p.doss[k].f > 1 ? "a" : "g"); return; }
+    p.doss[k] = { st: "wait", filed: p.wk, ans: p.wk + d.lead }; news(p, d.n + " déposé" + (c ? " (" + money(c) + ")" : "") + ". Réponse prévue à " + jLabel(p.wk + d.lead) + (p.wk + d.lead > 0 ? " : trop tard pour le festival !" : "."), p.wk + d.lead > 0 ? "r" : ""); };
+  Sim.ppOffer = function (e, id, c) { var p = ppOf(e); if (p.wk >= 0) return; p.touched = true; p.ct[id] = { st: "wait", pct: c.pct, rider: c.rider, excl: !!c.excl, cancel: !!c.cancel, ans: p.wk + (Math.random() < 0.6 ? 1 : 2) }; var a = Sim.artist(e, id); news(p, "Offre envoyée à l'agent de " + (a ? a.n : "?") + " (" + Math.round(c.pct * 100) + " % du cachet demandé).", ""); };
+  Sim.ppCounter = function (e, id, yes) { var p = ppOf(e), c = p.ct[id], a = Sim.artist(e, id); if (!c || c.st !== "counter") return; if (yes) { c.st = "ok"; c.fee = c.ask; news(p, (a ? a.n : "?") + " signe à " + money(c.fee) + ".", "g"); } else { c.st = "ko"; news(p, "Tu refuses la contre-offre de " + (a ? a.n : "?") + ".", "a"); } };
+  Sim.ppProspect = function (e, k) { var p = ppOf(e); if (p.wk >= 0) return; p.touched = true; p.sp[k] = { st: "wait", ans: p.wk + 2 + Math.floor(Math.random() * 3) }; var s = D.SPONSORS.filter(function (x) { return x.k === k; })[0]; news(p, "Rendez-vous pris avec " + s.n + ".", ""); };
+  Sim.ppSign = function (e, k) { var p = ppOf(e), x = p.sp[k]; if (!x || x.st !== "offer") return; x.st = "ok"; if (e.sponsors.indexOf(k) < 0) e.sponsors.push(k); var s = D.SPONSORS.filter(function (z) { return z.k === k; })[0]; news(p, "Contrat signé avec " + s.n + " : " + money(x.pay) + ".", "g"); };
+  Sim.ppHaggle = function (e, k) { var p = ppOf(e), x = p.sp[k]; if (!x || x.st !== "offer" || x.hag) return; var s = D.SPONSORS.filter(function (z) { return z.k === k; })[0]; x.hag = 1; if (Math.random() < 0.5) { x.pay = r100(x.pay * 1.15); news(p, s.n + " accepte de monter à " + money(x.pay) + ".", "g"); } else { x.st = "ko"; news(p, s.n + " se retire de la négociation.", "r"); } };
+  Sim.ppApply = function (e, k) { var p = ppOf(e); if (p.wk >= 0) return; var d = D.PPSUBS.filter(function (x) { return x.k === k; })[0]; p.touched = true; p.sub[k] = { st: "wait", ans: p.wk + d.lead }; news(p, d.n + " : dossier déposé, décision à " + jLabel(p.wk + d.lead) + (p.wk + d.lead > 0 ? " (après le festival : rien ne sera versé à temps)" : "") + ".", p.wk + d.lead > 0 ? "a" : ""); };
+  Sim.ppMecenes = function (e) { var p = ppOf(e); if (p.mec || p.wk >= -1) return; p.touched = true; p.spent += 2500; p.mec = { from: p.wk, left: 3 }; news(p, "Soirée mécènes organisée (2 500 €) : les promesses de dons arrivent dans les semaines qui viennent.", ""); };
+  Sim.ppVolCamp = function (e, lv) { var p = ppOf(e); if (lv <= p.vol.camp || p.wk >= 0) return; p.spent += D.PPVOLC[lv][3] - D.PPVOLC[p.vol.camp][3]; p.vol.camp = lv; p.touched = true; news(p, "Recrutement de bénévoles : " + D.PPVOLC[lv][1].toLowerCase() + ".", ""); };
+  Sim.ppTrain = function (e) { var p = ppOf(e), n = p.vol.signed - p.vol.trained; if (n <= 0) return; var c = n * 20; p.spent += c; p.vol.trained = p.vol.signed; p.touched = true; news(p, "Formation de " + n + " bénévoles (" + money(c) + ") : sécurité, accueil, gestes de premiers secours.", "g"); };
+  Sim.ppAnnounce = function (e) { var p = ppOf(e); if (p.ann != null || p.wk >= 0) return; p.ann = p.wk; p.touched = true; var miss = uniqArts(e).filter(function (a) { var c = p.ct[a.id]; return !c || c.st !== "ok"; }).length; news(p, "Programmation annoncée à " + jLabel(p.wk) + " : la billetterie s'emballe." + (miss ? " Attention, " + miss + " artiste(s) annoncé(s) sans contrat signé." : ""), miss ? "a" : "g"); };
+
+  // une semaine passe
+  Sim.ppWeek = function (e, prof) {
+    var p = ppOf(e); if (p.wk >= 0) return; p.touched = true; p.wk++; var w = p.wk, R = rep(prof);
+    D.PPDOSS.forEach(function (d) { var x = p.doss[d.k]; if (!x || x.st !== "wait" || x.ans > w) return; var r = Math.random(), okP = d.k === "secu" ? 0.95 : 0.84 + R / 1000;
+      if (r < okP) { x.st = "ok"; news(p, d.n + " : accordé.", "g"); }
+      else if (r < okP + 0.08) { x.st = "cond"; var c = r100(1000 + e.cap * 0.1); p.spent += c; news(p, d.n + " : accordé sous conditions (barrières et agents en plus, " + money(c) + ").", "a"); }
+      else { x.st = "ko"; news(p, d.n + " : refusé, dossier incomplet. Redépose-le vite.", "r"); } });
+    var inLine = {}; uniqArts(e).forEach(function (a) { inLine[a.id] = a; });
+    Object.keys(p.ct).forEach(function (id) { var c = p.ct[id], a = Sim.artist(e, id); if (!a) return;
+      if (c.st === "wait" && c.ans <= w) { var pr = Sim.ppAcceptP(e, a, c, prof), r = Math.random();
+        if (r < pr) { c.st = "ok"; c.fee = r100(a.fee * c.pct * (c.excl ? 1.1 : 1)); news(p, a.n + " signe : " + money(c.fee) + (c.excl ? " avec exclusivité régionale" : "") + ".", "g"); }
+        else if (r < pr + (1 - pr) * 0.6) { c.st = "counter"; c.ask = r100(a.fee * (c.pct + rnd(0.08, 0.22)) * (c.excl ? 1.1 : 1)); c.exp = w + 2; news(p, "Contre-offre de l'agent de " + a.n + " : " + money(c.ask) + ". Réponds avant " + jLabel(c.exp) + ".", "a"); }
+        else { c.st = "ko"; news(p, a.n + " refuse l'offre. Tu peux en refaire une plus généreuse.", "r"); } }
+      else if (c.st === "counter" && w > c.exp) { c.st = "ko"; news(p, "L'agent de " + a.n + " retire sa contre-offre.", "r"); } });
+    Object.keys(inLine).forEach(function (id) { var c = p.ct[id], a = inLine[id]; if (c && (c.st === "ok" || c.st === "gone")) return; var g = (0.006 + a.pop / 4500) * (w > -8 ? 2 : 1); if (Math.random() < g) { p.ct[id] = { st: "gone" }; news(p, a.n + " a signé avec un autre festival à la même date : remplace-le dans l'onglet Programme.", "r"); } });
+    Object.keys(p.sp).forEach(function (k) { var x = p.sp[k], s = D.SPONSORS.filter(function (z) { return z.k === k; })[0]; if (!s) return;
+      if (x.st === "wait" && x.ans <= w) { if (Math.random() < 0.72 + (R - 50) / 200) { x.st = "offer"; x.pay = r100(s.pay * rnd(0.75, 1.1) * (0.8 + R / 250)); x.exp = w + 3; news(p, s.n + " propose " + money(x.pay) + " (" + s.d.toLowerCase().replace(/\.$/, "") + "). Offre valable jusqu'à " + jLabel(x.exp) + ".", "g"); } else { x.st = "ko"; news(p, s.n + " ne donne pas suite.", "r"); } }
+      else if (x.st === "offer" && w > x.exp) { x.st = "ko"; news(p, "L'offre de " + s.n + " a expiré.", "r"); } });
+    D.PPSUBS.forEach(function (d) { var x = p.sub[d.k]; if (!x || x.st !== "wait" || x.ans > w) return; if (Math.random() < d.p(e)) { x.st = "ok"; x.amt = r100(d.amt(e) * rnd(0.6, 1)); news(p, d.n + " accordée : " + money(x.amt) + ", versée au festival.", "g"); } else { x.st = "ko"; news(p, d.n + " refusée" + (d.k === "drac" && !ppOk(e, "licence") ? " : pas de licence de spectacles." : ".") , "r"); } });
+    if (p.mec && p.mec.left > 0) { p.mec.left--; var g = r100(rnd(1500, 2500 + e.cap * 0.6) * (0.6 + R / 100)); p.mecGot += g; news(p, "Promesse de don d'un mécène local : " + money(g) + ".", "g"); }
+    var rate = [rnd(1, 3), (6 + e.cap / 2500) * rnd(0.6, 1.3), (15 + e.cap / 900) * rnd(0.6, 1.3)][p.vol.camp] * (e.vol.meals ? 1.1 : 0.85);
+    p.vol.signed = Math.min(600, p.vol.signed + Math.round(rate));
+    var s0 = p.sold; p.sold = Sim.ppSoldAt(e, w, prof); if (p.sold - s0 > 0 && e.price && (w % 4 === 0 || w === -1)) news(p, "Billetterie : " + nb(p.sold) + " billets vendus (" + nb(p.sold - s0) + " cette semaine).", "");
+    var cash = Sim.ppCash(e, prof); if (cash < 0) { var ag = Math.round(-cash * 0.0035); p.spent += ag; p.agios += ag; news(p, "Découvert bancaire : " + money(ag) + " d'agios cette semaine.", "r"); }
+    if (p.agency) ppAgentAct(e, prof);
+    if (w === 0) news(p, "C'est le jour J !", "g");
+  };
+  // l'agence de production fait ce qu'il faut chaque semaine
+  function ppAgentAct(e, prof) {
+    var p = ppOf(e); if (p.wk >= 0) return;
+    D.PPDOSS.forEach(function (d) { var x = p.doss[d.k]; if (ppNeed(e, d) && (!x || x.st === "ko")) Sim.ppFile(e, d.k); });
+    D.PPSUBS.forEach(function (d) { if (!p.sub[d.k] && p.wk + d.lead <= -1 && (d.k !== "drac" || ppOk(e, "licence") || (p.doss.licence && p.doss.licence.ans < p.wk + d.lead))) Sim.ppApply(e, d.k); });
+    var inLine = {}; uniqArts(e).forEach(function (a) { inLine[a.id] = 1; });
+    e.lineup.forEach(function (s) { var c = p.ct[s.art]; if (!c || c.st !== "gone") return; var a0 = Sim.artist(e, s.art), rep2 = e.catalog.filter(function (a) { return !inLine[a.id] && !p.ct[a.id] && a.g === a0.g; }).sort(function (a, b) { return Math.abs(a.pop - a0.pop) - Math.abs(b.pop - a0.pop); })[0] || e.catalog.filter(function (a) { return !inLine[a.id] && !p.ct[a.id]; }).sort(function (a, b) { return Math.abs(a.pop - a0.pop) - Math.abs(b.pop - a0.pop); })[0]; if (rep2) { var old = s.art; e.lineup.forEach(function (z) { if (z.art === old) z.art = rep2.id; }); inLine[rep2.id] = 1; news(p, "L'agence remplace " + a0.n + " par " + rep2.n + ".", "a"); } });
+    uniqArts(e).forEach(function (a) { var c = p.ct[a.id]; if (!c || c.st === "ko") Sim.ppOffer(e, a.id, { pct: c && c.st === "ko" ? Math.min(1.25, (c.pct || 1) + 0.1) : 1.05, rider: "std", cancel: true, excl: false }); else if (c.st === "counter") Sim.ppCounter(e, a.id, c.ask <= Sim.artist(e, a.id).fee * 1.3); });
+    if (p.ann == null && p.wk >= -14) Sim.ppAnnounce(e);
+    if (p.vol.camp < 1) Sim.ppVolCamp(e, 1);
+    if (p.wk >= -3 && p.vol.signed > p.vol.trained) Sim.ppTrain(e);
+    e.sponsors.forEach(function (k) { var x = p.sp[k]; if (!x || (x.st === "ko" && !x.retry)) { var rr = !!x; Sim.ppProspect(e, k); if (rr) p.sp[k].retry = 1; } else if (x.st === "offer") Sim.ppSign(e, k); });
+  }
+  Sim.ppAgency = function (e, prof) { var p = ppOf(e); if (p.agency || p.wk >= 0) return; var c = Sim.ppAgencyCost(e); p.spent += c; p.agency = true; p.touched = true; news(p, "Agence de production engagée (" + money(c) + ") : elle gère dossiers, contrats, partenaires et bénévoles.", "g"); ppAgentAct(e, prof); };
+  Sim.ppSkip = function (e, prof, n) { var p = ppOf(e); for (var i = 0; i < n && p.wk < 0; i++) Sim.ppWeek(e, prof); };
+  // ce qui reste à faire (alertes)
+  Sim.ppTodo = function (e) { var p = ppOf(e), out = [];
+    D.PPDOSS.forEach(function (d) { if (!ppNeed(e, d)) return; var x = p.doss[d.k]; if (ppOk(e, d.k) || (x && x.st === "wait" && x.ans <= 0)) return; if (x && x.st === "wait") { out.push(["r", d.n + " : la réponse arrivera après le festival."]); return; } var late = -d.lead - p.wk; out.push([late < 0 ? "r" : late <= 2 ? "a" : "", d.n + (x && x.st === "ko" ? " refusé : à redéposer" : " à déposer") + (late < 0 ? " (déjà trop tard)" : " avant " + jLabel(-d.lead))]); });
+    var arts = uniqArts(e), ns = arts.filter(function (a) { var c = p.ct[a.id]; return !c || c.st === "ko" || c.st === "none"; }).length, cn = arts.filter(function (a) { var c = p.ct[a.id]; return c && c.st === "counter"; }).length, gn = arts.filter(function (a) { var c = p.ct[a.id]; return c && c.st === "gone"; }).length;
+    if (gn) out.push(["r", gn + " artiste(s) parti(s) ailleurs : à remplacer dans le Programme"]);
+    if (cn) out.push(["a", cn + " contre-offre(s) d'agent en attente de réponse"]);
+    if (ns) out.push([p.wk > -8 ? "r" : "a", ns + " artiste(s) sans offre de contrat"]);
+    if (p.ann == null && e.price) out.push([p.wk > -10 ? "r" : "", "Programmation pas encore annoncée : les ventes attendent"]);
+    if (e.vol.n > p.vol.signed) out.push([p.wk > -6 ? "a" : "", "Bénévoles : " + p.vol.signed + " inscrits sur " + e.vol.n + " prévus"]);
+    Object.keys(p.sp).forEach(function (k) { if (p.sp[k].st === "offer") { var s = D.SPONSORS.filter(function (z) { return z.k === k; })[0]; out.push(["a", "Offre de " + s.n + " à signer avant " + jLabel(p.sp[k].exp)]); } });
+    return out; };
+
+  // ----------------------------------------------------------- branchements dans la simulation
+  var _dem = Sim.demand; Sim.demand = function (e, prof) { var d = _dem(e, prof); if (!Sim.ppActive(e)) return d; var f = Sim.ppAnnF(e) * (1 + exclF(e)); if (!e.price) { d.total = Math.round(d.total * f); return d; } d.sold = Math.min(e.cap, Math.round(d.sold * f)); d.door = Math.max(0, Math.min(e.cap - d.sold, Math.round(d.door * (0.5 + f / 2)))); d.total = d.sold + d.door; return d; };
+  var _lf = Sim.lineupFee; Sim.lineupFee = function (e) { if (!e.pp) return _lf(e); return e.lineup.reduce(function (a, s) { var ar = Sim.artist(e, s.art), c = e.pp.ct[s.art]; return a + (c && c.st === "ok" ? c.fee : ar ? ar.fee : 0); }, 0); };
+  var _al = Sim.artistLogistics; Sim.artistLogistics = function (e) { var v = _al(e); if (!e.pp) return v; uniqArts(e).forEach(function (a) { var c = e.pp.ct[a.id]; if (c && c.st === "ok") v += c.rider === "full" ? 1200 : c.rider === "min" ? -300 : 0; }); return v; };
+  var _bc = Sim.buildCost; Sim.buildCost = function (e) { var v = _bc(e); if (!Sim.ppActive(e)) return v; var x = e.pp.doss.montage; return Math.round(v * (x && x.st === "ok" ? x.f : e.pp.wk >= 0 ? 1.4 : 1 + Math.max(0, e.pp.wk + 12) * 0.025)); };
+  var _sp = Sim.sponsorPay; Sim.sponsorPay = function (e) { if (!Sim.ppActive(e)) return _sp(e); return (e.sponsors || []).reduce(function (a, k) { var x = e.pp.sp[k]; return a + (x && x.st === "ok" && Sim.sponsorCond(e, k) ? x.pay : 0); }, 0); };
+  function shiftExtra(e) { return e.pp && Sim.ppActive(e) && e.pp.shift === "two" ? Sim.staffCostH(e.staff) * (e.close - e.open + 2) * e.days * 0.15 : 0; }
+  var _bud = Sim.budget; Sim.budget = function (e, prof) { var b = _bud(e, prof); if (!Sim.ppActive(e)) return b; b.prepro = -Math.round(e.pp.spent); b.subs = Math.round(subsTotal(e.pp)); b.staff -= shiftExtra(e); b.total = Object.keys(b).reduce(function (a, k) { return k === "total" || typeof b[k] !== "number" ? a : a + b[k]; }, 0); return b; };
+  var _start = Sim.start; Sim.start = function (e, prof) { var S = _start(e, prof); if (Sim.ppActive(e)) { try { ppStart(S, e, prof); } catch (err) { if (window.console) console.error(err); } } return S; };
+  var _stepPP = Sim.step; Sim.step = function (gm) { _stepPP(gm); var S = Sim.get(); if (S && S.pp && S.phase === "live") { try { ppLive(S, gm); } catch (err) { if (window.console) console.error(err); } } };
+
+  function ppStart(S, e, prof) {
+    var p = e.pp, log = function (t, c) { Sim.log(t, c || "a", "Production"); }, msgs = [];
+    S.pp = { inj: S.stats.amb + S.stats.medKo, refd: {}, shift: p.shift, hourDone: {}, tired: {} };
+    S.money.prepro = -Math.round(p.spent); S.money.subs = Math.round(subsTotal(p)); S.money.staff -= shiftExtra(e);
+    var miss = [];
+    e.lineup.forEach(function (s) { var c = p.ct[s.art]; if (c && c.st === "ok") return; if (S.sets[s.id]) { S.sets[s.id].st = "cancel"; S.pp.refd[s.id] = 1; } var a = Sim.artist(e, s.art); if (a) { S.money.artists += a.fee; if (miss.indexOf(a.n) < 0) miss.push(a.n); } });
+    if (miss.length) { log(miss.length + " artiste" + (miss.length > 1 ? "s" : "") + " sans contrat signé ne viendr" + (miss.length > 1 ? "ont" : "a") + " pas : " + miss.slice(0, 4).join(", ") + (miss.length > 4 ? "…" : "") + ". Le public qui les attendait est déçu.", "r"); S.sat -= Math.min(12, miss.length * 2); if (p.ann != null) S.buzz -= miss.length * 2; msgs.push(miss.length + " concert(s) annulé(s) faute de contrat"); }
+    function cutPlan(f, why) { var cut = Math.round(S.pop.plan * (1 - f)); if (cut <= 0) return; S.pop.plan -= cut; S.pop.doorPlan = Math.round(S.pop.doorPlan * f); var ref = cut * Sim.tixAvg(e) * 0.94; S.money.tickets -= ref; log(why + " " + nb(cut) + " billets remboursés (" + money(ref) + ").", "r"); msgs.push(why.replace(/ :$/, "")); }
+    var tot0 = S.pop.plan + S.pop.doorPlan;
+    if (e.cap >= 5000 && !ppOk(e, "pref") && tot0 > 4999) { var f0 = 4999 / tot0; cutPlan(f0, "Pas d'accord de la préfecture : la jauge est plafonnée à 4 999 personnes."); }
+    var blk = Sim.issues(e).filter(function (i) { return i[0] === 1; }).length;
+    if (!ppOk(e, "secu")) cutPlan(0.7, "Pas de passage de la commission de sécurité : le maire n'autorise que 70 % de la jauge.");
+    else if (blk) cutPlan(0.85, "Commission de sécurité : avis favorable avec réserves (" + blk + " problème" + (blk > 1 ? "s" : "") + " sur le plan), jauge réduite de 15 %.");
+    else log("Commission de sécurité : avis favorable, rien à signaler.", "g");
+    if (!ppOk(e, "mairie")) { S.money.fines -= 1500; S.riv = clamp((S.riv || 50) - 12, 0, 100); log("Manifestation non déclarée en mairie : amende de 1 500 € et voisins pris par surprise.", "r"); msgs.push("pas de déclaration en mairie"); }
+    if (!ppOk(e, "dps")) { var dc = r100(3000 + e.cap * 0.3); S.money.fines -= dc; log("Pas de convention de secours : les pompiers imposent un renfort facturé " + money(dc) + ".", "r"); msgs.push("renfort pompiers facturé"); }
+    if (!ppOk(e, "sacem")) { var sc = Math.round(Math.abs(S.money.copyright) * 0.25); S.money.fines -= sc; log("Programmation non déclarée à la SACEM : pénalité de " + money(sc) + ".", "r"); }
+    if (!ppOk(e, "rc")) { S.pp.noRc = true; log("Aucune assurance RC organisateur : chaque blessé grave sera indemnisé de ta poche.", "r"); msgs.push("pas d'assurance RC"); }
+    if (!ppOk(e, "licence")) S.pp.licT = e.open * 60 + rnd(60, 240);
+    if (!ppOk(e, "buvette") && Object.keys(S.bars).length) S.pp.buvT = e.open * 60 + rnd(40, 110);
+    if (!ppOk(e, "arrete")) { S.money.fines -= 900; S.riv = clamp((S.riv || 50) - 8, 0, 100); log("Pas d'arrêté de circulation : voitures garées partout, la fourrière tourne et les riverains appellent la mairie.", "r"); }
+    if (!ppOk(e, "montage")) log("Prestataires réservés au dernier moment : le montage a coûté 40 % de plus.", "r");
+    var want = e.vol.n || 0, got = Math.min(want, p.vol.signed), tr = p.vol.signed ? Math.min(1, p.vol.trained / p.vol.signed) : 0;
+    if (want) { S.vol.n = got; S.vol.eff = 0.7 + 0.18 * tr; if (got < want) { S.money.staff += Sim.volCost({ vol: { n: want - got, meals: e.vol.meals }, days: e.days }); log("Seulement " + got + " bénévoles sur " + want + " prévus se présentent.", "a"); msgs.push((want - got) + " bénévoles manquants"); } else log(got + " bénévoles au rendez-vous" + (tr > 0.8 ? ", formés et briefés." : ", mais " + Math.round((1 - tr) * 100) + " % n'ont pas été formés."), tr > 0.8 ? "g" : "a"); }
+    var ex = Object.keys(p.ct).filter(function (id) { return p.ct[id].st === "ok" && p.ct[id].excl; }).length; if (ex) S.buzz += ex * 2;
+    if (msgs.length && Sim.onBanner) setTimeout(function () { Sim.onBanner("<b>Pré-production</b> " + msgs.slice(0, 3).join(" · ") + ".", "red", 8000); }, 2500);
+  }
+  function ppLive(S, gm) {
+    var e = S.ev, P = S.pp, log = function (t, c) { Sim.log(t, c || "a", "Production"); };
+    if (P.noRc) { var inj = S.stats.amb + S.stats.medKo; if (inj > P.inj) { var d = inj - P.inj, c = d * 4500; P.inj = inj; S.money.fines -= c; log("Sans assurance RC, tu indemnises " + (d > 1 ? d + " victimes" : "la victime") + " : " + money(c) + ".", "r"); } }
+    if (P.licT && S.day === 0 && S.t >= P.licT) { P.licT = 0; S.money.fines -= 7500; log("Contrôle de la DRAC et de l'URSSAF : pas de licence d'entrepreneur de spectacles. Amende de 7 500 €.", "r"); if (Sim.onBanner) Sim.onBanner("<b>Contrôle</b> pas de licence de spectacles : 7 500 € d'amende.", "red", 6000); }
+    if (P.buvT && S.day === 0 && S.t >= P.buvT) { P.buvT = 0; P.buvIds = Object.keys(S.bars).filter(function (id) { return !S.bars[id].closed; }); P.buvIds.forEach(function (id) { S.bars[id].closed = true; }); P.buvEnd = S.t + 120; P.buvDay = S.day; S.money.fines -= 3750; log("Contrôle de police : aucune licence de buvette. Tous les bars sont fermés le temps de régulariser en mairie (environ 2 h), amende de 3 750 €.", "r"); if (Sim.onBanner) Sim.onBanner("<b>Police</b> bars fermés : pas de licence de buvette.", "red", 7000); }
+    if (P.buvIds && (S.t >= P.buvEnd || S.day !== P.buvDay)) { P.buvIds.forEach(function (id) { if (S.bars[id]) S.bars[id].closed = false; }); P.buvIds = null; log("Licence temporaire obtenue en urgence : les bars rouvrent.", "g"); }
+    Object.keys(S.sets).forEach(function (id) { var st = S.sets[id]; if (st.st !== "cancel" || P.refd[id]) return; P.refd[id] = 1; var s = e.lineup.filter(function (z) { return z.id === id; })[0], c = s && e.pp.ct[s.art]; if (c && c.st === "ok" && c.cancel) { S.money.artists += c.fee; log("Clause d'annulation : le cachet de " + (Sim.artist(e, s.art) || {}).n + " (" + money(c.fee) + ") n'est pas dû.", "g"); } });
+    var h = Math.floor((S.t - e.open * 60) / 60), key = S.day + ":" + h; if (h < 1 || P.hourDone[key]) return; P.hourDone[key] = 1;
+    var start = P.shift === "one" ? 6 : P.shift === "pause" ? 9 : 99, pct = P.shift === "pause" ? 0.012 : 0;
+    if (pct) S.staffQ += Math.round(S.staffTot * pct);
+    if (h >= start) { var ab = Math.round(S.staffTot * (0.03 + (e.vol.meals ? 0 : 0.015))); S.staffQ += ab; if (!P.tired[S.day]) { P.tired[S.day] = 1; log("Fatigue : l'équipe enchaîne depuis " + h + " h sans vraie relève, des agents décrochent et les erreurs se multiplient.", "a"); } }
+    if (P.shift === "one" && h >= 10 && !P.insp && Math.random() < 0.3) { P.insp = 1; S.money.fines -= 2500; log("Inspection du travail : des agents dépassent 10 h de service. Amende de 2 500 €.", "r"); }
+  }
+
+  // ----------------------------------------------------------- onglet Production
+  (function () { var st = document.createElement("style"); st.textContent = ".ppcal{display:grid;grid-template-columns:repeat(27,minmax(0,1fr));gap:2px;margin:2px 0 4px}.ppcal i{height:22px;border-radius:4px;background:var(--panel2);position:relative;display:block}.ppcal i.past{background:#3a4152}.ppcal i.now{background:var(--lime)}.ppcal i.dl::after{content:'';position:absolute;left:50%;bottom:-5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--beer)}.ppcal i.dl.miss::after{background:var(--red)}.ppcal i.j{background:var(--red)}.ppleg{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);font-weight:700}.pp-st{font-size:12px;font-weight:700;color:var(--mut)}.logl div.g{border-left-color:var(--lime)}.logl div.a{border-left-color:var(--beer)}.logl div.r{border-left-color:var(--red)}"; document.head.appendChild(st); })();
+  U.PTABS.splice(1, 0, ["prod", "Production"]);
+  U.ppSub = "plan";
+  function tagOf(r, st) { var m = { ok: ["lime", "accordé"], cond: ["am", "sous conditions"], wait: ["", "en instruction"], ko: ["red", "refusé"] }[st] || ["grey", "non déposé"]; return mk(r, "span", "tag " + m[0], m[1]); }
+  P.prod = function (body) {
+    var e = ev(), p = ppOf(e), prof = U.profile;
+    note(body, "Le festival se prépare six mois à l'avance. Chaque semaine : dépose les dossiers, négocie les contrats, recrute, trouve l'argent. Rien n'empêche de lancer, mais ce qui manque te rattrapera le jour J.");
+    var k = mk(body, "div", "kpis");
+    U.kpi(k, "Aujourd'hui", function () { return [jLabel(p.wk), p.wk >= 0 ? "ok" : ""]; }, L());
+    U.kpi(k, "Trésorerie", function () { var c = Sim.ppCash(e, prof); return [kmoney(c), c < 0 ? "bad" : ""]; }, L());
+    U.kpi(k, e.price ? "Billets vendus" : "Visiteurs attendus", function () { var d = Sim.demand(e, prof); return e.price ? [nb(p.sold) + " / " + nb(d.sold), "", d.sold ? p.sold / d.sold * 100 : 0] : [nb(d.total), ""]; }, L());
+    var cal = mk(body, "div", "ppcal"), dl = {}; D.PPDOSS.forEach(function (d) { if (ppNeed(e, d) && !ppOk(e, d.k) && !(p.doss[d.k] && p.doss[d.k].st === "wait")) dl[-d.lead] = (dl[-d.lead] || 0) + 1; });
+    for (var w = PP_W0; w <= 0; w++) { var c = mk(cal, "i", (w < p.wk ? "past" : w === p.wk ? "now" : w === 0 ? "j" : "") + (dl[w] ? " dl" + (w < p.wk ? " miss" : "") : "")); c.title = jLabel(w) + (dl[w] ? " · " + dl[w] + " dossier(s) à déposer au plus tard" : ""); }
+    var lg = mk(body, "div", "ppleg"); mk(lg, "span", null, "J-180"); mk(lg, "span", null, "J-90"); mk(lg, "span", null, "Jour J");
+    if (p.wk < 0) {
+      var bt = mk(body, "div", "btns");
+      U.btn(bt, "Semaine suivante ▸", function () { Sim.ppWeek(e, prof); redraw(); }, "go2");
+      U.btn(bt, "+4 semaines", function () { Sim.ppSkip(e, prof, 4); redraw(); });
+      U.btn(bt, "Jusqu'au jour J", function () { U.confirm("Avancer jusqu'au jour J ?", "Les " + (-p.wk) + " semaines restantes passent d'un coup. Les réponses arrivent, mais tu ne pourras plus rien déposer ni négocier.", "Avancer", function () { Sim.ppSkip(e, prof, 99); redraw(); }); });
+      if (!p.agency) U.wide(body, "", "Confier la production à une agence", function () { return money(Sim.ppAgencyCost(e)) + " · elle dépose les dossiers, négocie, recrute et relance les partenaires à ta place. Plus tu attends, plus c'est cher."; }, function () { Sim.ppAgency(e, prof); redraw(); }, L());
+      else note(body, "Une agence de production gère le rétroplanning : il te suffit d'avancer les semaines.");
+    } else note(body, "Le rétroplanning est terminé. Ce qui n'a pas été fait ne peut plus l'être : tu peux lancer l'événement.");
+    var tabs = mk(body, "div", "stabs"); [["plan", "Dossiers"], ["art", "Contrats"], ["team", "Bénévoles"], ["fin", "Financement"], ["news", "Journal"]].forEach(function (t) { var b = mk(tabs, "button", null, t[1]); b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(U.ppSub === t[0])); b.onclick = function () { U.ppSub = t[0]; redraw(); }; });
+    var open = p.wk < 0;
+    if (U.ppSub === "plan") {
+      var todo = Sim.ppTodo(e); sec(body, "À faire");
+      if (!todo.length) note(body, "Tout est en ordre."); else { var tl = mk(body, "div", "logl"); todo.slice(0, 8).forEach(function (t) { mk(tl, "div", t[0], t[1]); }); }
+      sec(body, "Dossiers administratifs");
+      D.PPDOSS.forEach(function (d) { if (!ppNeed(e, d)) return; var x = p.doss[d.k], r = mk(body, "div", "srow"), top = mk(r, "div", "top"); mk(top, "b", null, d.n); tagOf(top, x && x.st);
+        var info = x ? (x.st === "wait" ? "réponse à " + jLabel(x.ans) + (x.ans > 0 ? " : trop tard" : "") : x.st === "ko" ? "refusé à " + jLabel(x.ans) : d.k === "montage" ? "réservé à " + jLabel(x.filed) + (x.f > 1 ? " · +" + Math.round((x.f - 1) * 100) + " %" : "") : "obtenu à " + jLabel(x.ans)) : "délai " + d.lead + " sem. · à déposer avant " + jLabel(-d.lead);
+        mk(top, "span", "r2", info); note(r, d.d);
+        if (open && (!x || x.st === "ko")) { var bb = mk(r, "div", "btns"), c0 = d.cost(e); U.btn(bb, (x ? "Redéposer" : d.k === "montage" ? "Réserver" : "Déposer") + (c0 ? " · " + money(c0) : ""), function () { Sim.ppFile(e, d.k); redraw(); }, p.wk > -d.lead ? "on" : "go2"); } });
+    } else if (U.ppSub === "art") {
+      var arts = uniqArts(e);
+      note(body, "Envoie une offre à l'agent de chaque artiste. Plus le cachet est généreux, plus il accepte vite ; l'exclusivité et la clause d'annulation le font hésiter. Tant que rien n'est signé, d'autres festivals peuvent te le prendre. Un artiste sans contrat ne vient pas.");
+      if (!arts.length) note(body, "Pas encore d'artistes au programme : construis le line-up dans l'onglet Programme.");
+      if (open && arts.some(function (a) { var c = p.ct[a.id]; return !c || c.st === "ko"; })) U.wide(body, "lime", "Offre à 100 % à tous les artistes sans contrat", "rider standard, clause d'annulation", function () { arts.forEach(function (a) { var c = p.ct[a.id]; if (!c || c.st === "ko") Sim.ppOffer(e, a.id, { pct: 1, rider: "std", cancel: true, excl: false }); }); redraw(); });
+      var kk = mk(body, "div", "kpis"); U.kpi(kk, "Contrats signés", function () { var n = arts.filter(function (a) { return p.ct[a.id] && p.ct[a.id].st === "ok"; }).length; return [n + " / " + arts.length, n < arts.length ? "warn" : "ok", arts.length ? n / arts.length * 100 : 0]; }, L()); U.kpi(kk, "Cachets", function () { return [money(Sim.lineupFee(e))]; }, L());
+      arts.forEach(function (a) { var c = p.ct[a.id], r = mk(body, "div", "srow"), top = mk(r, "div", "top"); mk(top, "b", null, a.n);
+        var m = !c ? ["grey", "pas d'offre"] : { wait: ["", "offre envoyée"], ok: ["lime", "signé"], counter: ["am", "contre-offre"], ko: ["red", "refusé"], gone: ["red", "parti ailleurs"] }[c.st]; mk(top, "span", "tag " + m[0], m[1]);
+        mk(top, "span", "r2", "popularité " + a.pop + " · demande " + money(a.fee));
+        if (c && c.st === "ok") { mk(r, "div", "pp-st", "Cachet " + money(c.fee) + " · rider " + (c.rider === "full" ? "complet" : c.rider === "min" ? "minimal" : "standard") + (c.excl ? " · exclusivité régionale" : "") + (c.cancel ? " · clause d'annulation" : "")); return; }
+        if (c && c.st === "wait") { mk(r, "div", "pp-st", "Réponse attendue à " + jLabel(c.ans) + "."); return; }
+        if (c && c.st === "gone") { mk(r, "div", "pp-st", "Il jouera chez un concurrent. Remplace-le dans l'onglet Programme."); return; }
+        if (c && c.st === "counter") { mk(r, "div", "pp-st", "L'agent demande " + money(c.ask) + " (réponse avant " + jLabel(c.exp) + ")."); if (open) { var cb = mk(r, "div", "btns"); U.btn(cb, "Accepter " + money(c.ask), function () { Sim.ppCounter(e, a.id, true); redraw(); }, "go2"); U.btn(cb, "Refuser", function () { Sim.ppCounter(e, a.id, false); redraw(); }); } return; }
+        if (!open) { mk(r, "div", "pp-st", "Trop tard pour négocier."); return; }
+        var dr = a._draft || (a._draft = { pct: 1, rider: "std", excl: false, cancel: true }), es = mk(r, "div", "pp-st");
+        U.seg(r, D.PPPCT.map(function (o) { return [o[0], o[1], money(r100(a.fee * o[0]))]; }), function () { return dr.pct; }, function (v) { dr.pct = v; }, L(), 5);
+        U.seg(r, D.PPRIDER, function () { return dr.rider; }, function (v) { dr.rider = v; }, L(), 3);
+        var tg = mk(r, "div", "btns"); U.toggle(tg, function (v) { return v ? "Exclusivité régionale (+10 %)" : "Sans exclusivité"; }, function () { return dr.excl; }, function (v) { dr.excl = v; }, L()); U.toggle(tg, function (v) { return v ? "Clause d'annulation" : "Sans clause"; }, function () { return dr.cancel; }, function (v) { dr.cancel = v; }, L());
+        L().push(function () { es.textContent = "Chances estimées d'accord : " + Math.round(Sim.ppAcceptP(e, a, dr, prof) * 100) + " %"; });
+        var sb = mk(r, "div", "btns"); U.btn(sb, "Envoyer l'offre", function () { Sim.ppOffer(e, a.id, dr); delete a._draft; redraw(); }, "go2"); });
+    } else if (U.ppSub === "team") {
+      sec(body, "Recrutement des bénévoles");
+      var kv = mk(body, "div", "kpis"); U.kpi(kv, "Inscrits", function () { return [p.vol.signed + " / " + (e.vol.n || 0), p.vol.signed >= e.vol.n ? "ok" : "warn", e.vol.n ? p.vol.signed / e.vol.n * 100 : 100]; }, L()); U.kpi(kv, "Formés", function () { return [p.vol.trained + " / " + p.vol.signed, p.vol.trained >= p.vol.signed ? "ok" : "warn"]; }, L());
+      note(body, "Le nombre de bénévoles voulus se règle dans l'onglet Équipe. Seuls les inscrits viendront le jour J ; les bénévoles formés sont nettement plus efficaces.");
+      if (open) { U.seg(body, D.PPVOLC.map(function (o) { return [o[0], o[1], o[2]]; }), function () { return p.vol.camp; }, function (v) { Sim.ppVolCamp(e, v); redraw(); }, L(), 3); U.wide(body, "", "Former les nouveaux inscrits", function () { return (p.vol.signed - p.vol.trained) + " personnes · " + money((p.vol.signed - p.vol.trained) * 20) + " · sécurité, accueil, premiers secours"; }, function () { Sim.ppTrain(e); redraw(); }, L(), function () { return p.vol.signed <= p.vol.trained; }); }
+      sec(body, "Organisation des équipes le jour J");
+      note(body, "Personne ne tient 14 h d'affilée. Sans relève, les agents fatiguent, font des erreurs et la loi limite le travail à 10 h par jour.");
+      U.seg(body, D.PPSHIFT, function () { return p.shift; }, function (v) { p.shift = v; p.touched = true; }, L(), 3);
+      U.tline(body, "Repas fournis", "sans repas, la fatigue arrive plus vite", function (v) { return v ? "Oui" : "Non"; }, function () { return !!e.vol.meals; }, function (v) { e.vol.meals = v; }, L());
+    } else if (U.ppSub === "fin") {
+      sec(body, "Billetterie");
+      var kt = mk(body, "div", "kpis"); U.kpi(kt, "Phase", function () { var d = Sim.demand(e, prof); return [!e.price ? "Gratuit" : p.wk >= -2 ? "Dernière ligne droite" : e.tix && e.tix.early && p.sold < e.cap * (e.tix.earlyShare || 0.3) ? "Early bird" : "Prévente"]; }, L()); U.kpi(kt, "Effet de l'annonce", function () { var f = Sim.ppAnnF(e); return [(f >= 1 ? "+" : "") + Math.round((f - 1) * 100) + " %", f < 0.95 ? "bad" : "ok"]; }, L());
+      note(body, "Les ventes décollent quand la programmation est annoncée. Annoncer tôt (avant J-112) fait vendre plus ; annoncer des artistes pas encore signés est risqué.");
+      if (open && p.ann == null) U.wide(body, "lime", "Annoncer la programmation", function () { var n = uniqArts(e).filter(function (a) { return !(p.ct[a.id] && p.ct[a.id].st === "ok"); }).length; return n ? n + " artiste(s) ne sont pas encore signés" : "tous les artistes sont signés"; }, function () { Sim.ppAnnounce(e); redraw(); }, L());
+      else if (p.ann != null) note(body, "Programmation annoncée à " + jLabel(p.ann) + ".");
+      sec(body, "Partenaires");
+      note(body, "Démarche une marque : rendez-vous, puis proposition quelques semaines plus tard. Tu peux signer, ou tenter de négocier (une fois). Les offres expirent.");
+      D.SPONSORS.forEach(function (s) { var x = p.sp[s.k], r = mk(body, "div", "srow"), top = mk(r, "div", "top"); mk(top, "b", null, s.n); var m = !x ? ["grey", "pas contacté"] : { wait: ["", "rendez-vous"], offer: ["am", "offre " + money(x.pay)], ok: ["lime", "signé " + money(x.pay)], ko: ["red", "pas de suite"] }[x.st]; mk(top, "span", "tag " + m[0], m[1]); mk(top, "span", "r2", "≈ " + money(s.pay)); note(r, s.d);
+        if (!open) return; var bb = mk(r, "div", "btns");
+        if (!x || (x.st === "ko" && !x.again)) U.btn(bb, x ? "Relancer" : "Démarcher", function () { var again = !!x; Sim.ppProspect(e, s.k); if (again) p.sp[s.k].again = 1; redraw(); });
+        else if (x.st === "offer") { U.btn(bb, "Signer", function () { Sim.ppSign(e, s.k); redraw(); }, "go2"); if (!x.hag) U.btn(bb, "Négocier +15 %", function () { Sim.ppHaggle(e, s.k); redraw(); }); } });
+      sec(body, "Subventions publiques");
+      D.PPSUBS.forEach(function (d) { var x = p.sub[d.k], r = mk(body, "div", "srow"), top = mk(r, "div", "top"); mk(top, "b", null, d.n); var m = !x ? ["grey", "pas déposé"] : { wait: ["", "décision à " + jLabel(x.ans)], ok: ["lime", money(x.amt)], ko: ["red", "refusée"] }[x.st]; mk(top, "span", "tag " + m[0], m[1]); mk(top, "span", "r2", "jusqu'à " + money(r100(d.amt(e))) + " · " + d.lead + " sem."); note(r, d.d);
+        if (open && !x) { var bb = mk(r, "div", "btns"); U.btn(bb, "Déposer le dossier", function () { Sim.ppApply(e, d.k); redraw(); }, p.wk + d.lead > 0 ? "on" : "go2"); } });
+      sec(body, "Mécénat");
+      if (p.mec) note(body, "Soirée mécènes organisée : " + money(p.mecGot) + " de dons promis" + (p.mec.left ? ", d'autres arrivent." : "."));
+      else if (open && p.wk < -1) U.wide(body, "", "Organiser une soirée mécènes", "2 500 € · commerçants et entreprises du coin, 60 % de réduction d'impôt pour eux", function () { Sim.ppMecenes(e); redraw(); });
+    } else {
+      sec(body, "Journal de production");
+      if (!p.news.length) note(body, "Rien pour l'instant. Avance d'une semaine pour voir les réponses arriver.");
+      var nl = mk(body, "div", "logl"); p.news.slice(0, 40).forEach(function (n) { var d = mk(nl, "div", n.c); mk(d, "b", null, jLabel(n.w)); mk(d, "span", null, " " + n.t); });
+    }
+  };
+  // au lancement : le rétroplanning n'est pas fini
+  U.ppGate = function (go) { var e = ev(), p = ppOf(e), prof = Sim.profile();
+    if (p.wk >= 0) return false;
+    if (p.touched || p.agency) { U.confirm("Passer au jour J ?", "Il reste " + (-p.wk) + " semaines de préparation. Elles vont défiler jusqu'au jour J : ce qui n'est pas fait ne le sera pas.", "Avancer et lancer", function () { Sim.ppSkip(e, prof, 99); go(); }, "Rester en préparation"); return true; }
+    U.confirm("Pré-production", "La pré-production n'a pas été faite (dossiers, contrats d'artistes, bénévoles, partenaires). Tu peux la confier à une agence (" + money(Sim.ppAgencyCost(e)) + "), ou lancer quand même : sans contrats ni autorisations, le jour J va être rude.", "Confier à l'agence", function () { Sim.ppAgency(e, prof); Sim.ppSkip(e, prof, 99); U.prepTab = "prod"; U.ppSub = "news"; redraw(); U.toast("L'agence a tout préparé : lis le journal, puis lance."); }, "Lancer sans rien", function () { p.touched = true; Sim.ppSkip(e, prof, 99); go(); });
+    return true; };
 })();
 
 </script>
