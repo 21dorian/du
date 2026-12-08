@@ -515,7 +515,7 @@ function pay_team(): string
             }
             q('INSERT INTO pay_members (organizer_id, user_id, role, operator_id, bar_ids, created_at) VALUES (?, ?, ?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE role = VALUES(role), operator_id = VALUES(operator_id), bar_ids = VALUES(bar_ids)', [$org['id'], $u['id'], $role, $opId, $bars]);
             $link = $created ? abs_url('/mot-de-passe/' . $created) : Pay::absUrl('/connexion');
-            try { Mailer::send($email, 'Ton accès à Foulo Pay · ' . $org['name'], '<p>' . e($org['name']) . ' t\'a ajouté à son équipe cashless sur <b>Foulo Pay</b>, en tant que <b>' . e(Pay::ROLES[$role][0]) . '</b>.</p><p><a href="' . e($link) . '">' . ($created ? 'Choisir mon mot de passe' : 'Me connecter') . '</a></p><p style="color:#86868b">Ensuite, connecte-toi sur ' . e(Pay::absUrl('/connexion')) . '</p>'); } catch (Throwable $e) { log_line('emails', $e->getMessage()); }
+            try { Mailer::send($email, 'Ton accès à Foulo Pay · ' . $org['name'], '<p>' . e($org['name']) . ' t\'a ajouté à son équipe cashless sur <b>Foulo Pay</b>, en tant que <b>' . e(Pay::ROLES[$role][0]) . '</b>.</p><p><a href="' . e($link) . '">' . ($created ? 'Choisir mon mot de passe' : 'Me connecter') . '</a></p><p style="color:#6B6385">Ensuite, connecte-toi sur ' . e(Pay::absUrl('/connexion')) . '</p>'); } catch (Throwable $e) { log_line('emails', $e->getMessage()); }
             Audit::log('pay.team', $email . ' ajouté (' . Pay::ROLES[$role][0] . ')');
             back(['success' => $email . ' ajouté. Un e-mail ' . ($created ? 'pour choisir son mot de passe' : 'de connexion') . ' lui a été envoyé.'] + ($created ? ['info' => 'Lien d\'activation (valable 7 jours) : ' . $link] : []));
         }

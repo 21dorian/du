@@ -24,7 +24,7 @@
     const badge = { annonce: D.price, derniers: D.left !== null && D.left < 200 ? 'Plus que ' + D.left + ' places' : 'Dernières places', jourj: 'C\'est ce soir', complet: 'Complet' }[mode];
     document.querySelectorAll('canvas[data-format]').forEach(cv => {
       const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, land = W > H, u = Math.min(W, H) / 1080;
-      const dark = style !== 'light', bg = dark ? '#0b0b0f' : '#f5f5f7', ink = dark ? '#ffffff' : '#1B1033', sub = dark ? 'rgba(255,255,255,.72)' : '#6e6e73';
+      const dark = style !== 'light', bg = dark ? '#0b0b0f' : '#F6F5F9', ink = dark ? '#ffffff' : '#1B1033', sub = dark ? 'rgba(255,255,255,.72)' : '#6B6385';
       ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
       const pad = 72 * u;
       // image

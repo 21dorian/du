@@ -76,20 +76,20 @@ final class Mailer
         $accent = e((string)(($wl['accent'] ?? null) ?: setting('email_accent') ?: '#1B1033'));
         $logoPath = $wl ? (string)($wl['logo'] ?? '') : (string)setting('platform_logo');
         $logo = $logoPath !== '' ? '<img src="' . e(abs_url('/' . ltrim($logoPath, '/'))) . '" alt="" width="32" height="32" style="border-radius:8px;vertical-align:middle;margin-right:10px">' : '';
-        $head = $style === 'dark' ? 'background:#1B1033;color:#fff;' : ($style === 'color' ? 'background:' . $accent . ';color:#fff;' : 'background:#fff;color:#1B1033;border-bottom:1px solid #ececf0;');
+        $head = $style === 'dark' ? 'background:#1B1033;color:#fff;' : ($style === 'color' ? 'background:' . $accent . ';color:#fff;' : 'background:#fff;color:#1B1033;border-bottom:1px solid #E7E4EE;');
         $sig = trim((string)setting('email_signature'));
         $foot = trim((string)setting('email_footer'));
         // les boutons noirs des modèles suivent la couleur choisie
         if ($accent !== '#1B1033') $body = str_replace('background:#1B1033', 'background:' . $accent, $body);
         return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"></head>'
-            . '<body style="margin:0;background:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,Helvetica Neue,Helvetica,Arial,sans-serif;color:#1B1033;-webkit-font-smoothing:antialiased">'
+            . '<body style="margin:0;background:#F6F5F9;font-family:Archivo,Helvetica Neue,Helvetica,Arial,sans-serif;color:#1B1033;-webkit-font-smoothing:antialiased">'
             . '<div style="display:none;max-height:0;overflow:hidden">' . e($title) . '</div>'
             . '<div style="max-width:600px;margin:0 auto;padding:28px 14px">'
-            . '<div style="' . $head . 'border-radius:18px 18px 0 0;padding:20px 28px;font-size:18px;font-weight:600;letter-spacing:-.01em">' . $logo . $name . '</div>'
-            . '<div style="background:#fff;border-radius:0 0 18px 18px;padding:28px;line-height:1.55;font-size:15px">' . $body
-            . ($sig !== '' ? '<p style="margin-top:24px;color:#424245">' . nl2br(e($sig)) . '</p>' : '') . '</div>'
-            . '<p style="color:#86868b;font-size:12px;line-height:1.5;text-align:center;margin:18px 10px 0">' . ($foot !== '' ? nl2br(e($foot)) . '<br>' : '')
-            . '<a href="' . e(abs_url($wl ? '/o/' . $wl['slug'] : '/')) . '" style="color:#86868b">' . $name . '</a> · <a href="' . e(abs_url('/mes-billets')) . '" style="color:#86868b">Mes billets</a> · <a href="' . e(abs_url('/contact')) . '" style="color:#86868b">Contact</a></p>'
+            . '<div style="' . $head . 'border-radius:8px 8px 0 0;padding:20px 28px;font-size:18px;font-weight:700">' . $logo . $name . '</div>'
+            . '<div style="background:#fff;border-radius:0 0 8px 8px;padding:28px;line-height:1.55;font-size:15px">' . $body
+            . ($sig !== '' ? '<p style="margin-top:24px;color:#4A4163">' . nl2br(e($sig)) . '</p>' : '') . '</div>'
+            . '<p style="color:#6B6385;font-size:12px;line-height:1.5;text-align:center;margin:18px 10px 0">' . ($foot !== '' ? nl2br(e($foot)) . '<br>' : '')
+            . '<a href="' . e(abs_url($wl ? '/o/' . $wl['slug'] : '/')) . '" style="color:#6B6385">' . $name . '</a> · <a href="' . e(abs_url('/mes-billets')) . '" style="color:#6B6385">Mes billets</a> · <a href="' . e(abs_url('/contact')) . '" style="color:#6B6385">Contact</a></p>'
             . '</div></body></html>';
     }
 

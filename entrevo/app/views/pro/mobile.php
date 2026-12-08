@@ -3,16 +3,18 @@
 <meta name="theme-color" content="#1B1033"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="<?= url('/pro/manifest.webmanifest') ?>"><link rel="apple-touch-icon" href="<?= url('/caisse/icon-192.png') ?>">
 <style>
-:root{--bg:#f5f5f7;--card:#fff;--t:#1B1033;--m:#6e6e73;--l:#e5e5ea;--a:#E0156F;--g:#34c759}
-@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--t:#f5f5f7;--m:#98989d;--l:#2c2c2e;--a:#0a84ff;--g:#30d158}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-header{padding:20px 16px 6px;display:flex;justify-content:space-between;align-items:flex-end}header h1{margin:0;font-size:28px;letter-spacing:-.02em}header a{color:var(--a);text-decoration:none;font-size:15px}
-.wrap{padding:0 16px 24px;max-width:560px;margin:0 auto}.c{background:var(--card);border-radius:18px;padding:16px;margin-top:12px}
-.big{font-size:40px;font-weight:800;letter-spacing:-.03em}.m{color:var(--m);font-size:13px}.up{color:var(--g)}
+@font-face{font-family:Archivo;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(<?= e(abs_url('/assets/fonts/archivo-latin-wdth-wght.woff2')) ?>) format("woff2")}
+:root{--bg:#F6F5F9;--card:#fff;--t:#1B1033;--m:#6B6385;--l:#E7E4EE;--a:#E0156F;--g:#0E7A55;--p:#FFD23F}
+@media (prefers-color-scheme:dark){:root{--bg:#1B1033;--card:#2A1846;--t:#fff;--m:#F5B3CF;--l:#3A2363;--a:#FF4D94;--g:#2EE6A6}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.4 Archivo,system-ui,"Helvetica Neue",Arial,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{padding:20px 16px 6px;display:flex;justify-content:space-between;align-items:flex-end}header h1{margin:0;font-size:28px;font-weight:800;font-stretch:118%;line-height:1.05}header a{color:var(--a);font-size:15px;font-weight:600;text-underline-offset:3px}
+.wrap{padding:0 16px 24px;max-width:560px;margin:0 auto}.c{background:var(--card);border-radius:8px;box-shadow:inset 0 0 0 1px var(--l);padding:16px;margin-top:12px}
+.big{font-size:44px;font-weight:800;font-stretch:68%;line-height:1;font-variant-numeric:tabular-nums;margin:4px 0}.m{color:var(--m);font-size:13px}.up{color:var(--g);font-weight:700}
 .ev{display:block;color:inherit;text-decoration:none;padding:12px 0;border-top:1px solid var(--l)}.ev:first-of-type{border-top:0}
-.bar{height:6px;border-radius:6px;background:var(--l);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--a)}
-.row{display:flex;justify-content:space-between;gap:8px;align-items:center}.o{padding:10px 0;border-top:1px solid var(--l)}.o:first-of-type{border-top:0}
-h2{font-size:17px;margin:0 0 6px}.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.btns a{background:var(--card);border-radius:14px;padding:14px;text-align:center;color:var(--a);text-decoration:none;font-weight:600}
+.bar{height:6px;border-radius:2px;background:var(--l);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--a)}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}.o{padding:10px 0;border-top:1px solid var(--l)}.o:first-of-type{border-top:0}.o>b{font-stretch:68%;font-size:17px;font-variant-numeric:tabular-nums}
+h2{font-size:17px;font-weight:800;font-stretch:118%;margin:0 0 6px}.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.btns a{background:var(--a);border-radius:6px;padding:14px;text-align:center;color:#fff;text-decoration:none;font-weight:700}.btns a+a{background:var(--card);color:var(--t);box-shadow:inset 0 0 0 1.5px var(--l)}
+a:focus-visible{outline:3px solid var(--a);outline-offset:2px}
 </style></head><body>
 <header><div><div class="m"><?= e($org['name']) ?></div><h1>Aujourd'hui</h1></div><a href="<?= url('/pro') ?>">Ordinateur</a></header>
 <div class="wrap">

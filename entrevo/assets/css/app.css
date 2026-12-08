@@ -3182,7 +3182,7 @@ input,select,textarea{max-width:100%;min-width:0}
 .cr-col small{font-size:10px;color:var(--muted);margin-top:4px;white-space:nowrap}
 /* =====================================================================
    4.9 — Charte « Signal » : violet électrique, menthe pour le direct, encre profonde,
-   l'anneau comme signature. Schibsted pour les titres et les chiffres, Schibsted pour le texte.
+   l'anneau comme signature. Archivo (charte Bracelet depuis 4.14).
    Cette couche surcharge toutes les précédentes (à garder en fin de fichier).
    ===================================================================== */
 body{font-family:var(--font);color:var(--ink);font-size:16px;line-height:1.55}

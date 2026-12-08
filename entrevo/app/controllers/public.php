@@ -863,7 +863,7 @@ function reservation_mail(array $o, array $ev, array $org): void
     $pay = abs_url('/paiement/' . $o['ref'], ['t' => $o['token']]);
     try { Mailer::send((string)$o['email'], 'Ta réservation pour ' . $ev['name'], '<p>Bonjour ' . e((string)$o['first_name']) . ',</p><p>Tes places pour <b>' . e($ev['name']) . '</b> (' . e(fr_date($ev['starts_at'])) . ') sont réservées jusqu\'au <b>' . e(fr_date((string)$o['expires_at'])) . '</b>.</p>'
         . '<p style="font-size:18px">Montant à régler : <b>' . e(money((int)$o['total'])) . '</b> · référence <b>' . e($o['ref']) . '</b></p>'
-        . (!empty($ev['reservation_text']) ? '<p style="padding:12px 14px;background:#f5f5f7;border-radius:10px">' . nl2br(e((string)$ev['reservation_text'])) . '</p>' : '')
+        . (!empty($ev['reservation_text']) ? '<p style="padding:12px 14px;background:#F6F5F9;border-radius:10px">' . nl2br(e((string)$ev['reservation_text'])) . '</p>' : '')
         . '<p><a href="' . e($pay) . '" style="display:inline-block;background:#E0156F;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:600">Payer en ligne maintenant</a></p>'
-        . '<p style="color:#86868b">Sans paiement à cette date, la réservation est annulée et les places remises en vente. Tes billets arrivent dès le règlement. ' . e($org['name']) . '</p>', [], $org['email'] ?? null); } catch (Throwable $e) { log_line('emails', $e->getMessage()); }
+        . '<p style="color:#6B6385">Sans paiement à cette date, la réservation est annulée et les places remises en vente. Tes billets arrivent dès le règlement. ' . e($org['name']) . '</p>', [], $org['email'] ?? null); } catch (Throwable $e) { log_line('emails', $e->getMessage()); }
 }

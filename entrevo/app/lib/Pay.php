@@ -195,7 +195,7 @@ final class Pay
         if (!$w['email']) return;
         try {
             Mailer::send((string)$w['email'], 'Ta carte cashless · ' . $ev['name'], '<p>Voici ta carte cashless pour <b>' . e($ev['name']) . '</b>.</p><p>Solde : <b>' . e(money((int)$w['balance'])) . '</b></p>'
-                . '<p><a href="' . e(self::absUrl('/w/' . $w['token'])) . '">Ouvrir ma carte (recharge, solde, achats)</a></p><p style="color:#86868b">Au bar, présente le QR code de ta carte ou ton bracelet.</p>');
+                . '<p><a href="' . e(self::absUrl('/w/' . $w['token'])) . '">Ouvrir ma carte (recharge, solde, achats)</a></p><p style="color:#6B6385">Au bar, présente le QR code de ta carte ou ton bracelet.</p>');
         } catch (Throwable $e) { log_line('emails', $e->getMessage()); }
     }
 

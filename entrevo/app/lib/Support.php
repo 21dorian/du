@@ -59,7 +59,7 @@ final class Support
         try {
             Mailer::send($t['email'], '[' . setting('platform_name', 'Foulo') . ' ' . $t['ref'] . '] ' . $subject, $html
                 . '<p style="margin-top:24px"><a href="' . e($url) . '" style="display:inline-block;background:#1B1033;color:#fff;padding:11px 20px;border-radius:980px;text-decoration:none">Voir la conversation et répondre</a></p>'
-                . '<p style="color:#86868b;font-size:13px">Référence ' . e($t['ref']) . '. Merci de répondre depuis ce lien plutôt que par e-mail.</p>');
+                . '<p style="color:#6B6385;font-size:13px">Référence ' . e($t['ref']) . '. Merci de répondre depuis ce lien plutôt que par e-mail.</p>');
         } catch (Throwable $e) { log_line('emails', 'Support ' . $t['ref'] . ' : ' . $e->getMessage()); }
     }
 

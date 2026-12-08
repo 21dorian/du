@@ -84,7 +84,7 @@ function ticket_send(array $t, array $o, array $ev, ?string $to = null): void
     if (!is_email($to)) return;
     $org = one('SELECT * FROM organizers WHERE id = ?', [$o['organizer_id']]);
     $pdf = TicketPdf::build($o, $ev, $org, [$t]);
-    Mailer::send($to, 'Ton billet pour ' . $ev['name'], '<p>Bonjour ' . e((string)$t['first_name']) . ',</p><p>Voici ton billet « ' . e($t['rate_name']) . ' » pour <b>' . e($ev['name']) . '</b> (' . e(fr_date($ev['starts_at'])) . '), en pièce jointe.</p><p>Présente le QR code à l\'entrée, imprimé ou sur ton téléphone.</p><p style="color:#86868b">' . e($org['name']) . '</p>',
+    Mailer::send($to, 'Ton billet pour ' . $ev['name'], '<p>Bonjour ' . e((string)$t['first_name']) . ',</p><p>Voici ton billet « ' . e($t['rate_name']) . ' » pour <b>' . e($ev['name']) . '</b> (' . e(fr_date($ev['starts_at'])) . '), en pièce jointe.</p><p>Présente le QR code à l\'entrée, imprimé ou sur ton téléphone.</p><p style="color:#6B6385">' . e($org['name']) . '</p>',
         [['data' => $pdf, 'name' => 'billet-' . $t['code'] . '.pdf']], $org['email'] ?? null);
 }
 

@@ -3,7 +3,7 @@ $z = $edit ?: ['id' => 0, 'name' => '', 'profiles' => '', 'capacity' => 0, 'colo
 <div class="pk">
   <?php foreach ($zones as $x): $st = $stats[(int)$x['id']] ?? ['ins' => 0, 'outs' => 0, 'denied' => 0]; $cap = (int)$x['capacity']; $pct = $cap ? min(100, (int)round($x['inside'] / $cap * 100)) : null; ?>
     <div class="<?= $cap && $x['inside'] >= $cap ? 'warn' : '' ?>"><span><i class="zdot" style="background:<?= e($x['color'] ?: '#E0156F') ?>"></i><?= e($x['name']) ?></span><b><?= (int)$x['inside'] ?><?= $cap ? '<small> / ' . $cap . '</small>' : '' ?></b>
-      <?php if ($pct !== null): ?><div class="pmeter"><i style="width:<?= $pct ?>%;background:<?= $pct >= 90 ? '#ff453a' : e($x['color'] ?: '#E0156F') ?>"></i></div><?php endif; ?>
+      <?php if ($pct !== null): ?><div class="pmeter"><i style="width:<?= $pct ?>%;background:<?= $pct >= 90 ? '#C62A3A' : e($x['color'] ?: '#E0156F') ?>"></i></div><?php endif; ?>
       <small><?= (int)$st['ins'] ?> entrées · <?= (int)$st['outs'] ?> sorties · <?= (int)$st['denied'] ?> refus</small></div>
   <?php endforeach; ?>
   <?php if (!$zones): ?><div><span>Zones</span><b>0</b><small>crée ta première zone ci-dessous</small></div><?php endif; ?>
