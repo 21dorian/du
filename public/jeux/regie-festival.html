@@ -6529,10 +6529,17 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     var box = [], brac = []; for (var c = 0; c < Math.min(3, b.box || 0); c++) box.push([[boothX(-1, c), pre + 1.7], [boothX(-1, c), pre + 6]]);
     return { bars: bars, heras: heras, lanes: lanes, alley: alley, main: lanes, spec: spec, box: box, brac: brac, tail: [genC, aEnd], head: [genC, 6.8], mouth: [0, aEnd + 3.5], throat: [genC, pre], boothX: boothX, genL: genL, genR: genR, side: -1, AW: AW, aEnd: aEnd, L1: L1, exitA: exitA, exitPt: exitPt, long: long };
   };
+  // places dans l'allée d'attente (colonnes de personnes entre les Heras) et contenance ; une silhouette = 8 personnes
+  Sim.alleyGrid = function (Q) { var hv = Q.AW >= 7 ? 2 : 1, w = Q.AW / hv, per = Math.max(2, Math.floor((w - 0.7) / 0.92)), c0 = (Q.genL + Q.genR) / 2, cols = []; for (var h = 0; h < hv; h++) for (var i = 0; i < per; i++) cols.push(c0 - Q.AW / 2 + w * h + w / 2 + (i - (per - 1) / 2) * 0.92); var d0 = Q.throat[1] + 1.1, d1 = Q.long ? Q.aEnd - 4.4 : Q.aEnd; return { cols: cols, d0: d0, rows: Math.max(3, Math.floor((d1 - d0) / 0.9)) }; };
+  Sim.alleyCap = function (ev, b) { var G = Sim.entryGeo(ev, b), g = Sim.alleyGrid(Sim.queueLayout(b, G, I0kinds(b, G.lanes))); return g.cols.length * g.rows * 8; };
+  // ordre d'ouverture des couloirs : un côté femmes, un côté hommes, en alternance (rang de chaque couloir)
+  Sim.laneRank = function (i, n) { var h = Math.ceil(n / 2); return i < h ? i * 2 : (i - h) * 2 + 1; };
+  Sim.LANEQ = 8; // silhouettes par couloir de fouille
+  Sim.REG = { auto: ["Automatique", "le chef d'entrée choisit"], libre: ["Libre", "tout le monde avance, bousculade possible"], filtre: ["Filtrage", "on ne laisse passer que ce que la fouille absorbe"], vagues: ["Par vagues", "arrêt puis relâche : moins de pression, un peu plus lent"] };
   // point d'arrivée du public (bout de l'allée, côté passage piéton) et point de départ des sorties
   Sim.tailA = function (b, G) { return Sim.queueLayout(b, G, I0kinds(b, G.lanes)).tail[0]; };
   Sim.queueSide = function () { return -1; };
-  Sim.entryMouth = function (ev, b) { var G = Sim.entryGeo(ev, b), Q = Sim.queueLayout(b, G, I0kinds(b, G.lanes)); return G.P(Q.long ? Q.tail[0] + (Math.random() - 0.5) * Q.AW * 0.6 : Q.tail[0], Q.long ? Q.aEnd - 3 : Q.aEnd); };
+  Sim.entryMouth = function (ev, b) { var G = Sim.entryGeo(ev, b), Q = Sim.queueLayout(b, G, I0kinds(b, G.lanes)); return G.P(Q.long ? (Math.random() - 0.5) * 5 : Q.tail[0], Q.long ? Q.aEnd + 4.9 : Q.aEnd); };
   Sim.entryExitPt = function (ev, b) { var G = Sim.entryGeo(ev, b), Q = Sim.queueLayout(b, G, I0kinds(b, G.lanes)); return G.P(Q.exitPt[0], Q.exitPt[1]); };
   function I0kinds(b, lanes) { var sep = b.sep || {}, kinds = [], n = 0; for (var i = 0; i < lanes; i++) kinds.push("std"); if (sep.vip) kinds[n++] = "vip"; if (sep.pmr) kinds[n++] = "pmr"; if (sep.press) kinds[n++] = "press"; if (sep.camp) kinds[n++] = "camp"; if (sep.exit) kinds[lanes - 1] = "exit"; return kinds; }
   // segments de barrières des abords d'une entrée, en coordonnées du monde (pour la circulation des piétons)
@@ -8149,6 +8156,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     var r = Math.min(palpCap, scanCap) * (e.mode === "std" ? 1 : 0.75) * pref * readiness() * (S.ev.minors && S.ev.minors.ageBracelet ? 0.97 : 1);
     if (!(b.sep && b.sep.exit)) r *= clamp(1 - e.out / Math.max(1, r * 3), 0.6, 1);
     if (e.slow > 0 && e.Q > 0) r *= clamp(1 - e.slow / e.Q * 0.5, 0.6, 1);
+    if ((e.zone || 0) > lanes * Sim.LANEQ * 8 * 1.2) r *= 0.86; // bousculade devant les tables
     if (e.pre > 0 && e.Q > 0) r *= 1 + 0.45 * clamp(e.pre / e.Q, 0, 1);
     return r;
   };
@@ -8208,7 +8216,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   function crossesRoad(a, b) { var rz = Sim.roadZ(S.ev); return (a - rz) * (b - rz) < 0; }
   function entryFor(x, z) {
     if (S.pushEntry && S.pushEntry.until > S.t && Math.random() < 0.8 * pushEff()) { var pb = Sim.find(S.ev, S.pushEntry.id); if (pb && S.entries[pb.id] && !S.entries[pb.id].closed) return pb; }
-    var ents = Sim.entriesOf(S.ev).filter(function (b) { return !S.entries[b.id].closed && !D.BT[b.k].campOnly; }); if (!ents.length) ents = Sim.entriesOf(S.ev).filter(function (b) { return !D.BT[b.k].campOnly; }); if (!ents.length) return null;
+    var ents = Sim.entriesOf(S.ev).filter(function (b) { return !S.entries[b.id].closed && S.entries[b.id].exitT == null && !D.BT[b.k].campOnly; }); if (!ents.length) ents = Sim.entriesOf(S.ev).filter(function (b) { return !D.BT[b.k].campOnly; }); if (!ents.length) return null;
     var best = null, bd = 1e9; ents.forEach(function (b) { var p = Sim.gatePoint(S.ev, b, 1, 4), w = F.entryWait(b.id) * WALK * 0.3, d = Math.hypot(p[0] - x, p[1] - z) + w; if (d < bd) { bd = d; best = b; } }); return best;
   }
   F.entryFor = entryFor;
@@ -8444,6 +8452,31 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     });
     S.walk = keep;
   }
+  // flux d'une entrée : allée d'attente → pré-filtrage → couloirs de fouille. La fouille ne prend que ce que le pré-filtrage laisse passer.
+  function regMode(E, b) { var m = E.reg || b.reg || "auto"; return m === "auto" ? E.regN || "filtre" : m; }
+  F.regMode = function (id) { return regMode(S.entries[id], Sim.find(S.ev, id)); };
+  F.flowInfo = function (id) { var E = S.entries[id], b = Sim.find(S.ev, id); return { alley: Math.max(0, E.Q - (E.zone || 0)), zone: E.zone || 0, cap: E.acap || Sim.alleyCap(S.ev, b), press: E.press || 0, over: E.over || 0, mode: regMode(E, b), gate: E.gate !== false }; };
+  F.pushBack = function (id) { var E = S.entries[id]; if (E.back > S.t) return false; E.back = S.t + 4; L.log("Pré-filtrage : les stadiers font reculer la file de quelques mètres pour redonner de l'air.", "a", "Accueil"); return true; };
+  function flowStep(E, b, gm, closed, r) {
+    var e = S.ev, nE = Math.max(1, Object.keys(S.entries).length), zc = Math.max(1, E.lanes) * Sim.LANEQ * 8; if (E.capV !== b.x + "," + b.z + "," + Sim.venue(e).D || !E.acap) { E.capV = b.x + "," + b.z + "," + Sim.venue(e).D; E.acap = Sim.alleyCap(e, b); }
+    if (E.zone == null) E.zone = Math.min(E.Q, zc); E.zone = clamp(E.zone, 0, E.Q);
+    var al = E.Q - E.zone, occ = al / E.acap, sel = E.reg || b.reg || "auto"; E.press = E.press || 0;
+    if (sel === "auto") { if (E.press > 45 || occ > 0.8) E.regN = "vagues"; else if (E.press < 25 && occ < 0.45) E.regN = "filtre"; }
+    var m = regMode(E, b), lim = m === "libre" ? zc * 1.45 : zc, back = E.back > S.t, stew = clamp(S.staff.stewards / nE / (2 + E.lanes / 4), 0, 1);
+    if (m === "vagues") { if (E.gate !== false && (E.zone >= zc * 0.95 || al < 1)) E.gate = al < 1; else if (E.gate === false && E.zone <= zc * 0.4) E.gate = true; } else E.gate = true;
+    if (closed || back) E.gate = false;
+    if (E.gate) E.zone += Math.min(al, Math.max(0, lim - E.zone), (60 + r * 2.2) * (0.6 + 0.4 * stew) * gm);
+    al = E.Q - E.zone; occ = al / E.acap; E.over = Math.max(0, al - E.acap);
+    // pression : densité dans l'allée, attente bloquée, manque de stadiers ; les vagues et le recul la font tomber
+    var tgt = clamp(100 * Math.pow(Math.min(1.25, occ), 1.4) * 0.72 * { libre: 1.2, filtre: 1, vagues: 0.66 }[m] * (1.3 - 0.35 * stew) * (closed || r < 1 ? 1.3 : 1) * (back ? 0.45 : 1) + (m === "libre" && E.zone > zc * 1.2 ? 18 : 0), 0, 100);
+    E.press += (tgt - E.press) * Math.min(1, (back ? 0.4 : 0.12) * gm); if (S.closing || S.evac) return;
+    var nm = Sim.entryName ? Sim.entryName(b) : D.BT[b.k].n, p = Sim.gatePoint(e, b, 1, 24);
+    if (E.press > 60 && !(E.pw > S.t)) { E.pw = S.t + 45; L.log("Pré-filtrage, « " + nm + " » : ça se resserre dans l'allée (pression " + Math.round(E.press) + "). Ouvre des couloirs, passe par vagues ou fais reculer la file.", "a", "Accueil"); }
+    if (E.over > 80 && !(E.ow > S.t)) { E.ow = S.t + 60; L.log("La file de « " + nm + " » dépasse l'allée et s'étire sur l'esplanade.", "a", "Accueil"); }
+    if (E.press > 70 && Math.random() < 0.05 * (E.press - 70) / 30 * gm) spawnMed(p, nm);
+    if (E.press > 86 && Math.random() < 0.05 * gm) { var n = Math.min(al, rnd(30, 90)); E.Q -= n; E.cum = (E.cum || 0) + n; S.pop.inside += n; S.pop.fraudIn += n * 0.35; E.press -= 35; S.sat -= 1; L.log("Mouvement de foule à « " + nm + " » : le pré-filtrage cède, " + Math.round(n) + " personnes passent sans fouille.", "r", "Sécu"); }
+  }
+  function spawnMed(p, nm) { Sim.spawnInc("med", p[0] + rnd(-3, 3), p[1] + rnd(-2, 2), 20, {}); L.log("Malaise dans la file de « " + nm + " », les gens sont trop serrés.", "r", "Secours"); }
   function entriesStep(gm) {
     var e = S.ev, passed = 0, boxR = S.staff.boxOffice / Math.max(1, Object.keys(S.entries).length), bracR = S.staff.bracelet / Math.max(1, Object.keys(S.entries).length), bracTot = Object.keys(S.entries).reduce(function (a, k) { return a + S.entries[k].bracQ; }, 0), nEnt = Math.max(1, Object.keys(S.entries).length);
     Object.keys(S.entries).forEach(function (id) {
@@ -8459,7 +8492,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
         [["vipQ", "vip"], ["pmrQ", "pmr"], ["pressQ", "press"], ["campQ", "camp"]].forEach(function (q) { if (b.sep && b.sep[q[1]] && E[q[0]] > 0) { var m = Math.min(E[q[0]], (q[1] === "camp" ? 9 : 6) * gm); E[q[0]] -= m; S.pop.inside += m; passed += m; } });
       }
       // portiques : pré-filtrage, palpation puis scan
-      var r = Sim.laneRate(id) * (e.price ? 1 : 1.5); if (D.BT[b.k].campOnly) r = Math.max(r, (S.staff.campSecu > 0 ? 26 : 18) * readiness()); var pass = closed ? 0 : Math.min(E.Q, r * gm), fs = E.Q > 0 ? E.fake / E.Q : 0, fk = pass * fs, caught = fk * (E.mode === "std" ? 0.6 : 0.95) * (e.rfid ? 1.3 : 1);
+      var r = Sim.laneRate(id) * (e.price ? 1 : 1.5); if (D.BT[b.k].campOnly) r = Math.max(r, (S.staff.campSecu > 0 ? 26 : 18) * readiness()); if (!D.BT[b.k].campOnly) flowStep(E, b, gm, closed, r); var pass = closed ? 0 : Math.min(D.BT[b.k].campOnly ? E.Q : E.zone, r * gm); if (E.zone != null) E.zone = Math.max(0, E.zone - pass); E.cum = (E.cum || 0) + pass; var fs = E.Q > 0 ? E.fake / E.Q : 0, fk = pass * fs, caught = fk * (E.mode === "std" ? 0.6 : 0.95) * (e.rfid ? 1.3 : 1);
       caught = Math.min(caught, fk); E.slow = Math.max(0, E.slow - pass * (E.Q > 0 ? E.slow / E.Q : 0)); E.pre = Math.max(0, (E.pre || 0) - pass * (E.Q > 0 ? (E.pre || 0) / E.Q : 0)); E.Q -= pass; E.fake = Math.max(0, E.fake - fk);
       S.pop.inside += pass - caught; S.pop.fraudIn += fk - caught; S.pop.fraudStop += caught; passed += pass - caught; E.inRate += ((pass - caught) / gm - E.inRate) * Math.min(1, 0.15 * gm);
       // objets saisis à la fouille
@@ -8481,7 +8514,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     S.lastPassed = passed;
   }
   // fin de journée : les stadiers démontent le serpentin et la fouille, tous les couloirs servent à sortir
-  Sim.entryToExit = function (id, auto) { var E = S.entries[id], b = Sim.find(S.ev, id); if (!E || E.exitT != null) return false; E.exitT = S.t; Sim.buildNav(S.ev, S); L.log((auto ? "" : "Sur ton ordre, ") + "les stadiers démontent le serpentin de " + Sim.bName(b, S.ev) + " : l'entrée passe en sortie.", "i", "Accueil"); return true; };
+  Sim.entryToExit = function (id, auto) { var E = S.entries[id], b = Sim.find(S.ev, id); if (!E || E.exitT != null) return false; E.exitT = S.t; var oth = Sim.entriesOf(S.ev).filter(function (o) { var x = S.entries[o.id]; return o.id !== id && !D.BT[o.k].campOnly && x && !x.closed && x.exitT == null; })[0]; if (oth && E.Q > 0) { S.entries[oth.id].Q += E.Q; S.entries[oth.id].slow += E.slow; S.entries[oth.id].fake += E.fake; E.Q = E.zone = E.slow = E.fake = 0; }  Sim.buildNav(S.ev, S); L.log((auto ? "" : "Sur ton ordre, ") + "les stadiers démontent le serpentin de " + Sim.bName(b, S.ev) + " : l'entrée passe en sortie.", "i", "Accueil"); return true; };
   function exitStep(gm) { var e = S.ev, t = S.t, endT = e.close * 60;
     if (Sim.endWalk() > 0 && !S.warned["endWalk" + S.day]) { S.warned["endWalk" + S.day] = 1; L.log("Les équipes ferment la route et posent les barrières du cheminement de sortie vers la gare routière et les parkings.", "i", "Transports"); }
     if (S.closing && t > endT + 25 && S.ev.days === S.day + 1 && !S.warned["tear" + S.day]) { S.warned["tear" + S.day] = 1; L.log("Démontage : les food trucks repartent, les équipes descendent écrans et son, les semi-remorques arrivent.", "i", "Logistique"); }
@@ -9867,6 +9900,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     // pré-filtrage à la sortie de l'entonnoir (portique : billet prêt, sacs ouverts), agents de part et d'autre
     var th = Q.throat, preG = new THREE.Group(); g.add(preG); serp.push(preG); [-1, 1].forEach(function (s) { cyl(0.08, 0.08, 3.2, alu, th[0] + s * Q.AW / 2, 1.6, L(th[1]), preG, 6); staffFig(preG, th[0] + s * (Q.AW / 2 - 0.9), L(th[1] - 0.4), 0xE8E36A, Math.PI, 0); }); box(Q.AW, 0.15, 0.15, alu, th[0], 3.2, L(th[1]), preG, false);
     signPanel(preG, [{ t: "PRÉ-FILTRAGE", c: "#111", s: 26 }, { t: "billet prêt · sacs ouverts", c: "#333", s: 18 }], Math.min(Q.AW - 0.4, 4), 0.9, th[0], 2.6, L(th[1]) + 0.1, { bg: "#FFD23A" });
+    var gate = new THREE.Group(); preG.add(gate); box(Q.AW - 0.3, 0.12, 0.05, own(0xFF3D52, 0xFF3D52, 0.35, 0.6), th[0], 1.0, L(th[1] + 0.35), gate, false); box(Q.AW - 0.3, 0.06, 0.04, own(0xf3f1ea, 0, 0, 0.6), th[0], 0.6, L(th[1] + 0.35), gate, false); for (var gs = 0; gs < 3; gs++) staffFig(gate, th[0] + (gs - 1) * Q.AW * 0.27, L(th[1] - 0.25), 0xE8E36A, 0, 0); gate.visible = false;
     // signalétique de l'allée et du couloir de sortie
     if (Q.long) { var mo = Q.mouth; [-1, 1].forEach(function (s) { cyl(0.07, 0.07, 3.6, alu, mo[0] + s * 4.6, 1.8, L(Q.aEnd + 2.5), g, 6); }); box(9.4, 1.1, 0.15, dark, mo[0], 3.4, L(Q.aEnd + 2.5), g, false); signPanel(g, [{ t: "ENTRÉE FESTIVAL", c: "#fff", s: 30 }], 9.0, 0.95, mo[0], 3.4, L(Q.aEnd + 2.5) + 0.09, { bg: "#16171d", glow: true }); }
     if (Q.exitA != null) { var ep = Q.exitPt; signPanel(g, [{ t: "SORTIE", c: "#fff", s: 30 }, { t: "pas de retour", c: "#fff", s: 16 }], 3, 1.0, ep[0], 2.6, L(ep[1]), { bg: "#1f9d4a" }); cyl(0.06, 0.06, 2.1, alu, ep[0], 1.05, L(ep[1]) - 0.1, g, 6); }
@@ -9886,7 +9920,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     if (lanes >= 8) { var pv = new THREE.Group(); pv.position.set(SW / 2 + 9, 0, L(14.5)); g.add(pv); box(1.9, 1.9, 4.6, std(0x1e3a8a, 0, 0, 0.4), 0, 1.15, 0, pv); box(1.92, 0.35, 4.62, std(0xf3f1ea), 0, 1.0, 0, pv, false); box(1.6, 0.6, 2.2, own(0x1a2430, 0x203040, 0.3, 0.1), 0, 1.75, 0.6, pv, false); box(0.9, 0.18, 0.3, own(0x3b82ff, 0x3b82ff, 0.8), 0, 2.2, 0.8, pv, false); [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(function (w) { var wh = cyl(0.38, 0.38, 0.3, std(0x111111), w[0] * 0.95, 0.38, w[1] * 1.5, pv, 10); wh.rotation.z = Math.PI / 2; }); staffFig(pv, -1.6, 1.4, 0x1e3a8a, Math.PI / 2, 0); staffFig(pv, -1.6, -0.2, 0x1e3a8a, Math.PI / 2, 0); }
     // éclairage de nuit : projecteur au-dessus de la fouille
     var flood = new THREE.PointLight(0xfff0d8, 0, Math.max(22, SW * 1.1), 1.6); flood.position.set(0, 6, L(4)); g.add(flood);
-    return { lanes: lights, kinds: kinds, staff: staff, booths: booths, arch: arch, flood: flood, LW: LW, serp: serp, outG: outG, carriers: carriers, Q: Q, L0: L(0), SW: SW };
+    return { lanes: lights, kinds: kinds, staff: staff, booths: booths, arch: arch, flood: flood, gate: gate, nStd: nStd, LW: LW, serp: serp, outG: outG, carriers: carriers, Q: Q, L0: L(0), SW: SW };
   }
   // ================================================================ bâtiments réalistes (maquette) : scènes, chapiteau, barnums, bars, services, logistique
   var TEXC = {};
@@ -10297,8 +10331,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
       if (T.entry && S && S.entries[id]) { var en = S.entries[id], ri = 0, li = 0;
         var exF = en.exitT != null ? Math.min(1, (S.t - en.exitT) / 20) : 0;
         if (P.serp) { var ns = P.serp.length, gone = Math.floor(ns * exF); P.serp.forEach(function (o, si) { o.visible = si >= gone; }); P.outG.visible = exF > 0; if (exF > 0 && exF < 1) P.carriers.forEach(function (cg, ci) { var u = (clock * 0.12 + ci / 3) % 1, a = u < 0.5 ? u * 2 : 2 - u * 2; cg.visible = true; cg.position.set(-P.Q.side * (P.SW / 2 + 3.2) * a + (1 - a) * P.Q.side * 2, 0, P.L0 + 10 + ci * 2.6); }); else P.carriers.forEach(function (cg) { cg.visible = false; }); }
-        P.staff.forEach(function (sf) { var kd = sf.kind; if (kd === "exit") return; var open = !en.closed && !S.evac && !S.closing && exF === 0 && (kd !== "std" || ri++ < en.lanes), m = P.lanes[li++]; if (m) { var lc = S.evac || exF > 0 ? 0x3CCB6C : open ? (kd === "std" ? 0x3CCB6C : 0xC9A227) : 0xFF3D52; m.color.setHex(lc); m.emissive.setHex(lc); } if (sf.palp) sf.palp.visible = open; if (sf.scan) sf.scan.visible = open && !!ev.price; });
-        var wq = F.entryWait(id); if (exF > 0) { al = exF < 1 ? "DÉMONTAGE · SORTIE" : "SORTIE"; alC = "#3CCB6C"; } else if (en.Q > 40 || en.closed) { al = en.closed ? "FERMÉE · " + Math.round(en.Q) + " dehors" : Math.round(en.Q) + " en file · " + (wq >= 999 ? "bloquée" : Math.round(wq) + " min"); alC = en.closed || wq > 20 ? "#FF3D52" : wq > 10 ? "#FFB020" : "#3CCB6C"; }
+        if (P.gate) P.gate.visible = en.gate === false && en.Q > 8 && exF === 0;
+        P.staff.forEach(function (sf) { var kd = sf.kind; if (kd === "exit") return; var open = !en.closed && !S.evac && !S.closing && exF === 0 && (kd !== "std" || Sim.laneRank(ri++, P.nStd) < en.lanes), m = P.lanes[li++]; if (m) { var lc = S.evac || exF > 0 ? 0x3CCB6C : open ? (kd === "std" ? 0x3CCB6C : 0xC9A227) : 0xFF3D52; m.color.setHex(lc); m.emissive.setHex(lc); } if (sf.palp) sf.palp.visible = open; if (sf.scan) sf.scan.visible = open && !!ev.price; });
+        var wq = F.entryWait(id); if (exF > 0) { al = exF < 1 ? "DÉMONTAGE · SORTIE" : "SORTIE"; alC = "#3CCB6C"; } else if (en.Q > 40 || en.closed) { if (en.press > 70 && !en.closed) { al = "PRESSION " + Math.round(en.press) + " · " + Math.round(en.Q) + " en file"; alC = "#FF3D52"; } else al = en.closed ? "FERMÉE · " + Math.round(en.Q) + " dehors" : Math.round(en.Q) + " en file · " + (wq >= 999 ? "bloquée" : Math.round(wq) + " min"); if (!(en.press > 70)) alC = en.closed || wq > 20 ? "#FF3D52" : wq > 10 ? "#FFB020" : "#3CCB6C"; }
         blockAt(e, en.closed && !S.evac, ev); }
       if (T.exit && P.leafs) { var open2 = S ? S.exits[id] && S.exits[id].open : false; P.leafs.forEach(function (lf) { var tgt = open2 ? lf.s * -1.4 : 0; lf.p.rotation.y += (tgt - lf.p.rotation.y) * Math.min(1, dt * 3); }); P.sign.material.emissiveIntensity = open2 ? 1.2 + 0.5 * Math.sin(clock * 6) : 0.6; if (S && S.evac && S.evac.doors && S.evac.doors[id] && S.evac.doors[id].q > 50) { al = Math.round(S.evac.doors[id].q) + " à la sortie"; alC = S.evac.doors[id].q / S.evac.doors[id].rate > 5 ? "#FF3D52" : "#FFB020"; } else if (open2) { al = "OUVERTE"; alC = "#3CCB6C"; } }
       if (T.gen && S && S.gens[id]) { var gg2 = S.gens[id]; P.lamp.material.color.setHex(!gg2.ok ? 0xFF3D52 : gg2.warn ? 0xFFB020 : 0x3CCB6C); P.lamp.material.emissive.setHex(!gg2.ok ? 0xFF3D52 : gg2.warn ? 0xFFB020 : 0x3CCB6C); P.smoke.material.opacity = gg2.ok ? 0.15 + gg2.load * 0.2 : 0; P.smoke.position.y = 3.6 + ((clock * 0.6) % 2); if (!gg2.ok) { al = "EN PANNE · " + (gg2.cause || ""); alC = "#FF3D52"; } else if (gg2.warn) { al = gg2.fuel < 60 ? "GASOIL " + Math.round(gg2.fuel) + " L" : "SURCHAUFFE " + Math.round(gg2.load * 100) + " %"; alC = "#FFB020"; } }
@@ -10607,10 +10642,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     qpool = makeBodyPool(NQ); for (var k = 0; k < NQ; k++) hide(qpool, k);
     // lampes de téléphone levées pendant les concerts, la nuit
     var pg = new THREE.BufferGeometry(); phonePos = new Float32Array(NPH * 3); for (var q = 0; q < NPH; q++) phonePos[q * 3 + 1] = -50; pg.setAttribute("position", new THREE.BufferAttribute(phonePos, 3)); phones = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xeaf2ff, size: 0.42, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })); phones.frustumCulled = false; I.crowdG.add(phones);
-    flush(crowd); flush(walkers); flush(qpool);
+    gpool = makeBodyPool(NG); for (var gk = NG - 1; gk >= 0; gk--) { hide(gpool, gk); gfree.push(gk); }
+    flush(crowd); flush(walkers); flush(qpool); flush(gpool);
   };
-  W.recolorCrowd = function (month) { var cold = D.CLIMATE.t[month] < 10; [crowd, walkers, qpool].forEach(function (P) { for (var i = 0; i < P.n; i++) { tmpC.setHex(clothColor(cold)); P.torso.setColorAt(i, tmpC); var armC = new THREE.Color(); P.armL.getColorAt(i, armC); var wasBare = Math.abs(armC.r - armC.g) > 0.08 && armC.r > armC.b + 0.08 && Math.random() < 0.9; if (cold || !wasBare) { P.armL.setColorAt(i, tmpC); P.armR.setColorAt(i, tmpC); } if (cold && P.cap) P.acc[i] = Math.random() < 0.3 ? 2 : P.acc[i]; } ["torso", "armL", "armR"].forEach(function (k) { P[k].instanceColor.needsUpdate = true; }); }); };
-  W.resetCrowd = function () { people.forEach(function (p, i) { p.vis = false; p.g = null; p.leave = false; p.door = null; p.out = false; p.hid = true; hide(crowd, i); }); wpeople.forEach(function (p, i) { p.vis = false; p.hid = true; hide(walkers, i); }); for (var k = 0; k < NQ; k++) hide(qpool, k); qpool.lastN = 0; flush(crowd); flush(walkers); flush(qpool); if (traffic) traffic.forEach(function (m) { m.count = 0; }); seenWalk = {}; fieldsReady = false; crowdT = 9; };
+  W.recolorCrowd = function (month) { var cold = D.CLIMATE.t[month] < 10; [crowd, walkers, qpool, gpool].forEach(function (P) { for (var i = 0; i < P.n; i++) { tmpC.setHex(clothColor(cold)); P.torso.setColorAt(i, tmpC); var armC = new THREE.Color(); P.armL.getColorAt(i, armC); var wasBare = Math.abs(armC.r - armC.g) > 0.08 && armC.r > armC.b + 0.08 && Math.random() < 0.9; if (cold || !wasBare) { P.armL.setColorAt(i, tmpC); P.armR.setColorAt(i, tmpC); } if (cold && P.cap) P.acc[i] = Math.random() < 0.3 ? 2 : P.acc[i]; } ["torso", "armL", "armR"].forEach(function (k) { P[k].instanceColor.needsUpdate = true; }); }); };
+  W.resetCrowd = function () { people.forEach(function (p, i) { p.vis = false; p.g = null; p.leave = false; p.door = null; p.out = false; p.hid = true; hide(crowd, i); }); wpeople.forEach(function (p, i) { p.vis = false; p.hid = true; hide(walkers, i); }); for (var k = 0; k < NQ; k++) hide(qpool, k); qpool.lastN = 0; dropFlows(); flush(gpool); flush(crowd); flush(walkers); flush(qpool); if (traffic) traffic.forEach(function (m) { m.count = 0; }); seenWalk = {}; fieldsReady = false; crowdT = 9; };
 
   // ================================================================ groupes de destination à l'intérieur du site
   var groups = [], gIndex = {}, crowdT = 9, fieldsReady = false, navVer = -1;
@@ -10797,12 +10833,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   function pathLen(p) { var s = 0; for (var i = 0; i < p.length - 1; i++) s += Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]); return s; }
   // files de chaque entrée (en coordonnées du monde), d'après le même plan que les barrières posées
   function buildQueueGeom(S) {
-    var ev = S.ev; qLines = {};
+    var ev = S.ev; qLines = {}; dropFlows();
     Sim.entriesOf(ev).forEach(function (b) {
       var G = Sim.entryGeo(ev, b), kinds = I.entryKinds(b, G.lanes), Q = Sim.queueLayout(b, G, kinds), spec = {};
       Object.keys(Q.spec).forEach(function (k) { spec[k] = toWorld(G, Q.spec[k]); });
       var lanes = kinds.map(function (k, i) { return { k: k, a: -G.SW / 2 + (i + 0.5) * G.LW, ph: Math.random() }; });
-      qLines[b.id] = { G: G, alley: Q.alley.map(function (p) { return toWorld(G, p); }), main: Q.main.map(function (p) { return toWorld(G, p); }), spec: spec, box: Q.box.map(function (p) { return toWorld(G, p); }), brac: Q.brac.map(function (p) { return toWorld(G, p); }), lanes: lanes, inward: Math.atan2(-G.n[0], -G.n[1]) };
+      qLines[b.id] = { G: G, alley: Q.alley.map(function (p) { return toWorld(G, p); }), main: Q.main.map(function (p) { return toWorld(G, p); }), spec: spec, box: Q.box.map(function (p) { return toWorld(G, p); }), brac: Q.brac.map(function (p) { return toWorld(G, p); }), lanes: lanes, Q: Q, inward: Math.atan2(-G.n[0], -G.n[1]) };
     });
     qVer = I.layoutVer;
   }
@@ -10839,20 +10875,65 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     var count = Math.max(0, Math.min(NQ - qn - 50, n)), gap = 0.62; put(ovPath, count, gap);
     var tp = along(ovPath, count * gap + 1.2); ovG.userData.tail.position.set(tp[0], 0, tp[1]); ovG.userData.tail.rotation.y = tp[2]; I.busTail = [tp[0], tp[1]];
   }
+  // Files d'entrée : chaque silhouette garde sa place dans une colonne, avance quand la place devant se libère, passe le pré-filtrage,
+  // choisit le couloir le plus court, se fait fouiller, scanne son billet et entre. Le débit suit exactement la simulation.
+  var NG = 1300, gpool = null, gfree = [], flows = {}, ordN = 0;
+  function gNew(a, d) { if (!gfree.length) return null; return { id: gfree.pop(), a: a, d: d, o: ordN++, fem: Math.random() < 0.5, j: Math.random(), j2: Math.random(), ph: Math.random() * 6, sp: 0.85 + Math.random() * 0.3, w: 0, dir: null, mv: false }; }
+  function gFree(g) { hide(gpool, g.id); gfree.push(g.id); }
+  function dropFlows() { Object.keys(flows).forEach(function (id) { var f = flows[id]; f.cols.concat(f.lq, [f.srv, f.out]).forEach(function (l) { l.forEach(gFree); }); Object.keys(f.lines).forEach(function (k) { f.lines[k].forEach(gFree); }); }); flows = {}; }
+  W._flows = function () { return flows; };
+  function toward(g, a, d, step) { var da = a - g.a, dd = d - g.d, l = Math.hypot(da, dd); g.mv = l > 0.05; if (l <= step || l < 0.01) { g.a = a; g.d = d; return true; } g.a += da / l * step; g.d += dd / l * step; g.va = da / l; g.vd = dd / l; return false; }
+  function poseG(G, g, face, dt, arms, sway, v) {
+    var p = G.P(g.a, g.d + (sway || 0)), dir = g.mv ? Math.atan2(G.along[0] * g.va + G.n[0] * g.vd, G.along[1] * g.va + G.n[1] * g.vd) : face; g.dir = g.dir == null ? dir : turnTo(g.dir, dir, dt); if (g.mv) g.ph += Math.min(0.5, v * dt * 3.2);
+    pose(gpool, g.id, p[0], p[1], g.dir, g.mv ? Math.sin(g.ph) * 0.5 : 0, arms || 0, g.mv ? Math.abs(Math.sin(g.ph)) * 0.03 : 0); }
+  function drawFlow(id, e, Lq, S, clock, dt) {
+    var G = Lq.G, Q = Lq.Q, f = flows[id], gr, init = false, std = Lq.lanes.filter(function (l) { return l.k === "std"; }), conv = e.exitT != null;
+    if (!f) { gr = Sim.alleyGrid(Q); f = flows[id] = { gr: gr, cols: gr.cols.map(function () { return []; }), lq: std.map(function () { return []; }), srv: [], out: [], lines: {}, cum: e.cum || 0, cred: 0, sd: 1, ova: [] }; init = true;
+      // débordement du côté de l'esplanade qui est libre
+var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 110; a += 0.85) { var pt = G.P(-a * sd, Q.aEnd + 2.1), hit = S.ev.layout.some(function (b) { var bf = Sim.visFp(b); return pt[0] > bf.x0 - 1.7 && pt[0] < bf.x1 + 1.7 && pt[1] > bf.z0 - 1.7 && pt[1] < bf.z1 + 1.7; }); if (hit) { if (a < 32) n++; } else L.push(a); } return { L: L, n: n }; }); f.sd = side[1].n < side[0].n ? -1 : 1; f.ova = side[f.sd < 0 ? 1 : 0].L; }
+    var sd = f.sd;
+    gr = f.gr; var sm = W.speedMul == null ? 1 : W.speedMul, v = sm > 0 ? Math.max(2.4, Math.min(20, 24 * (W.gps || 0.4) * sm)) : 0, nC = f.cols.length, nL = std.length, closed = e.closed || S.evac || S.closing || conv, open = closed ? 0 : Math.min(nL, e.lanes || 0), mode = Sim.F.regMode(id), capL = Sim.LANEQ + (mode === "libre" ? 4 : 0), i, k, c, g;
+    f.cred = Math.min(8, f.cred + Math.max(0, (e.cum || 0) - f.cum) / PER); f.cum = e.cum || 0;
+    // fin de fouille : la personne prête depuis le plus longtemps passe au scan
+    while (f.cred >= 1) { var bk = -1, bw = -1; for (k = 0; k < nL; k++) { g = f.lq[k][0]; if (g && g.rdy && g.w > bw) { bw = g.w; bk = k; } } if (bk < 0 && f.cred > 4) for (k = 0; k < nL; k++) if (f.lq[k].length) { bk = k; break; } if (bk < 0) break; g = f.lq[bk].shift(); g.st = 0; g.w = 0; g.la = std[bk].a; f.srv.push(g); f.cred--; }
+    function shortCol() { var b = 0; for (var q = 1; q < nC; q++) if (f.cols[q].length < f.cols[b].length) b = q; return b; }
+    var hf = Math.ceil(nL / 2);
+    function shortLane(max, g) { var b = -1; for (var q = 0; q < nL; q++) if (Sim.laneRank(q, nL) < open && (open < 2 || (q < hf) === g.fem) && f.lq[q].length < max && (b < 0 || f.lq[q].length < f.lq[b].length)) b = q; return b; }
+    // pré-filtrage ouvert : les premiers des colonnes partent vers le couloir le moins chargé
+    if (e.gate !== false && v > 0) for (i = 0; i < 4; i++) { var hc = -1; for (c = 0; c < nC; c++) { g = f.cols[c][0]; if (g && g.d < gr.d0 + 1.4 && shortLane(capL, g) >= 0 && (hc < 0 || g.o < f.cols[hc][0].o)) hc = c; } if (hc < 0) break; k = shortLane(capL, f.cols[hc][0]); f.lq[k].push(f.cols[hc].shift()); }
+    var cnt = 0; f.cols.forEach(function (l) { cnt += l.length; }); f.lq.forEach(function (l) { cnt += l.length; });
+    var tgt = Math.min(Math.round(e.Q / PER) + Math.floor(f.cred), nC * (gr.rows + 14) + nL * capL), df = tgt - cnt, jump = init || df > 25, mo = Q.long ? Q.aEnd + 4.6 : Q.aEnd + 3;
+    function slotD(q) { return gr.d0 + q * 0.9; }
+    function colSlot(cc, q, g) { if (Q.long && q >= gr.rows) { var ov = q - gr.rows, per4 = Math.ceil(nC / 4); var oi = ov * per4 + Math.floor(cc / 4); return [-((f.ova[oi] || 7 + oi * 0.85) + g.j * 0.2) * sd, Q.aEnd + 3.3 - (cc % 4) * 0.8]; } return [gr.cols[cc] + (g.j - 0.5) * 0.3, slotD(q) + (g.j2 - 0.5) * 0.35]; }
+    for (i = 0; i < df && (jump || i < 3); i++) { g = gNew((Math.random() - 0.5) * 6, mo + Math.random() * 1.5); if (!g) break; k = jump && e.gate !== false ? shortLane(Sim.LANEQ, g) : -1; if (k >= 0) { f.lq[k].push(g); g.a = std[k].a; g.d = f.lq[k].length < 2 ? 4.3 : 6.7 + (f.lq[k].length - 2) * 0.78; } else { c = shortCol(); f.cols[c].push(g); if (jump) { var s0 = colSlot(c, f.cols[c].length - 1, g); g.a = s0[0]; g.d = s0[1]; } } }
+    // ceux qui renoncent (ou la fermeture) repartent par le bout de l'allée ; un petit écart d'arrondi est toléré
+    if (df < -3 && f.cred < 1) for (i = 0; i < Math.min(-df - 2, 3); i++) { var lc = 0; for (c = 1; c < nC; c++) if (f.cols[c].length > f.cols[lc].length) lc = c; g = f.cols[lc].pop(); if (!g) for (k = 0; k < nL && !g; k++) if (f.lq[k].length > 1 || closed) g = f.lq[k].pop(); if (!g) break; f.out.push(g); }
+    var amp = e.press > 45 ? Math.min(0.35, (e.press - 45) / 120) : 0;
+    f.cols.forEach(function (l, cc) { l.forEach(function (g, q) { var s = colSlot(cc, q, g), ta = s[0], td = s[1], inA = !Q.long || q < gr.rows;
+      if (Q.long && inA) { if (g.a * sd < -4.2 && g.d > Q.aEnd - 3.4) { ta = -3.4 * sd; td = mo + 0.6; } else if (g.d > Q.aEnd - 3.6) { ta = gr.cols[cc]; td = Q.aEnd - 4.2; } } else if (Q.long && g.a * sd > -4.6) { ta = -5 * sd; td = mo + 0.4; }
+      // on ne double pas : on garde ses distances avec la personne de devant
+      if (q && inA && td < l[q - 1].d + 0.55 && Math.abs(l[q - 1].a - g.a) < 0.6) td = Math.max(td, l[q - 1].d + 0.62); toward(g, ta, td, v * g.sp * dt); poseG(G, g, Lq.inward + (g.j - 0.5) * 1.1 + (g.j2 > 0.86 ? 2.4 : 0), dt, 0, amp ? Math.sin(clock * 1.5 + g.d * 0.45) * amp : 0, v); }); });
+    f.lq.forEach(function (l, kk) { var a = std[kk].a; l.forEach(function (g, q) { var ta = a, td = q ? 6.7 + (q - 1) * 0.78 : 4.3, fin = false; if (g.d > Q.throat[1] + 0.2) { ta = clamp(g.a, Q.throat[0] - Q.AW / 2 + 0.6, Q.throat[0] + Q.AW / 2 - 0.6); td = Q.throat[1]; } else if (g.d > Q.L1 + 0.3 && td < Q.L1) { td = Q.L1; } else { fin = true; if (!q && g.d < 6.4) ta = a + G.LW * 0.15; }
+      var at = toward(g, ta, td, v * 0.7 * g.sp * dt); g.rdy = !q && fin && at; if (g.rdy) g.w += dt; poseG(G, g, Lq.inward, dt, g.rdy ? 0.62 : 0, 0, v); }); });
+    f.srv = f.srv.filter(function (g) { var ok; if (g.st === 0) { if (toward(g, g.la, 1.0, v * 0.6 * dt)) g.st = 1; } else if (g.st === 1) { g.mv = false; g.w += dt * Math.max(1, sm); if (g.w > 0.45) g.st = 2; } else { ok = toward(g, g.la + (g.j - 0.5) * 1.5, -5, v * 0.8 * dt); if (ok) { gFree(g); return false; } } poseG(G, g, Lq.inward, dt, 0, 0, v); return true; });
+    f.out = f.out.filter(function (g) { var td = g.d < Q.throat[1] ? Q.throat[1] : mo + 1.5, ta = td === mo + 1.5 ? (g.j - 0.5) * 6 : Q.throat[0] + (g.j - 0.5) * Q.AW * 0.7; if (toward(g, ta, td, v * dt) && td === mo + 1.5) { gFree(g); return false; } poseG(G, g, Lq.inward + Math.PI, dt, 0, 0, v); return true; });
+    // files dédiées et caisses : on avance d'un cran quand le premier est servi
+    function line(key, path, n) { var l = f.lines[key] || (f.lines[key] = []), gap = 0.74, first = !l.length; n = Math.min(n, Math.floor((pathLen(path) + 3) / gap)); while (l.length > n) gFree(l.shift()); while (l.length < n) { var g = gNew(0, 0); if (!g) break; g.s = 0.3 + l.length * gap + (first && n > 3 ? 0 : 3); l.push(g); }
+      l.forEach(function (g, q) { var t = 0.3 + q * gap, st = v * 0.4 * dt; g.mv = g.s - t > 0.03; g.s = g.mv ? Math.max(t, g.s - st) : t; if (g.mv) g.ph += Math.min(0.5, st * 3); var p = along(path, g.s); pose(gpool, g.id, p[0], p[1], p[2], g.mv ? Math.sin(g.ph) * 0.4 : 0, 0, 0); }); }
+    ["vip", "pmr", "press", "camp"].forEach(function (s) { if (Lq.spec[s]) line(s, Lq.spec[s], Math.round((e[s + "Q"] || 0) / PER)); });
+    var nb = Math.round(e.boxQ / PER); Lq.box.forEach(function (pth, x) { line("box" + x, pth, Math.ceil((nb - x) / Math.max(1, Lq.box.length))); });
+  }
   function drawQueues(S, clock, dt) {
     if (qVer !== I.layoutVer) buildQueueGeom(S);
     qn = 0; var ev = S.ev; procT += (dt || 0) * Math.min(3, Math.max(0, W.speedMul || 0));
     function put(path, count, gap) { gap = gap || 0.72; var maxN = Math.floor((pathLen(path) + 3) / gap); count = Math.min(count, maxN); for (var i = 0; i < count && qn < NQ; i++) { var p = along(path, i * gap + 0.3), j = Math.sin(clock * 0.7 + i * 1.7) * 0.06; pose(qpool, qn, p[0] + j, p[1] + j * 0.5, p[2], 0, 0, 0); qn++; } }
     Object.keys(qLines).forEach(function (id) {
       var e = S.entries[id], Lq = qLines[id]; if (!e) return; var G = Lq.G;
-      var nm = Math.round(e.Q / PER), conv = e.exitT != null; if (!conv) { var openL = Lq.main.slice(0, Math.max(1, Math.min(Lq.main.length, e.lanes || 1))), capL = Math.floor((pathLen(openL[0]) + 3) / 0.72); openL.forEach(function (pth) { var k1 = Math.min(capL, Math.ceil(nm / openL.length)); put(pth, k1); }); nm = Math.max(0, nm - capL * openL.length); var per2 = Math.ceil(nm / Math.max(1, Lq.alley.length)); Lq.alley.forEach(function (pth) { put(pth, Math.min(per2, nm)); nm -= per2; }); }
-      if (Lq.spec.vip) put(Lq.spec.vip, Math.round(e.vipQ / PER)); if (Lq.spec.pmr) put(Lq.spec.pmr, Math.round(e.pmrQ / PER)); if (Lq.spec.press) put(Lq.spec.press, Math.round(e.pressQ / PER)); if (Lq.spec.camp) put(Lq.spec.camp, Math.round((e.campQ || 0) / PER));
-      var nb = Math.round(e.boxQ / PER); Lq.box.forEach(function (pth) { put(pth, Math.ceil(nb / Math.max(1, Lq.box.length))); });
-      var nr = Math.round(e.bracQ / PER); Lq.brac.forEach(function (pth) { put(pth, Math.ceil(nr / Math.max(1, Lq.brac.length))); });
+      drawFlow(id, e, Lq, S, clock, dt || 0);
       // passage animé : fouille sous la tente (bras écartés), scan du billet sous l'arche, puis entrée sur le site
       var closed = e.closed || S.evac || S.closing, ri = 0;
       Lq.lanes.forEach(function (ln) {
-        if (ln.k === "exit") return; var open = !closed && (ln.k !== "std" || ri++ < e.lanes); if (!open) return;
+        if (ln.k === "exit" || ln.k === "std") return; var open = !closed; if (!open) return;
         var busy = ln.k === "std" ? e.Q > 1 || e.inRate > 0.5 : ln.k === "vip" ? e.vipQ > 0.5 : ln.k === "pmr" ? e.pmrQ > 0.5 : ln.k === "camp" ? (e.campQ || 0) > 0.5 : e.pressQ > 0.5; if (!busy) return;
         for (var j = 0; j < 2 && qn < NQ; j++) {
           var u = ((procT / 7) + ln.ph + j * 0.5) % 1, a = ln.a, d, arms = 0, mv = false, w;
@@ -10880,7 +10961,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
             for (var j = 0; j < 9 && qn < NQ; j++) { var f2 = (j / 9 + ph2) % 1, p4 = along(path4, f2 * pathLen(path4)); pose(qpool, qn, p4[0], p4[1], p4[2], Math.sin(procT * 9 + j) * 0.6, 0, 0); qn++; } } }); }); }
     if (S.cg && S.cg.Q > 0.5) ev.layout.forEach(function (b) { if (b.k !== "campGate") return; var n = Math.min(160, Math.round(S.cg.Q / WPER)), Td = D.BT.campGate.d, rows = 5, perRow = 18; for (var i = 0; i < n && qn < NQ; i++) { var row = Math.floor(i / perRow), col = i % perRow, lx = row % 2 ? 7.2 - col * 0.8 : -7.2 + col * 0.8, lz = -0.2 + row * 1.35; if (row >= rows) { lx = 6 + (i % 3) * 0.7; lz = Td / 2 + 1 + Math.floor((i - rows * perRow) / 3) * 0.7; } var p = Sim.localToWorld(b, lx, lz); pose(qpool, qn, p[0], p[1], (b.rot || 0) * Math.PI / 2 + Math.PI + (row < rows ? (row % 2 ? -Math.PI / 2 : Math.PI / 2) : 0), 0, 0, 0); qn++; } });
     if (S.evac && S.evac.kind === "general") { var asm = ev.layout.filter(function (b) { return b.k === "assembly"; }), outN = Math.round(Math.min(S.pop.outside || 0, 6000) / PER / 2); asm.forEach(function (a, k) { var f = Sim.fp(a), n = Math.ceil(outN / Math.max(1, asm.length)); for (var i = 0; i < n && qn < NQ; i++) { pose(qpool, qn, f.x0 + 1 + (i % 20) * ((f.x1 - f.x0 - 2) / 20), f.z0 + 1 + Math.floor(i / 20) * 0.75, Math.PI, 0, 0, 0); qn++; } }); }
-    for (var k = qn; k < (qpool.lastN || NQ); k++) hide(qpool, k); qpool.lastN = qn; flush(qpool);
+    for (var k = qn; k < (qpool.lastN || NQ); k++) hide(qpool, k); qpool.lastN = qn; flush(qpool); flush(gpool);
   }
 
   // ================================================================ équipes (unités) visibles
@@ -11892,7 +11973,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     function upd() { U.afterLayout(b); }
     function vset(fn) { var old = JSON.stringify(b); fn(); var v = Sim.validate(e, b, b.id); if (!v.ok) { var o = JSON.parse(old); Object.keys(b).forEach(function (k) { delete b[k]; }); Object.assign(b, o); U.toast(v.why); return; } upd(); }
     if (T2.entry) {
-      sec(d2, "File d'attente"); U.seg(d2, [["serp", "Serpentin", "barrières en S, compact"], ["line", "Couloirs droits", "une file par portique"]], function () { return b.q; }, function (v) { b.q = v; upd(); }, SL);
+      if (!T2.campOnly) { sec(d2, "Pré-filtrage"); U.seg(d2, Object.keys(Sim.REG).map(function (k) { return [k, Sim.REG[k][0], Sim.REG[k][1]]; }), function () { return b.reg || "auto"; }, function (v) { b.reg = v; upd(); }, SL, 2); }
       sec(d2, "Files séparées (un portique chacune)"); var fs = mk(d2, "div", "btns"); [["exit", "Sortie"], ["vip", "VIP"], ["pmr", "PMR"], ["press", "Presse & invités"]].concat(e.layout.some(function (x) { return x.k === "camping"; }) && !D.BT[b.k].campOnly ? [["camp", "Campeurs (bracelet)"]] : []).forEach(function (s) { U.toggle(fs, function (v) { return s[1] + (v ? " ✓" : ""); }, function () { return !!b.sep[s[0]]; }, function (v) { b.sep[s[0]] = v; upd(); }, SL); });
       if (e.price) U.line(d2, "Caisses billetterie", "devant l'entrée, pour ceux qui n'ont pas de billet", function () { return b.box; }, function (x) { b.box = clamp(b.box + x, 0, 3); upd(); }, String, 0, 3, SL);
       U.tline(d2, "Ouverture progressive", "le chef d'entrée ouvre les portiques selon la file", function (v) { return v ? "Auto" : "Manuel"; }, function () { return !!b.auto; }, function (v) { b.auto = v; upd(); }, SL);
@@ -12520,6 +12601,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
         det.textContent = (e.price ? "Caisses " + nb(E.boxQ) + " · " : "") + "VIP " + nb(E.vipQ) + " · PMR " + nb(E.pmrQ) + " · presse " + nb(E.pressQ) + " · " + Math.round(E.rate || 0) + " entrées/min";
         cl.textContent = E.closed ? "Rouvrir" : "Fermer"; cl.className = E.closed ? "go2" : "on"; cl.disabled = !!S.evac; });
     });
+    sec(body, "Pré-filtrage et pression");
+    note(body, "Le public attend dans l'allée, le pré-filtrage le laisse avancer vers la fouille. Trop de monde serré dans l'allée : malaises, puis barrières qui cèdent.");
+    Sim.entriesOf(e).forEach(function (b) { if (D.BT[b.k].campOnly) return; var E = S.entries[b.id], x = srow(body, U.bName(b)), m = meter(x.r), det = mk(x.r, "p", "note");
+      U.seg(x.r, Object.keys(Sim.REG).map(function (k) { return [k, Sim.REG[k][0], Sim.REG[k][1]]; }), function () { return E.reg || b.reg || "auto"; }, function (v) { E.reg = v; b.reg = v; Sim.log("Pré-filtrage de " + U.bName(b) + " : " + Sim.REG[v][0].toLowerCase() + ".", "a", "Accueil"); }, L, 2);
+      var bt = mk(x.r, "div", "btns"), bk = mk(bt, "button", "on", "Faire reculer la file"); bk.onclick = function () { Sim.F.pushBack(b.id); U.refresh(true); }; U.btn(bt, "Voir l'allée", function () { var p = Sim.gatePoint(e, b, 1, 22); view(p[0], p[1], 30, 0.6); });
+      L.push(function () { var f = Sim.F.flowInfo(b.id), p = Math.round(f.press); tag(x.tg, p > 70 ? "DANGER" : p > 45 ? "SERRÉ" : "CALME", p > 70 ? "red" : p > 45 ? "am" : "lime"); x.r2.textContent = "pression " + p + " / 100"; m(p, p > 70 ? "bad" : p > 45 ? "warn" : ""); bk.disabled = E.back > S.t || !!S.evac;
+        det.textContent = "Allée " + nb(f.alley) + " / " + nb(f.cap) + (f.over > 0 ? " · " + nb(f.over) + " sur l'esplanade" : "") + " · fouille " + nb(f.zone) + " · " + (f.gate ? "ça avance" : "arrêt au pré-filtrage") + " (" + Sim.REG[f.mode][0].toLowerCase() + ")"; }); });
     sec(body, "Renforts");
     var rb = mk(body, "div", "kpis"); [["scanners", 4], ["secuIn", 4], ["boxOffice", 2], ["bracelet", 4]].forEach(function (r) { var R = D.ROLES.filter(function (x) { return x.k === r[0]; })[0]; var l = mk(rb, "div", "line"), t = mk(l, "div", "lbl", R.n), s = mk(t, "small"); L.push(function () { s.textContent = S.staff[r[0]] + " en poste"; }); smallHire(l, r[0], r[1], L); });
     note(body, "Les objets saisis à la fouille sont dans l'onglet Sécurité. En fouille renforcée, plus d'objets dangereux sont arrêtés, mais les portiques vont moins vite.");
@@ -13017,6 +13105,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     U.stepper(acts, function () { return E.lanes; }, function (d) { E.lanes = clamp(E.lanes + d, 0, Sim.F.maxLanes(b)); }, function (v) { return v + " portiques"; }, function () { return E.lanes > 0; }, function () { return E.lanes < Sim.F.maxLanes(b); }, CU);
     btn("ice", "Ouverture", function () { return [b.auto ? "Automatique" : "Manuelle", b.auto ? "le chef d'entrée gère" : "tu gères les portiques"]; }, function () { b.auto = !b.auto; });
     btn(E.closed ? "lime" : "fix", E.closed ? "Rouvrir" : "Fermer", function () { return "l'entrée"; }, function () { E.closed = !E.closed; }, function () { return !!S.evac; });
+    if (!D.BT[b.k].campOnly) { btn("ice", "Pré-filtrage", function () { var f = Sim.F.flowInfo(b.id); return [Sim.REG[E.reg || b.reg || "auto"][0], "pression " + Math.round(f.press) + (f.gate ? "" : " · arrêt")]; }, function () { var K = Object.keys(Sim.REG); E.reg = b.reg = K[(K.indexOf(E.reg || b.reg || "auto") + 1) % K.length]; });
+      btn("orange", "Reculer la file", function () { return E.back > S.t ? "en cours" : "faire baisser la pression"; }, function () { Sim.F.pushBack(b.id); }, function () { return E.back > S.t || !!S.evac; }); }
     btn("orange", "Passer en sortie", function () { return E.exitT != null ? (S.t - E.exitT < 20 ? "démontage en cours" : "fait : tout en sortie") : "démonter le serpentin"; }, function () { Sim.entryToExit(b.id); }, function () { return E.exitT != null; });
     btn("ghost", "Détails", function () { return "onglet entrées"; }, function () { U.openSheet("entrees"); }); }
   C.entryS = C.entry = C.entryL = entryCtx;
