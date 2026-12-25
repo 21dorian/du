@@ -89,6 +89,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
 .banner b{font-family:var(--display);font-size:17px;letter-spacing:.04em;text-transform:uppercase;margin-right:6px}
 @keyframes drop{from{transform:translate(-50%,-10px);opacity:0}}
 .evacbar{position:absolute;left:0;right:0;z-index:5;background:repeating-linear-gradient(-45deg,var(--red) 0 18px,#c3192c 18px 36px);color:#fff;font-family:var(--display);font-weight:800;text-transform:uppercase;letter-spacing:.08em;text-align:center;padding:5px 12px;font-size:16px;pointer-events:none}
+@media (max-width:899px){body.shOpen .camctl{display:none}body.shOpen .cctv b{display:none}.banner{max-width:calc(100vw - 128px)}}
 .big{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;font-family:var(--display);font-weight:800;text-transform:uppercase;text-align:center;line-height:.85;text-shadow:0 0 40px rgba(236,232,220,.6),0 6px 30px rgba(0,0,0,.6);z-index:3}
 .big span{display:block;font-size:clamp(80px,22vw,200px)} .big small{display:block;font-size:clamp(26px,6vw,50px);color:var(--lime);letter-spacing:.06em}
 .camctl{position:absolute;right:max(12px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:5px;z-index:3}
@@ -301,7 +302,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   <header class="hud" id="hud" hidden>
     <div class="clock" id="clock">14:00<small id="clockSub">Jour 1</small></div>
     <div class="stats">
-      <div class="st" id="sSat"><b>—</b><span>Ambiance</span></div>
+      <div class="st" id="sSat" role="button" tabindex="0" title="Pourquoi ?" style="cursor:pointer"><b>—</b><span>Ambiance</span></div>
       <div class="st" id="sStar"><b>—</b><span>Avis</span></div>
       <div class="st" id="sPub"><b>0</b><span>Public</span></div>
       <div class="st" id="sRes"><b>0 €</b><span>Résultat</span></div>
@@ -7357,7 +7358,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   Sim.buildCost = (function (f) { return function (ev) { return f(ev) + (Sim.gateCost ? Sim.gateCost(ev) : 0); }; })(Sim.buildCost);
   Sim.staffCostH = function (st, ev) { var c = 0, host = Sim.hosted(ev || (S0ev() && S0ev().staff === st ? S0ev() : null)); D.ROLES.forEach(function (r) { if (host && D.HOSTROLES[r.k]) { var hb = (ev || S0ev()).hostBase || {}; c += Math.max(0, (st[r.k] || 0) - (hb[r.k] || 0)) * r.cost; return; } c += (st[r.k] || 0) * r.cost; }); return c; };
   // aDelay : minutes avant que l'auto-régie réagisse ; aMiss : part des problèmes qu'elle ne voit pas ; rot : minutes avant qu'une décision sans réponse se règle mal
-  var DIFFS = { easy: { n: "Découverte", ev: 1.4, dem: 1.05, aDelay: 0.5, aMiss: 0, rot: 0, stock: 1.15 }, normal: { n: "Normal", ev: 0.7, dem: 1, aDelay: 6, aMiss: 0.45, rot: 8, stock: 0.85 }, hard: { n: "Expert", ev: 0.5, dem: 0.95, aDelay: 9, aMiss: 0.6, rot: 5, stock: 0.75 } };
+  var DIFFS = { easy: { n: "Découverte", ev: 1.4, dem: 1.05, aDelay: 0.5, aMiss: 0, rot: 0, stock: 1.15 }, normal: { n: "Normal", ev: 0.7, dem: 1, aDelay: 2, aMiss: 0.1, rot: 25, stock: 0.85 }, hard: { n: "Expert", ev: 0.5, dem: 0.95, aDelay: 4, aMiss: 0.25, rot: 12, stock: 0.75 } };
   Sim.DIFFS = DIFFS;
   Sim.ecoScore = function (ev, M) {
     M = M || Sim.modal(ev); var s = 30 + M.bus * 60 + M.other * 25 - M.car * 30;
@@ -7699,7 +7700,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   function stepUnits(gm) {
     S.units.forEach(function (u) {
       if (!u.active) return;
-      var cur = u.steps[0], sp = (u.kind === "run" || u.kind === "clean" ? 36 * (1 + 0.06 * Sim.chefLv("log")) : 42) * (u.energy < 20 ? 0.6 : 1) * (cur && cur.slow ? 0.6 : 1) * (S.mud ? 0.8 : 1);
+      var cur = u.steps[0], sp = (u.kind === "run" || u.kind === "clean" ? 36 * (1 + 0.06 * Sim.chefLv("log")) : 42) * (u.energy < 20 ? 0.6 : 1) * (cur && cur.slow ? 0.6 : 1) * (S.mud ? 0.8 : 1) * (Sim.X ? Sim.X.spd(u.kind) : 1);
       if (u.phase === "move" || u.phase === "home") {
         var mv = sp * gm;
         while (mv > 0 && u.path.length) { var w = u.path[0], dx = w[0] - u.x, dz = w[1] - u.z, d = Math.hypot(dx, dz);
@@ -7721,8 +7722,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   function hostGrave(key) { if (key.charAt(0) !== "i") return false; var inc = findInc(+key.slice(1)); return !!inc && graveInc(inc); }
   // l'auto-régie voit un problème avec retard, et en rate une partie (moins avec un bon chef d'équipe)
   function autoOK(key, chefK) { if (S.botPerfect || (chefK === "secu" && Sim.hosted(S.ev) && !hostGrave(key))) return true; var E = DIFFS(), a = S.autoSeen || (S.autoSeen = {}), s = a[key], lv = Sim.chefLv(chefK);
-    if (s && S.t - s.t > 45) { delete a[key]; s = null; }
-    if (!s) s = a[key] = { t: S.t, miss: Math.random() < (E.aMiss || 0) * (1 - 0.22 * lv), d: (E.aDelay || 0) * (0.5 + Math.random()) * (1 - 0.18 * lv) };
+    if (s && S.t - s.t > (s.miss ? 10 : 45)) { delete a[key]; s = null; }
+    if (!s) s = a[key] = { t: S.t, miss: Math.random() < (E.aMiss || 0) * (1 - 0.22 * lv), d: (E.aDelay || 0) * (0.5 + Math.random()) * (1 - 0.18 * lv) * (Sim.X ? 2 - Sim.X.eff(chefK === "secu" ? "secu" : "log") : 1) };
     return !s.miss && S.t - s.t >= s.d; }
   Sim.autoOK = autoOK;
   function autoDispatch() {
@@ -7733,13 +7734,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
       Object.keys(S.stages).forEach(function (id) { var st = S.stages[id]; if ((st.out || st.pre) && st.job == null && !S.stormStop) needs.push(["sound", id, st.out ? 0.02 : 0.03]); });
       Object.keys(S.gens).forEach(function (id) { var g = S.gens[id]; if (!g.ok && g.job == null && g.fuel > 5) needs.push(["gen", id, 0]); if (g.ok && g.fuel < 120 && g.job == null && S.fuel >= 50) needs.push(["fuel", id, g.fuel / 400 * 0.5]); if (g.ok && g.warn && g.job == null) needs.push(["genCheck", id, 0.08]); });
       needs = needs.filter(function (n) { return autoOK("r" + n[0] + n[1], n[0] === "sound" || n[0] === "gen" || n[0] === "genCheck" ? "tech" : "log"); });
-      needs.sort(function (a, c) { return a[2] - c[2]; }); if (needs.length) Sim.order(needs[0][0], needs[0][1], null, true);
+      needs.sort(function (a, c) { return a[2] - c[2]; }); needs.slice(0, 5).forEach(function (n) { Sim.order(n[0], n[1], null, true); });
     }
     var n2 = [];
     Object.keys(S.bins).forEach(function (id) { if (S.bins[id].level > 72 && S.bins[id].job == null) n2.push(["trash", id, 100 - S.bins[id].level]); });
     Object.keys(S.wcs).forEach(function (id) { if (S.wcs[id].fill > 65 && S.wcs[id].job == null) n2.push(["wcclean", id, 90 - S.wcs[id].fill]); });
     n2 = n2.filter(function (n) { return autoOK("c" + n[0] + n[1], "log"); });
-    n2.sort(function (a, c) { return a[2] - c[2]; }); if (n2.length) Sim.order(n2[0][0], n2[0][1], null, true);
+    n2.sort(function (a, c) { return a[2] - c[2]; }); n2.slice(0, 4).forEach(function (n) { Sim.order(n[0], n[1], null, true); });
     S.inc.forEach(function (inc) {
       if (inc.job != null || inc.picked || inc.big || inc.secured || inc.type === "power" || inc.type === "insp") return;
       if (inc.det > S.t) return; // pas encore repéré
@@ -7880,8 +7881,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     var SE = D.SEARCH[ev.search], AC = Sim.accCfg(ev), drugs = (1 - SE.catch * 0.6) * (AC.drugCheck ? 0.8 : 1) * (1 - Math.min(0.3, (S.staff.polCyno || 0) * 0.05)), alc = alcohol(t);
     // malaises : densité devant les scènes, chaleur, alcool, drogue
     Object.keys(S.stages).forEach(function (id) { var st = S.stages[id], cap = Sim.stageCap(ev, Sim.find(ev, id)), dens = st.crowd / cap; var heat = w.t > 26 ? 1 + (w.t - 26) / 4 * (S.heatAid || 1) : 1, water = ev.layout.some(function (b) { return b.k === "water"; }) && S.water.level > 0 || S.water.mains ? 1 : 1.4;
-      var r = st.crowd / 10000 * 0.035 * (0.6 + dens) * heat * water * alc * drugs * (S.staff.maraude > 0 ? 0.85 : 1) * (S.micWater > t ? 0.75 : 1) / E.ev;
-      if (chance(r, gm)) { var sp = zoneSpot(id); spawnInc("med", sp[0], sp[1], 25, { stage: id, grave: Math.random() < 0.12 }); log("Malaise signalé devant " + stageName(id) + ".", "r", "Secours"); } });
+      var r = st.crowd / 10000 * 0.035 * (0.6 + dens) * heat * water * alc * drugs * (S.staff.maraude > 0 ? 0.85 : 1) * (S.micWater > t ? 0.75 : 1) * (Sim.X ? Sim.X.med(id) : 1) / E.ev;
+      if (chance(r, gm)) { var sp = zoneSpot(id); spawnInc("med", sp[0], sp[1], 25, { stage: id, grave: Math.random() < 0.12 }); log("Malaise signalé devant " + stageName(id) + (Sim.X ? Sim.X.medWhy(id) : "") + ".", "r", "Secours"); } });
     // barrières qui cèdent : crash-barrières sous la pression d'une scène bondée pendant un concert, Heras couchées par le vent
     S.herasN = S.herasN || {}; var hn = S.herasN[S.day] || 0;
     if (hn < 3) Object.keys(S.stages).forEach(function (id) { var st = S.stages[id], cap = Sim.stageCap(ev, Sim.find(ev, id)), dens = st.crowd / cap; if (dens < 0.85 || ev.match || !Sim.setOfStage(id) || S.inc.some(function (x) { return x.type === "heras" && x.stage === id; })) return;
@@ -7890,7 +7891,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     if (hn < 3 && Sim.venue(ev).fence && Sim.venue(ev).outdoor && w.wind > 55 && chance((w.wind - 55) / 10 * 0.01 / E.ev, gm)) { S.herasN[S.day] = ++hn; var VH = Sim.venue(ev), sdH = pick([-1, 1]); spawnInc("heras", sdH * (VH.W / 2 - 2), rnd(-VH.D / 2 + 10, VH.D / 2 - 10), 14, {}); log("Radio : « Rafale, trois Heras couchées côté " + (sdH < 0 ? "ouest" : "est") + ", la clôture est ouverte ! »", "r", "Sécu"); }
     // bagarres : aux bars où l'on attend longtemps, tard, dans le noir, avec des objets passés à la fouille
     Object.keys(S.bars).forEach(function (id) { var bb = S.bars[id]; if (bb.fight || bb.closed) return; var b = Sim.find(ev, id), p = Sim.workPoint(b), dark = lit(p[0], p[1]) < 0.5 ? 1.6 : 1, wait = 1 + Math.max(0, 1 - bb.svc) * 3, secu = clamp((inside / 250) / Math.max(1, S.staff.secuIn + S.staff.secuStage + S.staff.secuPatrol), 0.6, 2.2);
-      var r = (bb.dem / 60) * 0.002 * alc * alc * dark * wait * secu * (D.persOf(ev).fight || 1) * (1 - 0.12 * Sim.chefLv("secu")) * (S.micCalm > t ? 0.7 : 1) * (1 - SE.catch * 0.35) * (1 + S.pop.fraudIn / 800) * (1 - Math.min(0.45, (S.staff.polPatrol || 0) * 0.02)) * (S.polBoost > t ? 0.5 : 1) / E.ev;
+      var r = (bb.dem / 60) * 0.002 * alc * alc * dark * wait * secu * (D.persOf(ev).fight || 1) * (1 - 0.12 * Sim.chefLv("secu")) * (S.micCalm > t ? 0.7 : 1) * (1 - SE.catch * 0.35) * (1 + S.pop.fraudIn / 800) * (1 - Math.min(0.45, (S.staff.polPatrol || 0) * 0.02)) * (S.polBoost > t ? 0.5 : 1) * (Sim.X ? Sim.X.fight(id) : 1) / E.ev;
       if (chance(r, gm)) { var inc = spawnInc("fight", p[0] + 1, p[1] + 2, 15, { bar: id }); bb.fight = inc.id; log("Bagarre devant " + barName(id) + (wait > 2 ? " : l'attente a énervé tout le monde." : "."), "r", "Sécu"); } });
     // intrusions : là où la clôture est loin des patrouilles, des caméras et de la lumière
     var V = Sim.venue(ev); if (V.fence) { var cands = []; for (var i = 0; i < 6; i++) { var side = pick(["s", "w", "e", "n"]), x = side === "s" || side === "n" ? rnd(-V.W / 2 + 8, V.W / 2 - 8) : side === "w" ? -V.W / 2 + 2 : V.W / 2 - 2, z = side === "w" || side === "e" ? rnd(-V.D / 2 + 8, V.D / 2 - 8) : side === "s" ? V.D / 2 - 2 : -V.D / 2 + 2; var watch = (Sim.F ? Sim.F.coverage(x, z) : 0) + lit(x, z) * 0.5 + S.units.filter(function (u) { return u.kind === "pat" && Math.hypot(u.x - x, u.z - z) < 25; }).length * 0.6; cands.push([x, z, watch]); }
@@ -7924,10 +7925,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
       if (inc.type === "fire" && inc.big) { if (inc.firemen && t >= inc.until) { closeInc(inc); log("Les pompiers ont éteint l'incendie.", "g", "Sécu"); } return; }
       if (inc.picked || t < inc.until) return;
       if (inc.job != null) cancelJob(S.units[inc.job]);
-      if (inc.type === "med") { S.stats.medKo++; S.sat -= 4; log("Malaise : la victime a attendu trop longtemps, prise en charge par les pompiers.", "r", "Secours"); closeInc(inc); callVehicle("amb", inc.x, inc.z, 1, {}); }
-      else if (inc.type === "fight") { S.stats.fightKo++; S.sat -= 3; log("La bagarre a dégénéré : un blessé.", "r", "Sécu"); closeInc(inc); spawnInc("med", inc.x - 1, inc.z, 25, { grave: Math.random() < 0.4 }); }
+      if (inc.type === "med") { S.stats.medKo++; S.sat -= 1.2; log("Malaise : la victime a attendu trop longtemps, prise en charge par les pompiers.", "r", "Secours"); closeInc(inc); callVehicle("amb", inc.x, inc.z, 1, {}); }
+      else if (inc.type === "fight") { S.stats.fightKo++; S.sat -= 0.8; log("La bagarre a dégénéré : un blessé.", "r", "Sécu"); closeInc(inc); spawnInc("med", inc.x - 1, inc.z, 25, { grave: Math.random() < 0.4 }); }
       else if (inc.type === "intrus") { S.stats.intrKo++; S.pop.fraudIn += 40; S.pop.inside += 40; log("Une quarantaine de resquilleurs sont entrés par la clôture.", "r", "Sécu"); closeInc(inc); }
-      else if (inc.type === "lost") { S.stats.lostKo++; S.sat -= 2; log("L'enfant a été retrouvé par la police, la famille est furieuse.", "r", "Accueil"); closeInc(inc); }
+      else if (inc.type === "lost") { S.stats.lostKo++; S.sat -= 0.8; log("L'enfant a été retrouvé par la police, la famille est furieuse.", "r", "Accueil"); closeInc(inc); }
       else if (inc.type === "theft" || inc.type === "harass") { S.sat -= 1; closeInc(inc); }
       else if (inc.type === "heras") { S.sat -= 5; closeInc(inc); if (inc.stage && S.stages[inc.stage]) { S.stages[inc.stage].press = Math.min(95, (S.stages[inc.stage].press || 0) + 35); spawnInc("med", inc.x, inc.z - 1, 25, { stage: inc.stage, grave: Math.random() < 0.25 }); log("La barrière a cédé devant " + stageName(inc.stage) + " : des spectateurs sont tombés, un blessé.", "r", "Sécu"); } else { S.pop.fraudIn += 120; S.pop.inside += 120; log("Un pan de clôture Heras est à terre : une centaine de personnes sont entrées sans billet.", "r", "Sécu"); } }
       else if (inc.type === "colis") { S.sat -= 8; inc.secured = true; inc.until = t + 15; S.stages[inc.stage] && (S.stages[inc.stage].press = Math.min(95, S.stages[inc.stage].press + 50)); log("Panique autour du colis non sécurisé : bousculade.", "r", "Sécu"); callVehicle("police", inc.x, inc.z, 4, {}); pressCrisis("colis"); }
@@ -7988,7 +7989,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   Sim.decision = decision; L.decision = decision;
   // une décision laissée sans réponse finit par se régler toute seule… mal
   var NO_ROT = { endAlert: 1, threat: 1 };
-  function decRot() { var E = DIFFS(); if (!E.rot) return; S.dec.slice().forEach(function (d) { if (NO_ROT[d.kind] || S.t - d.t < E.rot) return; var i = -1; d.opts.forEach(function (o, k) { if (i < 0 && /ignor|refus|pas de|rien|laisser|non merci|attendre|continuer/i.test(o.l)) i = k; }); if (i < 0) i = d.opts.length - 1;
+  function decRot() { var E = DIFFS(); if (!E.rot) return; S.dec.slice().forEach(function (d) { if (NO_ROT[d.kind] || S.t - d.t < E.rot) return; var i = -1; d.opts.forEach(function (o, k) { if (i < 0 && /ignor|refus|pas de|rien|laisser|non merci|attendre|continuer/i.test(o.l)) i = k; }); if (i < 0) { i = d.opts.length - 1; while (i > 0 && /annul|évacu/i.test(d.opts[i].l)) i--; }
     var q = Sim.log; Sim.decide(d.id, i); S.sat -= 3; log("Sans réponse de la régie depuis " + Math.round(S.t - d.t) + " min : « " + d.title + " » s'est réglé par défaut (" + d.opts[i].l.toLowerCase() + ").", "r", "Régie"); }); }
   Sim.decide = function (id, i) {
     var d = S.dec.filter(function (x) { return x.id === id; })[0]; if (!d) return; S.dec = S.dec.filter(function (x) { return x !== d; });
@@ -8865,7 +8866,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     var e = S.ev, closeT = e.close * 60, span = (closeT - e.open * 60) / 60, h = (S.t - e.open * 60) / 60;
     if (S.evac && (S.evac.kind === "general" || S.evac.kind === "lockdown")) return;
     var stag = S.closing && S.stagger && S.t < closeT + 45, lastT = e.tr.last * 60;
-    var outRate = S.closing ? (stag ? 0.7 : 1.8) : h > span - 3 ? 0.08 + 0.1 * (h - (span - 3)) : e.price ? 0.015 : 0.3; if (Sim.hosted(e) && !S.closing) outRate = h > span - 1 ? 0.12 : 0.006; if (S.sat < 45) outRate += 0.1; if (S.lastCall && S.t < lastT && S.t > lastT - 75 && !S.closing) outRate += 0.1;
+    var outRate = S.closing ? (stag ? 0.7 : 1.8) : h > span - 3 ? 0.08 + 0.1 * (h - (span - 3)) : e.price ? 0.015 : 0.3; if (Sim.hosted(e) && !S.closing) outRate = h > span - 1 ? 0.12 : 0.006; if (S.dp && Sim.X) { if (!S.closing) outRate += Sim.X.leave(); } else if (S.sat < 45) outRate += 0.1; if (S.lastCall && S.t < lastT && S.t > lastT - 75 && !S.closing) outRate += 0.1;
     var leave = S.pop.inside * outRate / 60 * gm; if (S.closing) leave = Math.max(leave, Math.min(S.pop.inside, (stag ? 70 : 200) * gm));
     if (S.closing && Sim.venue(e).fence) { var cap = exitCap(); if (leave > cap * gm) { leave = cap * gm; S.exitJam = (S.exitJam || 0) + gm; S.sat -= 0.02 * gm; if (!S.warned["exitJam" + S.day] && S.exitJam > 8) { S.warned["exitJam" + S.day] = 1; L.log("Radio : « Ça bouchonne à la sortie : les serpentins sont encore montés, on ne sort qu'au compte-gouttes. Passe les entrées en sortie. »", "r", "Accueil"); } } }
     leave = Math.min(leave, S.pop.inside); if (leave <= 0) return; S.pop.inside -= leave; S.pop.fraudIn = Math.min(S.pop.fraudIn, S.pop.inside);
@@ -9129,7 +9130,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
       var bb = S.bars[id], b = Sim.find(e, id), T = D.BT[b.k], posts = b.posts || { taps: T.taps, tills: T.tills, mix: T.mix }; bb.w = wt ? ws[id] / wt : 0;
       var dd = dem[id]; if (!ws[id]) { bb.dem = 0; bb.served = 0; bb.servedTap = 0; bb.svc += (1 - bb.svc) * Math.min(1, 0.1 * gm); bb.q = 0; return; }
       var pw = Sim.powered(b), cashOk = !e.cashless || (!bb.term && pw), sp = bb.foam ? 0.85 : 1;
-      var capAll = bb.barmen * 2.6 * (1 + 0.05 * Sim.chefLv("bar")) * rd * gm * (bb.fight ? 0.15 : 1) * (cashOk ? 1 : 0) * (pw ? 1 : 0.6) * minors * sp;
+      var capAll = bb.barmen * 2.6 * (Sim.X ? Sim.X.eff("bar") : 1) * (1 + 0.05 * Sim.chefLv("bar")) * rd * gm * (bb.fight ? 0.15 : 1) * (cashOk ? 1 : 0) * (pw ? 1 : 0.6) * minors * sp;
       var tillCap = posts.tills * 8 * (e.cashless ? 1.3 : 1) * (dl.tokens ? 1.15 : 1) * gm * topSvc, tapDem = 0, mixDem = 0;
       dd.list.forEach(function (it) { if (it[0].tap) tapDem += it[1]; if (it[0].mix) mixDem += it[1]; });
       var tapCap = (bb.broken ? 0 : posts.taps * 7 * gm * sp), mixCap = posts.mix * 1.8 * gm;
@@ -9383,6 +9384,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     // mémoire du public : un coup dur (ou un beau moment) pèse longtemps sur l'ambiance, puis s'estompe
     if (S._satAfter != null) { var dlt = S.sat - S._satAfter; if (dlt < 0) S.grudge = Math.min(45, (S.grudge || 0) - dlt * 0.8); else if (dlt > 0) S.cheer = Math.min(15, (S.cheer || 0) + dlt * 0.6); }
     S.grudge = (S.grudge || 0) * 0.995; S.cheer = (S.cheer || 0) * 0.99; target = target - S.grudge + S.cheer;
+    if (S.dp && Sim.X && S._satAfter != null) { if (dlt) Sim.X.jolt(dlt); S.grudge = 0; S.cheer = 0; var mx = Sim.X.mix((F2.bar * 0.19 + F2.food * 0.07 + F2.entry * qw + F2.access * 0.06 + F2.price * 0.09 + F2.safety * 0.15 + F2.music * 0.2 + F2.comfort * 0.12 + F2.clean * 0.05) / (0.93 + qw)); if (mx != null) target = mx; }
     if (S.evac && S.evac.kind === "general") target = 15; else if (S.evac && S.evac.kind === "lockdown") target = 30;
     if (inside > 300) { S.sat += (target - S.sat) * Math.min(1, 0.03); Object.keys(F2).forEach(function (k) { S.facSum[k] = (S.facSum[k] || 0) + F2[k]; }); S.facN += 1; }
     S.sat = clamp(S.sat, 0, 100); S._satAfter = S.sat;
@@ -12120,7 +12122,7 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
   U.stepper = function (p, get, set, show, canD, canU, list) {
     var w = mk(p, "div", "stp"), dn = mk(w, "button", null, "−"), out = mk(w, "output"), up = mk(w, "button", null, "+"); dn.setAttribute("aria-label", "Moins"); up.setAttribute("aria-label", "Plus");
     function u() { out.textContent = show(get()); dn.disabled = !canD(); up.disabled = !canU(); }
-    function rep(btn, d) { var tm = null, iv = null; function fire() { set(d); u(); U.after(); } btn.addEventListener("click", function () { if (btn._h) { btn._h = false; return; } fire(); }); btn.addEventListener("pointerdown", function () { tm = setTimeout(function () { btn._h = true; iv = setInterval(function () { if (!btn.disabled) fire(); }, 85); }, 400); }); ["pointerup", "pointerleave", "pointercancel"].forEach(function (k) { btn.addEventListener(k, function () { clearTimeout(tm); clearInterval(iv); }); }); }
+    function rep(btn, d) { var tm = null, iv = null; function fire() { set(d); u(); U.after(); } btn.addEventListener("click", function () { if (btn._h) { btn._h = false; return; } fire(); }); btn.addEventListener("pointerdown", function () { btn._h = false; clearTimeout(tm); clearInterval(iv); tm = setTimeout(function () { btn._h = true; iv = setInterval(function () { if (btn.disabled || !btn.isConnected) { clearInterval(iv); btn._h = false; return; } fire(); }, 85); }, 400); }); ["pointerup", "pointerleave", "pointercancel"].forEach(function (k) { btn.addEventListener(k, function () { clearTimeout(tm); clearInterval(iv); }); }); }
     rep(dn, -1); rep(up, 1); u(); list.push(u); return w;
   };
   U.toggle = function (p, txt, get, set, list) { var b = mk(p, "button", "tgl"); function u() { b.setAttribute("aria-pressed", String(!!get())); b.textContent = txt(get()); } b.onclick = function () { set(!get()); u(); U.after(); }; u(); list.push(u); return b; };
@@ -12163,7 +12165,7 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
   function startDemo() {
     var dev = Sim.defaultEvent("open", U.profile); dev.name = "Démo"; dev.ground = prefGround(); dev.realMin = 15; Sim.applyTemplate(dev); U.ev = dev; U.demo = true;
     W.setVenue(dev); W.syncLayout(dev, true); W.clearDynamic(); W.recolorCrowd(dev.month);
-    Sim.start(dev, U.profile); var S = Sim.get(); var q = Sim.onLog; Sim.onLog = null; for (var i = 0; i < 560; i++) { Sim.step(0.5); S.dec = []; } Sim.onLog = q; S.dec = [];
+    Sim.start(dev, U.profile); var S = Sim.get(); var q = Sim.onLog; Sim.onLog = null; for (var i = 0; i < 140; i++) { Sim.step(2); S.dec = []; } Sim.onLog = q; S.dec = [];
     W.fit(true); W.cam.tdist *= 0.7; W.cam.tpitch = 0.72;
   }
   function prefGround() { try { return localStorage.getItem("rf_ground") || "auto"; } catch (e) { return "auto"; } }
@@ -12177,7 +12179,14 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
     var hs = $("hist"); hs.textContent = ""; (profile.history || []).slice(-3).reverse().forEach(function (h) { var d = mk(hs, "div", h.res >= 0 ? "g" : "r"); mk(d, "span", null, (h.ed === 1 ? "1re" : h.ed + "e") + " · " + h.name); mk(d, "span", null, h.sat + " % · ★ " + (+h.rating).toFixed(1).replace(".", ",") + " · " + kmoney(h.res)); }); hs.hidden = !hs.children.length;
     $("prof").querySelectorAll("b")[2].style.color = profile.cash < 0 ? "var(--red)" : "";
     $("mLoad").hidden = !Sim.hasSave(); var last = null; try { last = JSON.parse(localStorage.getItem("rf_last") || "null"); } catch (e) {} $("mAgain").hidden = !last;
-    if (!U.demo) startDemo();
+    if (!U.demo) { if (!Sim.get()) startDemo(); else demoLater(); }
+  }
+  // le menu s'affiche tout de suite, le décor de fond se prépare ensuite par petits morceaux
+  var demoTok = 0;
+  function demoLater() {
+    var k = ++demoTok, dev, i = 0, st = [function () { dev = Sim.defaultEvent("open", U.profile); dev.name = "Démo"; dev.ground = prefGround(); dev.realMin = 15; Sim.applyTemplate(dev); }, function () { Sim.set(null); U.ev = dev; W.setVenue(dev); }, function () { W.syncLayout(dev, true); W.clearDynamic(); W.recolorCrowd(dev.month); }, function () { U.demo = true; Sim.start(dev, U.profile); W.fit(true); W.cam.tdist *= 0.7; W.cam.tpitch = 0.72; }];
+    for (var j = 0; j < 14; j++) st.push(function () { var q = Sim.onLog, S = Sim.get(); Sim.onLog = null; for (var n = 0; n < 10; n++) { Sim.step(2); S.dec = []; } Sim.onLog = q; });
+    (function next() { if (k !== demoTok || U.mode !== "menu" || i >= st.length) return; st[i++](); setTimeout(next, 30); })();
   }
   U.showMenu = showMenu;
   function hideAll() { ["menu", "wiz", "end", "prep", "dir", "hq", "hqHit", "hqV", "hqCall", "sheet", "panel", "hud", "mission", "call", "camctl", "decision", "confirm", "dayend", "evacbar", "cctv", "banner", "big", "toolbar"].forEach(function (id) { var e = $(id); if (e) e.hidden = true; }); $("radio").textContent = ""; U.sheetOpen = false; U.tool = null; W.barrierPreview(null); W.showHeat(false); layoutCam(); }
@@ -12269,9 +12278,9 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
   U.goPrep = goPrep;
   function layoutCam() {
     if (!W.setInsets) return; var wide = U.wide900(), pr = $("prep"), cc = $("camctl");
-    cc.style.top = U.mode === "live" ? ($("hud").offsetHeight + 8) + "px" : "12px"; cc.style.right = (U.mode === "prep" || U.mode === "dir") && wide ? "468px" : U.mode === "live" && U.sheetOpen && wide ? "468px" : ""; cc.style.bottom = "";
+    cc.style.top = U.mode === "live" ? ($("hud").offsetHeight + 8 + ($("evacbar").hidden ? 0 : $("evacbar").offsetHeight + 6)) + "px" : "12px"; cc.style.right = (U.mode === "prep" || U.mode === "dir") && wide ? "468px" : U.mode === "live" && U.sheetOpen && wide ? "468px" : ""; cc.style.bottom = "";
     if (U.mode === "live") W.setInsets($("hud").offsetHeight * 0.6, $("panel").offsetHeight + 8, U.sheetOpen && wide ? $("sheet").offsetWidth + 24 : 0);
-    else if (U.mode === "dir") { var dr = $("dir"); if (wide) W.setInsets(0, 0, dr.offsetWidth + 24); else W.setInsets(0, dr.offsetHeight, 0); }
+    else if (U.mode === "dir") { var dr = $("dir"); if (wide) W.setInsets(0, 0, dr.offsetWidth + 24); else { W.setInsets(0, dr.offsetHeight, 0); cc.style.top = "auto"; cc.style.bottom = (dr.offsetHeight + 10) + "px"; } }
     else if (U.mode === "prep") { if (wide) W.setInsets(0, 0, pr.offsetWidth + 24); else { W.setInsets(0, pr.offsetHeight, 0); cc.style.top = "auto"; cc.style.bottom = (pr.offsetHeight + 10) + "px"; } }
     else W.setInsets(0, 0, 0);
   }
@@ -12527,11 +12536,14 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
     var n = S.inc.filter(function (i) { return i.det <= S.t; }).length + S.dec.length; $("regieBadge").hidden = !n; $("regieBadge").textContent = n;
     $("evacbar").hidden = !(S.evac && S.evac.kind !== "zone"); if (S.evac) $("evacbar").textContent = S.evac.kind === "general" ? "Code rouge · évacuation générale · " + U.evacPhase(S.evac) + " · " + nb(S.pop.inside) + " encore sur le site" : S.evac.kind === "shelter" ? "Mise à l'abri · " + nb(S.evac.exposed || 0) + " personnes encore exposées" : "Confinement · " + (S.evac.cleared ? "la police a levé la menace" : "la police sécurise le secteur"); $("evacbar").style.top = $("hud").offsetHeight + "px";
   }
+  U.press = 0; (function () { var up = function () { setTimeout(function () { U.press = 0; }, 0); }; window.addEventListener("pointerdown", function () { U.press = Date.now(); }, true); window.addEventListener("pointerup", up, true); window.addEventListener("pointercancel", up, true); window.addEventListener("blur", up); })();
+  U.pressed = function () { return U.press && Date.now() - U.press < 4000; };
+  var builtAt = 0;
   U.refresh = function (force) {
-    var S = Sim.get(); if (!S || U.mode !== "live") return;
+    var S = Sim.get(); if (!S || U.mode !== "live") return; if (!force && U.pressed()) return;
     buildTeam();
     if (ctxStruct() !== ctxKey) buildCtx(); U.CU.forEach(function (f) { f(); });
-    if (U.sheetOpen) { var k = sheetStruct(); if (k !== sheetKey) buildSheet(); else U.SU.forEach(function (f) { f(); }); }
+    if (U.sheetOpen) { var k = sheetStruct(); if (k !== sheetKey && (force || Date.now() - builtAt > 1500)) { builtAt = Date.now(); buildSheet(); } else U.SU.forEach(function (f) { f(); }); }
     drawTeam(); drawHud(); drawLiveExtras(S);
   };
   var callKey = null;
@@ -12558,11 +12570,11 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
 
   // ================================================================ décisions, fin de journée, fin d'événement
   function showDecision() {
-    var S = Sim.get(); if (!S || !S.dec.length || U.mode !== "live") return; var d = S.dec[0];
+    var S = Sim.get(); if (!S || !S.dec.length || U.mode !== "live") return; if (U.pressed()) { setTimeout(showDecision, 200); return; } var d = S.dec[0], shown = Date.now();
     if (U.ev.autoPause !== false) S.paused = true;
     $("decK").textContent = "Décision · " + hm(d.t); $("decT").textContent = d.title; $("decP").textContent = d.text; var o = $("decO"); o.textContent = "";
-    d.opts.forEach(function (op, i) { var b = mk(o, "button"); mk(b, "b", null, op.l); if (op.s) mk(b, "span", null, op.s); b.onclick = function () { Sim.decide(d.id, i); $("decision").hidden = true; S.paused = false; if (d.kind === "fireBig" && i === 0) { A.siren(true); U.openSheet("evac"); } U.refresh(true); if (S.dec.length) setTimeout(showDecision, 300); }; });
-    $("decision").hidden = false; A.sfx("decision");
+    d.opts.forEach(function (op, i) { var b = mk(o, "button"); mk(b, "b", null, op.l); if (op.s) mk(b, "span", null, op.s); b.onclick = function () { if (Date.now() - shown < 350) return; Sim.decide(d.id, i); $("decision").hidden = true; S.paused = false; if (d.kind === "fireBig" && i === 0) { A.siren(true); U.openSheet("evac"); } U.refresh(true); if (S.dec.length) setTimeout(showDecision, 300); }; });
+    $("decision").hidden = false; A.sfx("decision"); $("decision").onclick = function (e) { if (e.target !== this) return; var g = this.firstElementChild; if (g.animate) g.animate([{ transform: "scale(1)" }, { transform: "scale(1.04)" }, { transform: "scale(1)" }], 220); U.toast("Réponds d'abord à cette décision"); };
   }
   U.showDecision = showDecision;
   function dayEnd(rep) {
@@ -14193,7 +14205,7 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
   TABS.off = function (body) {
     if (G.offers.length) G.offSeen = G.offers[G.offers.length - 1].id; if (!G.offers.length) { note(body, "Aucune offre pour l'instant. Avance dans le temps ; plus de prestige et de commerciaux en attirent davantage."); return; }
     G.offers.slice().sort(function (a, b) { return a.exp - b.exp; }).forEach(function (o) {
-      var c = offSel[o.id] || (offSel[o.id] = { d: "mix" }), dates = concertDates(o), dl = deals(o); if (dates.indexOf(c.t) < 0) c.t = dates[0]; var d = card(body, o.art, "expire dans " + Math.max(1, Math.ceil((o.exp - G.t) / 2)) + " sem."); note(d, D.GENRES[o.g].n + " · popularité " + o.pop + " · " + nb(o.pub) + " spectateurs attendus à " + o.price + " €");
+      var c = offSel[o.id] || (offSel[o.id] = { d: "mix" }), dates = concertDates(o), dl = deals(o); if (dates.indexOf(c.t) < 0) c.t = dates[0]; var d = card(body, o.art, "expire dans " + Math.max(1, Math.ceil((o.exp - G.t) / 2)) + " sem."); note(d, D.GENRES[o.g] + " · popularité " + o.pop + " · " + nb(o.pub) + " spectateurs attendus à " + o.price + " €");
       if (!dates.length) { note(d, "Plus aucune date libre dans sa période."); return; }
       U.seg(d, dates.map(function (t) { return [t, shortD(t)]; }), function () { return c.t; }, function (v) { c.t = v; }, LU, 3);
       U.seg(d, dl.map(function (x) { return [x.k, x.n, dealTxt(x)]; }), function () { return c.d; }, function (v) { c.d = v; }, LU);
@@ -14824,7 +14836,7 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
       if (q.w > 0) { q.w -= gm; var j = q.job; if (j && j.on) { j.c += gm * (q.ord ? 0.13 : 0.05); if (j.c >= 1) q.w = 0; } if (q.w > 0) return; }
       if (q.job) { if (q.job.s != null) { q.job.s = 3; q.job.cv = 1; } else { q.job.cv--; if (q.job.c >= 1 && !q.job.dn) { q.job.dn = 1; Sim.wreckFix(S, q.job); } } q.job = null; } civThink(S, m, q, a); }); }
   // un ordre du joueur : les équipes les plus proches s'y rendent
-  Sim.order = function (k, x, z) { var S = Sim.get(), m = S && S.mega; if (!S || S.phase !== "live" || !OK[k]) return 0; var arm = S.army && S.army.ok && !S.army.bye, AG = arm && Sim.armyAgents(), p = Sim.freePoint(x, z), o = { id: Math.random(), k: k, x: p[0], z: p[1], t0: S.t, t1: S.t + 7, on: 0, n: 0 }, l = []; S.ords = S.ords || [];
+  Sim.mapOrder = function (k, x, z) { var S = Sim.get(), m = S && S.mega; if (!S || S.phase !== "live" || !OK[k]) return 0; var arm = S.army && S.army.ok && !S.army.bye, AG = arm && Sim.armyAgents(), p = Sim.freePoint(x, z), o = { id: Math.random(), k: k, x: p[0], z: p[1], t0: S.t, t1: S.t + 7, on: 0, n: 0 }, l = []; S.ords = S.ords || [];
     if (AG && k !== "fire") { l = AG.sq.filter(function (q) { return q.k === k && !q.ord && !q.carry && q.y === 0; }).sort(function (a, b) { return dist(a.x, a.z, x, z) - dist(b.x, b.z, x, z); }).slice(0, k === "cordon" ? 5 : 4); l.forEach(function (q) { var j = q.job; if (j) { if (j.s != null) j.s = 0; else if (j.type) { j.army = 0; j.picked = false; } else if (j.a) j.a--; } q.job = null; q.st = 0; q.w = 0; q.pa = null; q.leg = 0; q.sand = 0; q.idle = 0; q.ord = o; o.n += q.off.length; }); }
     if (RT && RK === (m && m.id)) RT.filter(function (q) { return !q.ord; }).sort(function (a, b) { return dist(a.x, a.z, x, z) - dist(b.x, b.z, x, z); }).slice(0, k === "fire" ? 3 : l.length ? 1 : 2).forEach(function (q) { if (q.job) { if (q.job.s != null) q.job.s = 0; else q.job.cv--; } q.job = null; q.pa = null; q.w = 0; q.ord = o; o.n += 4; });
     if (!o.n) { Sim.toast(arm || RT ? "Toutes les équipes ont déjà un ordre" : S.army ? "L'armée n'est pas encore arrivée" : "Les secours arrivent, encore un instant"); return 0; } S.ords.push(o); while (S.ords.length > 6) S.ords.shift(); m && (m.od = (m.od || 0) + 1); L().log("Ordre : " + OK[k][0].toLowerCase() + ", " + o.n + " personnes en route.", "i", "Régie"); return o.n; };
@@ -14884,7 +14896,7 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
   function drawBar() { var S = Sim.get(), m = S && S.mega, x = S && S.aft, on = U.mode === "live" && S && S.phase === "live", mo = on && (m && m.vic || S.army && S.army.ok && !S.army.bye), ao = on && !mo && x && !x.end; if (!mo) U.order = null; bar.hidden = !mo && !ao || U.sheetOpen && !(U.wide900 && U.wide900()); if (bar.hidden) return; var pn = $("panel"), r = pn && !pn.hidden ? pn.getBoundingClientRect() : null; bar.style.bottom = (r ? window.innerHeight - r.top + 8 : 12) + "px"; var key = mo ? "m" + (S.army ? 1 : 0) + U.order : "a" + (x.open ? 1 : 0); if (key !== bkey) { bkey = key; bar.textContent = ""; bp = mk(bar, "p"); bb = mk(bar, "div", "b"); if (mo) Object.keys(OK).forEach(function (k) { var b = mk(bb, "button"); mk(b, "i").style.background = OK[k][3]; b.appendChild(document.createTextNode(OK[k][0])); b.setAttribute("aria-pressed", String(U.order === k)); b.onclick = function () { U.order = U.order === k ? null : k; drawBar(); }; }); else { var q = mk(bb, "button", null, "Gérer la suite"); q.onclick = function () { U.openSheet("catas"); $("shBody").scrollTop = 0; }; } }
     bp.textContent = mo ? U.order ? "Touche l'endroit où envoyer l'équipe." : "Envoie une équipe à un endroit précis :" : "Après la catastrophe : réparations " + Math.round(prog(x) * 100) + " %, confiance " + Math.round(x.trust) + " %."; }
   var rf0 = U.refresh; U.refresh = function (f) { rf0(f); drawBar(); }; var ha0 = U.hideAll; U.hideAll = function () { ha0(); bar.hidden = true; U.order = null; };
-  U.orderTap = function (cx, cy) { if (U.mode !== "live" || !U.order) return false; var g = W.ground(cx, cy); if (!g) return true; var k = U.order, n = Sim.order(k, g[0], g[1]); if (n) { A.sfx("place"); U.toast(OK[k][0] + " : " + n + " personnes en route"); } else A.sfx("bad"); drawBar(); return true; };
+  U.orderTap = function (cx, cy) { if (U.mode !== "live" || !U.order) return false; var g = W.ground(cx, cy); if (!g) return true; var k = U.order, n = Sim.mapOrder(k, g[0], g[1]); if (n) { A.sfx("place"); U.toast(OK[k][0] + " : " + n + " personnes en route"); } else A.sfx("bad"); drawBar(); return true; };
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && U.order) { U.order = null; drawBar(); } });
 
   U.aftPanel = function (body, L0, S) { var x = S.aft; if (!x || x.end || S.mega) return false; var h = mk(body, "h3", null, "Après la catastrophe"); h.style.marginTop = "0"; var k = mk(body, "div", "kpis"); k.style.gridTemplateColumns = "repeat(3,minmax(0,1fr))"; U.kpi(k, "Confiance de la préfecture", function () { return [Math.round(x.trust) + " %", x.trust < 30 ? "bad" : x.trust > 55 ? "ok" : ""]; }, L0); U.kpi(k, "Réparations", function () { return [Math.round(prog(x) * 100) + " %", prog(x) >= 0.8 ? "ok" : ""]; }, L0); U.kpi(k, "Déjà payé", function () { return [eur(x.spent + (x.rb || 0)), ""]; }, L0);
@@ -15121,7 +15133,7 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
   };
   // public que ta notoriété peut attirer un même soir
   Q.reach = function () { return Math.round((6000 + H.fans * 0.8 + H.rep * H.rep * 8) / 500) * 500; };
-  Q.demF = function (p) { if (!p) return 1; var l = p.land, near = 0; H.riv.forEach(function (r) { if (!r.ally) r.ev.forEach(function (w) { if (Math.abs(w - p.wk) <= 1) near += r.str / 100 * (w === p.wk ? 0.22 : 0.08); }); }); var hd = p.art && by(H.art, p.art, "id"); return clamp((1 + 0.05 * lv(l, "sc") + 0.04 * lv(l, "acc") + (H.fans / 400000) + H.hot / 100 + (hd ? hd.pop / 900 : 0) + (H.tix.red ? 0.06 : 0) + (p.promo || 0) * 0.06) * (1 - Math.min(0.4, near)), 0.4, 1.8); };
+  Q.demF = function (p) { if (!p) return 1; var l = p.land, near = 0; H.riv.forEach(function (r) { if (!r.ally) r.ev.forEach(function (w) { if (Math.abs(w - p.wk) <= 1) near += r.str / 100 * (w === p.wk ? 0.22 : 0.08); }); }); var hd = p.art && by(H.art, p.art, "id"); return clamp(Q.loyF() * (1 + 0.05 * lv(l, "sc") + 0.04 * lv(l, "acc") + (H.fans / 400000) + H.hot / 100 + (hd ? hd.pop / 900 : 0) + (H.tix.red ? 0.06 : 0) + (p.promo || 0) * 0.06) * (1 - Math.min(0.4, near)), 0.4, 1.8); };
   var _dem = Sim.demand; Sim.demand = function (e, p) { var d = _dem(e, p); if (!e || !e.hq || !H) return d; var f = Q.demF(by(H.ev, e.hq.id, "id")); if (!e.price) { d.total = Math.round(d.total * f); return d; } var rc = Math.min(e.cap, Q.reach()), s = Math.min(rc, Math.round(d.sold * f)), o = Math.min(rc - s, Math.round(d.door * f)); return { sold: s, door: Math.max(0, o), vip: Math.round(d.vip * f), total: s + Math.max(0, o), appeal: d.appeal }; };
   // lignes ajoutées par le Siège au budget d'un événement
   Q.adj = function (ev, m) {
@@ -15144,15 +15156,27 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
   function forecast(p) { var tmp = H.ev.indexOf(p) < 0; if (tmp) H.ev.push(p); var ev, b; try { ev = Q.makeEv(p); b = Sim.budget(ev, { rep: H.rep }); } finally { if (tmp) H.ev = H.ev.filter(function (x) { return x !== p; }); } return { ev: ev, b: b, pub: Math.min(ev.cap * 1.05, b.demand.total), res: b.total, adj: b.hq }; }
   Q.due = function () { return H.ev.filter(function (e) { return !e.done && e.wk === H.wk; })[0] || null; };
   Q.auto = function (p) {
-    var f = Q.forecast(p), m = man("evt"), sk = (m || by(H.team, "evt", "job") || { sk: 45 }).sk, q = supQ() + lv(p.land, "elec") * 2 + lv(p.land, "deco") * 2 + (H.rel.vois < 30 ? -6 : 0), sat = Math.round(clamp(46 + sk * 0.3 + q + rnd(-9, 9), 20, 97)), bad = Math.random() < 0.13 - sk / 1200, n = [];
+    var f = Q.forecast(p), m = man("evt"), sk = (m || by(H.team, "evt", "job") || { sk: 45 }).sk, q = supQ() + lv(p.land, "elec") * 2 + lv(p.land, "deco") * 2 + (H.rel.vois < 30 ? -6 : 0) - Math.max(0, (H.fat || 0) - 45) * 0.3, sat = Math.round(clamp(46 + sk * 0.3 + q + rnd(-9, 9), 20, 97)), bad = Math.random() < 0.13 - sk / 1200, n = [];
     var res = f.res + Math.abs(f.b.bars || 0) * (sat - 65) / 160; if (bad) { var B = pick([["un orage a coupé une scène pendant une heure", 0.12], ["une tête d'affiche a annulé le matin même", 0.16], ["les bars sont tombés en panne de caisse", 0.09]]); n.push("Imprévu : " + B[0] + "."); sat = Math.max(15, sat - 14); res -= Math.abs(f.b.tickets || f.ev.cap * 4) * B[1]; } else n.push("Soirée sans gros souci.");
     settle(p, { pub: Math.round(f.pub * 0.97), sat: sat, res: Math.round(res), riv: clamp(sat - 5 + rnd(-10, 10), 10, 95), notes: n }); return p;
   };
+  // ce que chaque public garde de la soirée : il reviendra, ou pas
+  var LK = ["etu", "ban", "fam", "mel", "hab", "voi"], LN = { etu: "Étudiants", ban: "Bandes d'amis", fam: "Familles", mel: "Passionnés de musique", hab: "Habitués des festivals", voi: "Gens du coin" }, ST = { bar: "l'attente au bar", wc: "l'attente aux toilettes", food: "la queue pour manger", son: "les coupures de son", foule: "la foule trop serrée", concert: "un concert formidable", vite: "un service rapide", pieds: "nulle part où s'asseoir" };
+  Q.LK = LK; Q.LN = LN;
+  Q.loyalty = function () { if (!H) H = load(); if (!H) return null; if (!H.loy) { H.loy = {}; LK.forEach(function (k) { H.loy[k] = 50; }); H.mem = {}; } return H.loy; };
+  function remember(p, o) {
+    var loy = Q.loyalty(), k = p.land, d = o.deep; if (!d) { d = LK.map(function (s) { var v = o.sat + rnd(-12, 12) + (s === "fam" ? lv(k, "deco") * 3 - (p.size > 0.9 ? 6 : 0) : s === "voi" ? lv(k, "bruit") * 4 : 0), b = pick(["bar", "wc", "food", "son", "foule", "pieds"]), g = pick(["concert", "vite"]); return { k: s, mo: v, w: ST[v < 62 ? b : g], b: v < 62 }; }); }
+    d.forEach(function (x) { if (x.mo == null) return; loy[x.k] = clamp(loy[x.k] + clamp((x.mo - 60) * 0.4, -14, 11), 2, 98); if (x.w) H.mem[x.k] = { w: x.w, b: x.b ? 1 : 0, l: k, wk: H.wk }; });
+    H.fat = clamp((H.fat || 0) + (o.fat != null ? o.fat * 0.45 : 26), 0, 100); if (H.fat > 65) H.team.forEach(function (t) { t.mood = clamp(t.mood - (H.fat - 65) * 0.25, 0, 100); });
+    var low = LK.filter(function (s) { return loy[s] < 25; })[0]; if (low && (!H.lowW || H.wk - H.lowW > 10)) { H.lowW = H.wk; log(LN[low] + " : ils ne veulent plus venir. Ils se souviennent de " + (H.mem[low] ? H.mem[low].w : "leur dernière soirée") + ".", "r"); }
+  }
+  Q.loyF = function () { var l = Q.loyalty(); return l ? 0.72 + LK.reduce(function (a, k) { return a + l[k]; }, 0) / LK.length * 0.0056 : 1; };
   function settle(p, o) {
     var l = by(LANDS, p.land), k = p.land, loss = -Math.min(0, o.res), back = loss * INS[H.ins].p; if (o.ban) back *= H.ins === 3 ? 1 : 0.4;
     p.done = 1; p.r = { pub: o.pub, sat: o.sat, res: Math.round(o.res + back), live: o.live ? 1 : 0, notes: o.notes || [] }; pay(o.res, "evt"); if (back > 1000) { pay(back, "ass"); p.r.notes.push("L'assurance rembourse " + eu(back) + "."); }
+    remember(p, o);
     H.st.ev++; H.st.pub += o.pub; H.st.best = Math.max(H.st.best, o.pub); H.last = p.id; if (H.pass) H.pass.done++;
-    fame((o.sat - 60) / 9 + lv(k, "deco") * 0.6 + (o.live ? 1 : 0)); H.fans = Math.max(500, Math.round(H.fans + o.pub * (o.sat - 45) / 600)); H.hot = clamp((o.sat - 55) / 4, -8, 12);
+    fame((o.sat - 60 - Math.max(0, H.rep - 50) * 0.22) / 9 + lv(k, "deco") * 0.6 + (o.live ? 1 : 0)); H.fans = Math.max(500, Math.round(H.fans + o.pub * (o.sat - 45) / 600)); H.hot = clamp((o.sat - 55) / 4, -8, 12);
     rel("vois", ((o.riv == null ? 60 : o.riv) - 62) / 6 - 3 + lv(k, "bruit") * 2.5 + lv(k, "acc")); rel("mai", o.ban ? -25 : (o.sat - 55) / 12); rel("pol", o.crush ? -8 : 1.5);
     H.team.forEach(function (t) { t.mood = clamp(t.mood + (o.sat - 60) / 8 - 1, 0, 100); if (t.job === "evt") t.sk = Math.min(99, t.sk + 1); });
     var a = p.art && by(H.art, p.art, "id"); if (a) { a.rel = clamp(a.rel + (o.sat - 52) / 4, 0, 100); a.seen++; a.pop = clamp(a.pop + 1, 0, 100); }
@@ -15263,6 +15287,8 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
     Object.keys(H.close).forEach(function (k) { if (H.close[k] <= H.wk) { delete H.close[k]; log(by(LANDS, k).n + " rouvre.", "g"); } });
     SUP.forEach(function (s) { var c = H.sup[s.k]; if (c && c.end === H.wk) log("Le contrat " + s.n.toLowerCase() + " se termine : renégocie-le.", "r"); });
     H.mail.forEach(function (m) { if (m.a == null && m.exp <= H.wk) { m.a = -1; if (m.o.length > 1) { var o = m.o[m.o.length - 1]; [].concat(o[2] || []).forEach(function (e, j) { var v = [].concat(o[3])[j]; fx(e, Math.min(0, v), m); }); log("Message de " + m.from + " resté sans réponse.", "r"); } } });
+    H.fat = Math.max(0, (H.fat || 0) - 9); var lo = Q.loyalty(); LK.forEach(function (k) { lo[k] += (48 - lo[k]) * 0.006; });
+    if (H.wk % 13 === 0) { var KS = ["evt", "abo", "loc", "div", "prime", "sal", "ent", "ass", "vil", "com"], pf = KS.reduce(function (a, k) { return a + (H.acc[k] || 0); }, 0), gain = pf - (H.tx0 || 0); H.tx0 = pf; if (gain > 20000) { pay(-gain * 0.3, "imp"); log("Impôts du trimestre : " + eu(gain * 0.3) + " sur " + eu(gain) + " de bénéfice.", "r"); } }
     Object.keys(H.rel).forEach(function (k) { H.rel[k] += (50 - H.rel[k]) * 0.012; }); H.team.forEach(function (t) { t.mood = clamp(t.mood + (60 - t.mood) * 0.03 + (by(H.team, t.fr, "id") ? 0.3 : 0) - (by(H.team, t.foe, "id") ? 0.5 : 0), 0, 100); }); H.hot *= 0.86; H.rep += (45 - H.rep) * 0.002; H.fans = Math.round(H.fans * (0.999 + H.rep / 60000));
     passWeek(); rivWeek(); if (Math.random() < 0.55) newMail(); autoDom(); check();
     if (!H.free && H.cash < -600000) { var ow = LANDS.filter(function (l) { return H.land[l.k]; }).sort(function (a, b) { return b.c - a.c; }); if (ow.length > 1) { log("La banque impose une vente pour combler la dette.", "r"); Q.sell(ow[0]); } else if (!H.resc) { H.resc = 1; pay(700000, "pret"); H.loans.push({ id: id(), k: "resc", n: "Plan de sauvetage", rem: 900000, wk: 9000, rate: 12 }); log("La mairie et la banque te sauvent avec un prêt cher.", "r"); } }
@@ -15277,8 +15303,8 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
   U.hqFinish = function () {
     var S = Sim.get(), ev = U.ev, rep = Sim.finalReport(); if (A) { A.siren(false); A.set("house", 0, 0, false, false); } Sim.clearSave(); if (!H) H = load(); var p = H && by(H.ev, ev.hq.id, "id");
     if (!p || p.done) { Sim.set(null); U.toast("Cet événement était déjà réglé"); if (H) Q.show(); else U.showMenu(); return; }
-    var st = S.stats, n = [], x = S.aft; if (st.crush) n.push(st.crush + " mouvement" + (st.crush > 1 ? "s" : "") + " de foule."); if (st.medKo) n.push(st.medKo + " secours arrivés trop tard."); if (st.stranded > 100) n.push(nb(st.stranded) + " personnes sans navette."); if (S.ban) n.push("Le préfet a fermé le terrain."); if (!n.length) n.push("Soirée maîtrisée de bout en bout.");
-    settle(p, { pub: Math.round(S.pop.maxIn), sat: Math.round(rep.sat), res: rep.res, riv: rep.riv, crush: st.crush, live: 1, notes: n, ban: !!S.ban, weeks: x && x.sev && !S.ban ? Math.max(1, Math.round((x.left || 0.15) * 8 * x.sev)) : 0 }); Sim.set(null); Q.show(); Q.result(p);
+    var st = S.stats, n = [], x = S.aft; if (st.crush) n.push(st.crush + " mouvement" + (st.crush > 1 ? "s" : "") + " de foule."); if (st.medKo) n.push(st.medKo + " secours arrivés trop tard."); if (st.stranded > 100) n.push(nb(st.stranded) + " personnes sans navette."); if (S.ban) n.push("Le préfet a fermé le terrain."); if (!n.length) n.push("Soirée maîtrisée de bout en bout."); if (Sim.X) { var es = Sim.X.endList(S); if (es.length) { n.push(es[0] + "."); if (es.length > 1) n.push(es[es.length - 1] + "."); } }
+    settle(p, { pub: Math.round(S.pop.maxIn), sat: Math.round(rep.sat), res: rep.res, riv: rep.riv, crush: st.crush, live: 1, deep: S.dp && Sim.X ? Sim.X.segs(S).filter(function (s) { return s.c; }).map(function (s) { var b = s.mo < 62 && s.bad[0]; return { k: s.k, mo: s.mo, w: b ? Sim.X.CZ[b][0] : s.good[0] ? Sim.X.CZ[s.good[0]][0] : null, b: !!b }; }) : null, fat: S.dp ? Sim.X.TEAMS.reduce(function (a, T) { return a + S.dp.tm[T.k].f; }, 0) / Sim.X.TEAMS.length : null, notes: n, ban: !!S.ban, weeks: x && x.sev && !S.ban ? Math.max(1, Math.round((x.left || 0.15) * 8 * x.sev)) : 0 }); Sim.set(null); Q.show(); Q.result(p);
   };
 })();
 </script>
@@ -15332,6 +15358,8 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
   TABS.bur = function (B) {
     sec(B, "Objectifs en cours"); H.goals.forEach(function (g) { var c = card(B, Q.GO[g.k][0](g.n), sg(g.r)); bar(c, Q.gv(g) / g.n * 100, 0, 0); note(c, "Il reste " + Math.max(0, g.end - H.wk) + " semaines."); });
     var l = Q.level(), s = Q.score(), nx = Q.LV[l + 1], c = card(B, Q.LV[l][0], nx ? "ensuite : " + nx[0].toLowerCase() : "au sommet"); bar(c, nx ? (s - Q.LV[l][1]) / (nx[1] - Q.LV[l][1]) * 100 : 100, 0, 0); note(c, "Le siège grandit avec ta réputation, tes terrains, tes soirées et tes trophées.");
+    sec(B, "Ton public"); var lo = Q.loyalty(); note(B, "Chaque public se souvient de ses soirées chez toi. Content, il revient et en parle ; déçu, il reste chez lui."); Q.LK.forEach(function (k) { var m = H.mem && H.mem[k], c = card(B, Q.LN[k], "fidélité " + Math.round(lo[k]) + " %"); bar(c, lo[k], 42, 28); note(c, m ? (m.b ? "Se plaint de " : "Se souvient de ") + m.w + " à " + land(m.l).n + "." : "Ne te connaît pas encore."); });
+    var fc = card(B, "Fatigue de l'équipe", Math.round(H.fat || 0) + " %"); bar(fc, 100 - (H.fat || 0), 50, 30); note(fc, (H.fat || 0) > 55 ? "Trop de soirées trop rapprochées : l'équipe commence la prochaine déjà fatiguée." : "Elle se repose entre deux soirées. Plus elles sont rapprochées, moins elle récupère.");
     sec(B, "Qui gère quoi"); var g = mk(B, "ul", "fin"); Q.DOM.forEach(function (d) { var m = Q.man(d.k), li = mk(g, "li"); mk(li, "span", null, d.n); mk(li, "b", null, m ? m.n : "Moi-même"); });
     var r = mk(B, "div", "row2"); r.style.gridTemplateColumns = "1fr 1fr"; [["Tout confier", 1], ["Tout reprendre", 0]].forEach(function (x) { var b = mk(r, "button", "go ghost", x[0]); b.style.cssText = "font-size:15px;min-height:42px"; b.onclick = function () { Q.DOM.forEach(function (d) { var t = by(H.team, d.k, "job"); H.del[d.k] = x[1] && t ? t.id : null; }); after(); }; });
     U.wide(B, "", H.free ? "Argent illimité : oui" : "Argent illimité : non", "pour construire sans compter", function () { H.free = H.free ? 0 : 1; after(); });
@@ -15366,7 +15394,7 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
     sec(B, "Assurance"); U.seg(B, Q.INS.map(function (x) { return [x.k, x.n, x.c ? eu(x.c) + " / sem." : "gratuit"]; }), function () { return H.ins; }, function (v) { H.ins = v; Q.save(); }, LU, 2); var ni = note(B, ""); LU.push(function () { var d = Q.INS[H.ins].d; ni.textContent = d.charAt(0).toUpperCase() + d.slice(1) + "."; });
     sec(B, "Banques"); H.loans.forEach(function (l) { var c = card(B, l.n, "reste " + eu(l.rem)); note(c, eu(l.wk) + " par semaine, à " + String(Math.round(l.rate * 10) / 10).replace(".", ",") + " %"); btns(c, [["Tout rembourser", function () { if (!Q.repay(l)) U.toast("Pas assez d'argent en caisse"); after(); }, 1, !Q.can(l.rem)]]); });
     Q.BANKS.forEach(function (b) { var m = Q.room(b.k), c = card(B, b.n, String(Math.round((b.rate - (H.neg["b" + b.k] || 0)) * 10) / 10).replace(".", ",") + " %"); note(c, b.d + " · encore " + eu(m) + " possibles"); btns(c, [["Négocier le taux", function () { if (H.neg["t" + b.k]) { U.toast("Le taux est déjà négocié"); return; } H.neg["t" + b.k] = 1; if (Math.random() < 0.3 + H.rep / 150) { H.neg["b" + b.k] = 1.5; U.toast("Accord : 1,5 point de moins"); sfx("cash"); } else U.toast("Refus : le taux ne bouge pas"); after(); }, 1, !!H.neg["t" + b.k]], ["Emprunter " + eu(Math.min(m, b.max / 2)), function () { Q.borrow(b.k, Math.min(m, b.max / 2)); sfx("cash"); after(); }, 0, m < 50000]]); });
-    sec(B, "Comptes"); var N = { evt: "Soirées", abo: "Abonnements", ass: "Assurance", pret: "Prêts", terr: "Achats et ventes de terrains", trav: "Travaux", ent: "Entretien et taxes", loc: "Pavillons loués", sal: "Salaires et bureaux", vil: "Ville et concurrence", div: "Messages et imprévus", prime: "Objectifs", frn: "Ruptures de contrat" }, u = mk(B, "ul", "fin"); Object.keys(N).forEach(function (k) { var v = H.acc[k]; if (!v) return; var li = mk(u, "li"); mk(li, "span", null, N[k]); mk(li, "b", v < 0 ? "neg" : "pos", sg(v)); });
+    sec(B, "Comptes"); var N = { evt: "Soirées", abo: "Abonnements", ass: "Assurance", pret: "Prêts", terr: "Achats et ventes de terrains", trav: "Travaux", ent: "Entretien et taxes", loc: "Pavillons loués", sal: "Salaires et bureaux", vil: "Ville et concurrence", div: "Messages et imprévus", prime: "Objectifs", frn: "Ruptures de contrat", imp: "Impôts" }, u = mk(B, "ul", "fin"); Object.keys(N).forEach(function (k) { var v = H.acc[k]; if (!v) return; var li = mk(u, "li"); mk(li, "span", null, N[k]); mk(li, "b", v < 0 ? "neg" : "pos", sg(v)); });
   };
   TABS.ter = function (B) {
     deleg(B, "ter"); note(B, "Touche un terrain ici ou sur la maquette."); if (!selL) selL = "prairie";
@@ -15502,6 +15530,207 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
   $("hqV").onclick = function () { view = view === "off" ? "city" : "off"; draw(); }; $("hqCall").onclick = function () { var c = Q.caller(); if (c) open(c); };
 })();
 </script>
+<script>
+/* Régie Festival : simulation profonde. Un public fait de groupes qui ont soif, faim, froid, qui boivent, s'énervent, se souviennent et partent ;
+   des équipes qui se fatiguent ; et l'enchaînement des causes derrière chaque problème. */
+(function () {
+  "use strict";
+  var RF = window.RF, D = RF.D, Sim = RF.Sim, U = RF.U, A = RF.A, X = Sim.X = {}, N = 110, clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); }, rnd = function (a, b) { return a + Math.random() * (b - a); }, pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
+  function nb(v) { return Math.round(v).toLocaleString("fr-FR"); }
+  var L = function () { return Sim.L; };
+
+  // ================================================================ les publics
+  // sh part, g goûts, al alcool, pa patience (min), ca budget (€), fe sensibilité au danger, so exigence sur la musique, cl confort, h0 heure d'arrivée (0 à 1), end fatigue tolérée
+  X.SEG = [
+    { k: "etu", n: "Étudiants", sh: 20, g: ["techno", "hiphop", "dnb", "house"], al: 1.25, pa: 15, ca: 32, fe: 0.8, so: 1, cl: 0.6, h0: 0.45, end: 96 },
+    { k: "ban", n: "Bandes d'amis", sh: 26, g: ["pop", "house", "disco", "rock"], al: 1.45, pa: 11, ca: 62, fe: 0.8, so: 0.8, cl: 0.8, h0: 0.4, end: 92 },
+    { k: "fam", n: "Familles", sh: 13, g: ["pop", "disco", "chill"], al: 0.15, pa: 9, ca: 75, fe: 1.8, so: 0.6, cl: 1.8, h0: 0.12, end: 62 },
+    { k: "mel", n: "Passionnés de musique", sh: 15, g: ["rock", "chill", "techno", "dnb"], al: 0.6, pa: 12, ca: 58, fe: 1, so: 2, cl: 0.8, h0: 0.25, end: 90 },
+    { k: "hab", n: "Habitués des festivals", sh: 14, g: ["techno", "rock", "house", "hiphop"], al: 1, pa: 9, ca: 70, fe: 0.7, so: 1.2, cl: 1, h0: 0.3, end: 95 },
+    { k: "voi", n: "Gens du coin", sh: 12, g: ["pop", "chill", "disco", "rock"], al: 0.6, pa: 8, ca: 45, fe: 1.2, so: 0.7, cl: 1.2, h0: 0.35, end: 75 }];
+  var SG = {}; X.SEG.forEach(function (s) { SG[s.k] = s; }); X.seg = SG;
+  // souvenirs : [texte, bon ou mauvais]
+  X.CZ = { bar: ["l'attente au bar", 0], barko: ["des bars sans boisson", 0], soif: ["la soif", 0], food: ["la queue pour manger", 0], foodko: ["plus rien à manger", 0], wc: ["l'attente aux toilettes", 0], son: ["les coupures de son", 0], foule: ["la foule trop serrée", 0], pluie: ["la pluie sans abri", 0], froid: ["le froid", 0], chaud: ["la chaleur", 0], sale: ["les déchets partout", 0], peur: ["une bagarre à côté d'eux", 0], secours: ["un blessé resté sans aide", 0], panique: ["la panique", 0], prix: ["les prix", 0], vide: ["les temps morts entre concerts", 0], pieds: ["nulle part où s'asseoir", 0], entree: ["l'attente à l'entrée", 0], concert: ["un concert formidable", 1], vite: ["un service rapide", 1], aide: ["des secours très rapides", 1], ambiance: ["l'ambiance générale", 1], deco: ["le décor du site", 1], repos: ["un coin pour se reposer", 1] };
+
+  X.on = function () { var S = Sim.get(); return S && S.dp ? S.dp : null; };
+  function shares(ev) { var p = ev.pers, g = {}, tot = 0; (ev.lineup || []).forEach(function (s) { var a = Sim.artist(ev, s.art); if (a) { g[a.g] = (g[a.g] || 0) + 1; tot++; } }); var loy = ev.hq && U.hq && U.hq.loyalty ? U.hq.loyalty() : null;
+    return X.SEG.map(function (s) { var v = s.sh * (0.55 + (tot ? s.g.reduce(function (a, k) { return a + (g[k] || 0); }, 0) / tot : 0.5) * 1.1); if (p === "familial" && s.k === "fam" || p === "jeune" && s.k === "etu" || p === "melomane" && s.k === "mel" || p === "exigeant" && s.k === "hab" || p === "local" && s.k === "voi" || p === "fetard" && s.k === "ban") v *= 2.4; if (loy) v *= 0.35 + loy[s.k] / 77; return [s.k, v]; }); }
+  function newG(i, k) { var s = SG[k]; return { i: i, s: k, a: clamp(s.h0 + rnd(-0.22, 0.4), 0, 1), on: 0, x: "st", pl: null, u: 0, th: rnd(10, 45), hu: rnd(5, 45), bl: rnd(0, 40), ti: rnd(0, 12), dr: 0, ho: 0, ca: s.ca * rnd(0.6, 1.5), mo: rnd(64, 80), m: {}, nt: 0 }; }
+  X.start = function (S) {
+    var ev = S.ev, sh = shares(ev), sum = sh.reduce(function (a, x) { return a + x[1]; }, 0), g = [], i = 0, acc = 0;
+    for (i = 0; i < N; i++) { var r = (i + 0.5) / N * sum, a = 0, k = sh[0][0]; for (var j = 0; j < sh.length; j++) { a += sh[j][1]; if (r <= a) { k = sh[j][0]; break; } } g.push(newG(i, k)); }
+    g.sort(function (a, b) { return a.a - b.a; }); g.forEach(function (x, j) { x.i = j; });
+    var f0 = ev.hq && U.hq && U.hq.get && U.hq.get() ? (U.hq.get().fat || 0) * 0.45 : 0, tm = {}; X.TEAMS.forEach(function (t) { tm[t.k] = { f: f0 + rnd(0, 6), m: clamp(72 - f0 * 0.35 + rnd(-5, 5), 20, 95), br: 1, ak: 0, me: -999, pr: -999, busy: 0 }; });
+    S.dp = { v: 1, g: g, cz: {}, tm: tm, c: 0, sat: 0, n: 0, mean: 72, ko: S.stats.medKo, ok: S.stats.medOk, giv: {}, evs: [], left: 0, lastT: S.t };
+  };
+  // souvenir marquant : change l'humeur du groupe et s'ajoute au bilan
+  function mem(S, g, k, v, pl) { var c = X.CZ[k], w = X.w || 1; g.mo = clamp(g.mo + v, 0, 100); g.m[k] = (g.m[k] || 0) + v; var z = S.dp.cz[k] || (S.dp.cz[k] = { p: 0, r: 0, n: 0, pl: {} }); z.p += v; z.r += v; if (Math.abs(v) >= 0.8) z.n += w; if (pl) z.pl[pl] = (z.pl[pl] || 0) + w; }
+  X.mem = mem;
+  function fan(sg, gen) { return sg.g.indexOf(gen) >= 0 ? 1 : 0.38; }
+
+  // ---------------------------------------------------------------- une minute de vie du public
+  function crowdMin(S, dt) {
+    var P = S.dp, ev = S.ev, G = P.g, inside = S.pop.inside, plan = Math.max(S.pop.plan || ev.cap, inside, 1), t = S.t, w = S.wx_now || Sim.weatherAt(S, t), out = Sim.venue(ev).outdoor && ev.venue !== "halls";
+    var on = G.filter(function (g) { return g.on === 1; }), want = inside < 60 ? 0 : clamp(Math.round(N * inside / plan), 1, N), i;
+    // arrivées dans l'ordre d'habitude de chaque public ; départs des plus fatigués et des plus mécontents
+    if (on.length < want) { var q = Sim.waitMin ? Sim.waitMin() : 0; G.filter(function (g) { return !g.on; }).slice(0, want - on.length).forEach(function (g) { g.on = 1; on.push(g); if (q > 12) mem(S, g, "entree", -Math.min(12, (q - 12) * 0.35 * 10 / SG[g.s].pa)); }); if (on.length < want) G.filter(function (g) { return g.on === 2; }).slice(0, want - on.length).forEach(function (g) { g.on = 1; on.push(g); }); }
+    else if (on.length > want + 1) { on.sort(function (a, b) { return lv(b) - lv(a); }); for (i = on.length - want; i > 0; i--) { var gg = on.shift(); gg.on = 2; if (gg.mo < 35) P.left++; } }
+    if (!on.length) return; var wgt = X.w = inside / on.length;
+    // scènes : qui joue, est-ce que ça sonne, est-ce que ça serre
+    var sts = {}, sid = Object.keys(S.stages); sid.forEach(function (id) { var b = Sim.find(ev, id), st = S.stages[id], set = Sim.setOfStage(id), a = set && Sim.artist(ev, set.art); if (!b) return; sts[id] = { a: a, out: st.out || !Sim.powered(b), d: st.crowd / Math.max(1, Sim.stageCap(ev, b)), blk: st.blocked, n: 0, mo: 0 }; });
+    var ids = Object.keys(sts), bars = Object.keys(S.bars).filter(function (id) { var b = S.bars[id]; return !b.closed && b.barmen > 0; }), full = Object.keys(S.bins), dirty = full.length ? full.filter(function (k) { return S.bins[k].level >= 100; }).length / full.length : 0;
+    var dec = Sim.decoScore ? clamp(Sim.decoScore(ev), 0, 1.5) : 0, seat = X._seat != null && X._sk === ev.layout.length ? X._seat : (X._sk = ev.layout.length, X._seat = ev.layout.reduce(function (a, b) { return a + (/^(chill|tables|shelter|vip|treeRow)$/.test(b.k) ? 1 : 0); }, 0) + (Sim.hosted(ev) ? 40 : 0)), seatOk = Math.min(1, seat * 260 / Math.max(1, inside));
+    var wcs = Object.keys(S.wcs).filter(function (k) { return S.wcs[k].fill < 100; }).length || (Sim.hallWcEq && Sim.hallWcEq(ev) > 0), wcW = (1 - (S.wcSvc == null ? 1 : S.wcSvc)) * 26, fds = Object.keys(S.foods).filter(function (k) { return !S.foods[k].out; }).length, fdW = (1 - (S.foodSvc == null ? 1 : S.foodSvc)) * 32, free = ev.layout.some(function (b) { return b.k === "water"; }) && (S.water.mains || S.water.level > 0);
+    var place = {}, dJ = P.jolt || 0; P.jolt = 0;
+    on.forEach(function (g) {
+      var s = SG[g.s], dance = g.x === "st" && sts[g.pl] && sts[g.pl].a ? 1 : 0;
+      g.th += (0.6 + Math.max(0, w.t - 18) * 0.035 + dance * 0.22 + g.dr * 0.002) * dt; g.hu += 0.15 * dt; g.bl += 0.16 * dt; g.ti += (g.x === "rest" ? -0.9 : 0.075 + dance * 0.05 + (S.mud ? 0.05 : 0)) * dt; g.dr = Math.max(0, g.dr - (g.hu < 45 ? 0.15 : 0.085) * dt);
+      if (out) g.ho = clamp(g.ho + ((w.t - 27) * 0.05 + (g.th > 75 ? 0.12 : 0)) * dt, 0, 100); else g.ho = clamp(g.ho + ((S.bld && S.bld.temp || 22) - 26) * 0.05 * dt, 0, 100);
+      g.th = clamp(g.th, 0, 100); g.hu = clamp(g.hu, 0, 100); g.bl = clamp(g.bl, 0, 100); g.ti = clamp(g.ti, 0, 100);
+      if (dJ) g.mo = clamp(g.mo + dJ * (dJ < 0 ? 0.55 * s.fe : 0.55), 0, 100);
+      if (g.x === "st") {
+        var z = sts[g.pl]; if (!z || z.blk || !z.a && ids.some(function (id) { return sts[id].a; }) || Math.random() < 0.012 * dt) { z = null; var bs = -1; ids.forEach(function (id) { var y = sts[id]; if (y.blk) return; var v = (y.a ? fan(s, y.a.g) * (30 + y.a.pop) : 8) * (y.out ? 0.3 : 1) * (y.d > 0.95 ? (s.k === "fam" ? 0.3 : 0.75) : 1) * rnd(0.7, 1.3); if (v > bs) { bs = v; g.pl = id; z = y; } }); }
+        if (z) { if (z.a && !z.out) { var joy = fan(s, z.a.g) * z.a.pop / 100 * s.so; if (g.mo < 97) mem(S, g, "concert", joy * 0.085 * dt, g.pl); } else if (z.a) mem(S, g, "son", -0.32 * s.so * dt, g.pl); else if (t > ev.open * 60 + 60 && !S.closing) mem(S, g, "vide", -0.018 * s.so * dt);
+          if (z.d > 0.92) mem(S, g, "foule", -(z.d - 0.92) * 0.9 * s.cl * dt, g.pl); }
+        if (t >= g.nt) need(S, g, s, bars, wcs, wcW, fds, fdW, free, seatOk, w);
+      } else if (t >= g.u) done(S, g, s, free);
+      if (g.th > 88) mem(S, g, "soif", -0.05 * dt); if (g.bl > 92) mem(S, g, "wc", -0.07 * dt); if (g.ti > s.end && g.x !== "rest") mem(S, g, "pieds", -0.02 * s.cl * dt);
+      if (out) { if (w.rain > 0.25) mem(S, g, "pluie", -(S.exposure || 0) * 0.07 * s.cl * dt); if (w.t < 8) mem(S, g, "froid", -(8 - w.t) * 0.0045 * s.cl * dt); } if (g.ho > 55) mem(S, g, "chaud", -0.04 * s.cl * dt);
+      if (dirty > 0.3) mem(S, g, "sale", -dirty * 0.035 * s.cl * dt); if (dec > 0.2 && g.mo < 80) mem(S, g, "deco", dec * 0.006 * dt);
+      g.mo += (62 - g.mo) * 0.0035 * dt;
+      var pk = g.x + "|" + g.pl, pp = place[pk] || (place[pk] = { n: 0, m: 0 }); pp.n++; pp.m += g.mo;
+    });
+    // l'humeur est contagieuse : on ressemble à ceux qui nous entourent
+    on.forEach(function (g) { var pp = place[g.x + "|" + g.pl]; if (pp && pp.n > 1) g.mo += (pp.m / pp.n - g.mo) * 0.007 * dt; });
+    // être témoin d'un incident
+    S.inc.forEach(function (inc) { if (inc.det > t || !/fight|med|harass|fire/.test(inc.type)) return; inc.wt = inc.wt || 0; var age = t - inc.det, near = on.filter(function (g) { return inc.bar && g.x === "bar" && g.pl === inc.bar || inc.stage && g.x === "st" && g.pl === inc.stage; }); if (!near.length) return;
+      if (inc.type === "fight" && !inc.wt) { inc.wt = 1; near.slice(0, 2).forEach(function (g) { mem(S, g, "peur", -5 * SG[g.s].fe, g.pl); }); }
+      if (inc.type === "med" && age > 8 && !inc.picked && inc.job == null && !inc.wt) { inc.wt = 1; near.slice(0, 3).forEach(function (g) { mem(S, g, "secours", -6 * SG[g.s].fe, g.pl); }); } });
+    if (S.stats.medOk > P.ok) { on.slice(0, Math.min(3, S.stats.medOk - P.ok) * 2).forEach(function (g) { mem(S, g, "aide", 1.5); }); } P.ok = S.stats.medOk;
+    if (S.evac && !P.ev) { P.ev = 1; on.forEach(function (g) { mem(S, g, "panique", -14 * SG[g.s].fe); }); } if (!S.evac) P.ev = 0;
+    var m = 0; on.forEach(function (g) { m += g.mo; }); P.mean = m / on.length; P.sat += P.mean * inside * dt; P.n += inside * dt;
+    Object.keys(P.cz).forEach(function (k) { P.cz[k].r *= Math.pow(0.985, dt); }); Object.keys(P.giv).forEach(function (k) { P.giv[k] *= Math.pow(0.985, dt); });
+    mood(S, P, on, wgt);
+  }
+  function lv(g) { var s = SG[g.s]; return (100 - g.mo) + Math.max(0, g.ti - s.end + 25) * 1.6 + (g.ca < 4 ? 12 : 0); }
+  function giveUp(S, g, k, v, pl, lbl) { mem(S, g, k, v, pl); g.nt = S.t + rnd(14, 28); var o = S.dp.giv; o[k + "|" + (pl || "")] = (o[k + "|" + (pl || "")] || 0) + X.w; }
+  function need(S, g, s, bars, wcs, wcW, fds, fdW, free, seatOk, w) {
+    var t = S.t, pat = s.pa * (0.6 + g.mo / 140), n = [[g.bl > 68 ? g.bl + 12 : 0, "wc"], [g.th > 46 ? g.th : 0, "bar"], [g.hu > 60 ? g.hu : 0, "food"], [g.ti > 58 ? g.ti - 4 : 0, "rest"]].sort(function (a, b) { return b[0] - a[0]; })[0]; if (!n[0] || Math.random() > 0.35) return;
+    if (n[1] === "bar") { var bs = null, bw = 1e9; bars.filter(function () { return bars.length < 4 || Math.random() < 0.5; }).forEach(function (id) { var b = S.bars[id], v = (b.wait || 1) + rnd(0, 7) + (b.out && b.out.keg && s.al > 0.4 ? 5 : 0); if (v < bw) { bw = v; bs = id; } }); if (!bs && bars.length) bs = pick(bars); if (!bs) { if (free) { g.th = 25; return; } giveUp(S, g, "barko", -3, null); return; } var wt = S.bars[bs].wait || 1; if (S.bars[bs].out && S.bars[bs].out.keg && S.bars[bs].out.crate) { giveUp(S, g, "barko", -3.2, bs); return; } if (wt > pat) { if (free && g.th > 80) { g.th = 30; g.nt = t + 25; mem(S, g, "bar", -1.5, bs); return; } giveUp(S, g, "bar", -2.2, bs); return; } g.x = "bar"; g.wt = wt; g.ps = g.pl; g.pl = bs; g.u = t + wt + 2; }
+    else if (n[1] === "wc") { if (!wcs) { giveUp(S, g, "wc", -4, null); g.bl = 70; return; } g.x = "wc"; g.wt = wcW; g.ps = g.pl; g.pl = "wc"; g.u = t + wcW + 3; if (wcW > pat) mem(S, g, "wc", -Math.min(7, (wcW - pat) * 0.5) * (s.cl + 0.4)); }
+    else if (n[1] === "food") { if (!fds) { giveUp(S, g, "foodko", -4, null); return; } if (fdW > pat * 1.6) { giveUp(S, g, "food", -2.4, null); return; } g.x = "food"; g.wt = fdW; g.ps = g.pl; g.pl = "food"; g.u = t + fdW + 9; }
+    else { if (Math.random() > seatOk) { g.nt = t + 25; mem(S, g, "pieds", -0.9 * s.cl); return; } g.x = "rest"; g.ps = g.pl; g.pl = "rest"; g.u = t + rnd(18, 40); }
+  }
+  function done(S, g, s) {
+    if (g.x === "bar") { var al = S.ev.on.beer !== false && Math.random() < s.al * 0.62, pr = al ? S.ev.prices.beer || 6 : S.ev.prices.soft || 4; g.th = Math.max(0, g.th - 62); g.bl += 24; if (al) g.dr = clamp(g.dr + 20 * (g.hu > 60 ? 1.35 : 1), 0, 100); g.ca -= pr; if (g.ca < 0) { g.ca = 0; if (!g.br) { g.br = 1; mem(S, g, "prix", -3); } } else if (pr > 8 && !g.pc) { g.pc = 1; mem(S, g, "prix", -(pr - 8) * 1.6); } if (g.wt < 4) mem(S, g, "vite", 0.9, g.pl); else mem(S, g, "bar", -(g.wt - 4) * 0.13 * 10 / s.pa, g.pl); }
+    else if (g.x === "wc") { g.bl = 0; } else if (g.x === "food") { g.hu = Math.max(0, g.hu - 72); g.ca -= 11; if (g.ca < 0) g.ca = 0; if (g.wt < 5) mem(S, g, "vite", 0.8); else mem(S, g, "food", -(g.wt - 5) * 0.1 * 10 / s.pa); } else if (g.x === "rest") { mem(S, g, "repos", 1.2); }
+    g.x = "st"; g.pl = g.ps; g.nt = S.t + rnd(4, 12);
+  }
+  // mouvements d'humeur collectifs
+  function mood(S, P, on, w) {
+    var ln = L(), t = S.t; if (S.evac || S.closing || on.length < 25) return; if (!P.nx) P.nx = t + 45; if (t < P.nx) return;
+    var low = on.filter(function (g) { return g.mo < 32; }), top = X.top(S, 0)[0];
+    if (low.length > on.length * 0.22 && top) { P.nx = t + 70; var z = X.CZ[top.k][0]; ln.log("La colère monte : des sifflets et des chants contre l'organisation. Première raison : " + z + ".", "r", "Public"); S.buzz = clamp((S.buzz || 0) - 5, -30, 30); P.evs.unshift({ t: t, x: "Sifflets : " + z, b: 0 }); Sim.decision("x_boo", { k: top.k, n: Math.round(low.length * w) }); }
+    else if (P.mean > 82) { P.nx = t + 110; S.buzz = clamp((S.buzz || 0) + 5, -30, 30); ln.log("Moment de grâce : tout le site chante ensemble. Les vidéos partent sur les réseaux.", "g", "Public"); P.evs.unshift({ t: t, x: "Tout le site chante ensemble", b: 1 }); on.forEach(function (g) { mem(S, g, "ambiance", 1.5); }); }
+  }
+  Sim.DEC.x_boo = { make: function (d) { return { title: "Le public siffle", text: nb(d.data.n) + " personnes sont à bout. Elles se plaignent surtout de ceci : " + X.CZ[d.data.k][0] + ".", opts: [{ l: "S'excuser au micro et expliquer", s: "calme une partie du public" }, { l: "Offrir un verre à tout le monde", s: "environ " + nb(Sim.get().pop.inside * 0.9) + " €, et les bars vont être pris d'assaut" }, { l: "Ne rien dire", s: "la colère continue" }] }; },
+    apply: function (d, i) { var S = Sim.get(), P = S.dp; if (!P) return; P.g.forEach(function (g) { if (g.on === 1 && g.mo < 55) g.mo += i === 0 ? 7 : i === 1 ? 13 : -3; if (i === 1 && g.on === 1) g.th = Math.max(g.th, 62); }); if (i === 1) S.money.extra -= S.pop.inside * 0.9; if (i === 2) S.buzz -= 4; } };
+
+  // ================================================================ les équipes
+  X.TEAMS = [{ k: "bar", n: "Barmen", r: "barmen", u: null, e: "sert" }, { k: "log", n: "Logistique et technique", r: "runners", u: "run", e: "se déplace" }, { k: "clean", n: "Propreté", r: "cleaners", u: "clean", e: "se déplace" }, { k: "secu", n: "Sécurité", r: "secuPatrol", u: "pat", e: "intervient" }, { k: "med", n: "Secours", r: "medics", u: "med", e: "intervient" }];
+  X.BR = [["Aucune pause", 0, 0], ["Pauses courtes", 0.06, 0.045], ["Pauses longues", 0.2, 0.13]];
+  X.team = function (k) { var P = X.on(); return P && P.tm[k]; };
+  // rendement d'une équipe, 1 = frais et motivé
+  X.eff = function (k) { var a = X.team(k); if (!a) return 1; return clamp((1 - Math.max(0, a.f - 45) * 0.0085) * (0.82 + a.m * 0.0025) * (1 - X.BR[a.br][1]), 0.35, 1.08); };
+  X.spd = function (kind) { return X.eff(kind === "run" ? "log" : kind === "pat" ? "secu" : kind); };
+  function teamMin(S, dt) {
+    var P = S.dp, w = S.wx_now || { t: 18 }, hot = Math.max(0, w.t - 26) * 0.008; if (S.pop.inside < 60 && S.closing) return;
+    X.TEAMS.forEach(function (T) { var a = P.tm[T.k], us = T.u ? S.units.filter(function (u) { return u.active && u.kind === T.u; }) : null, busy;
+      if (us) busy = us.length ? us.filter(function (u) { return u.phase !== "idle" && u.phase !== "resting"; }).length / us.length : 0; else { var c = 0, d = 0; Object.keys(S.bars).forEach(function (id) { var b = S.bars[id]; d += b.dem || 0; c += (b.barmen || 0) * 2.6; }); busy = c ? Math.min(1, d / c) : 0; }
+      a.busy += (busy - a.busy) * Math.min(1, 0.08 * dt); a.f = clamp(a.f + (0.082 + a.busy * 0.1 + hot - X.BR[a.br][2]) * dt, 0, 100); a.m = clamp(a.m - (a.f > 60 ? (a.f - 60) * 0.0032 : -0.006) * dt - (S.t - S.ev.open * 60 > 300 && a.me < 0 ? 0.022 * dt : 0), 0, 100);
+      if (S.warned["relief" + S.day] && !a["rl" + S.day]) { a["rl" + S.day] = 1; a.f *= 0.62; }
+      if (a.f > 88 && S.t - a.ak > 60) { a.ak = S.t; var n = Math.max(1, Math.round((S.staff[T.r] || 0) * 0.06)); if (S.staff[T.r] > n + 2) { X.drop(T.r, n); } L().log(n + (n > 1 ? " personnes de l'équipe « " : " personne de l'équipe « ") + T.n.toLowerCase() + " » s'arrête" + (n > 1 ? "nt" : "") + ", épuisée" + (n > 1 ? "s" : "") + ".", "r", "Équipe"); P.evs.unshift({ t: S.t, x: T.n + " : épuisement", b: 0 }); }
+      else if (a.m < 32 && S.t - (a.rq || -999) > 120 && !S.closing && !S.evac && !S.dec.length) { a.rq = S.t; Sim.decision("x_team", { k: T.k }); } });
+  }
+  Sim.DEC.x_team = { make: function (d) { var T = X.TEAMS.filter(function (x) { return x.k === d.data.k; })[0], S = Sim.get(), a = X.team(T.k), n = S.staff[T.r] || 10; return { title: "L'équipe « " + T.n.toLowerCase() + " » menace d'arrêter", text: (a.f > 60 ? "Ils sont épuisés" : a.me < 0 ? "Ils n'ont rien mangé depuis l'ouverture" : "Ils en ont assez") + ". Leur moral est à " + Math.round(a.m) + " %.", opts: [{ l: "Prime de fin de soirée", s: nb(n * 40) + " €" }, { l: "Repas chaud et vraie pause", s: nb(n * 12) + " €, équipe ralentie" }, { l: "Refuser", s: "une partie peut quitter son poste" }] }; },
+    apply: function (d, i) { var T = X.TEAMS.filter(function (x) { return x.k === d.data.k; })[0], S = Sim.get(), a = X.team(T.k), n = S.staff[T.r] || 0; if (!a) return; if (i === 0) { S.money.staff -= n * 40; a.m = clamp(a.m + 32, 0, 100); a.pr = S.t; } else if (i === 1) { S.money.staff -= n * 12; a.m = clamp(a.m + 24, 0, 100); a.f = Math.max(0, a.f - 22); a.me = S.t; a.br = 2; } else { a.m = clamp(a.m - 8, 0, 100); if (Math.random() < 0.6 && n > 4) { var q = Math.round(n * 0.25); X.drop(T.r, q); L().log(q + " personnes de l'équipe « " + T.n.toLowerCase() + " » quittent leur poste.", "r", "Équipe"); } } } };
+  // renfort envoyé directement là où il manque ; départ d'une partie de l'équipe
+  X.hire = function (r, n) { var S = Sim.get(); Sim.hire(r, n); if (r === "barmen") Sim.autoBarmen(); else if (r === "secuPatrol" && S.pool.secu > 0) { var k = Math.min(n, S.pool.secu); S.pool.secu -= k; S.staff.secuPatrol += k; Sim.syncUnits("pat"); } };
+  X.drop = function (r, n) { var S = Sim.get(); if (r === "barmen") { var ids = Object.keys(S.bars), g = 0; while (n > 0 && g++ < 400) { var b = S.bars[ids[g % ids.length]]; if (b.barmen > 1) { b.barmen--; S.staff.barmen--; n--; } } } else { S.staff[r] = Math.max(1, (S.staff[r] || 0) - n); var T = X.TEAMS.filter(function (x) { return x.r === r; })[0]; if (T && T.u) Sim.syncUnits(T.u); } };
+  X.meal = function (k) { var S = Sim.get(), T = X.TEAMS.filter(function (x) { return x.k === k; })[0], a = X.team(k), n = S.staff[T.r] || 0; S.money.staff -= n * 9; a.me = S.t; a.m = clamp(a.m + 13, 0, 100); a.f = Math.max(0, a.f - 9); L().log("Repas chaud pour l'équipe « " + T.n.toLowerCase() + " ».", "g", "Équipe"); };
+  X.prime = function (k) { var S = Sim.get(), T = X.TEAMS.filter(function (x) { return x.k === k; })[0], a = X.team(k), n = S.staff[T.r] || 0; S.money.staff -= n * 30; a.pr = S.t; a.m = clamp(a.m + 24, 0, 100); L().log("Prime annoncée à l'équipe « " + T.n.toLowerCase() + " ».", "g", "Équipe"); };
+
+  // ================================================================ ce que ça change dans le jeu
+  function at(S, x, pl) { return S.dp.g.filter(function (g) { return g.on === 1 && g.x === x && g.pl === pl; }); }
+  function frac(l, f) { return l.length ? l.filter(f).length / l.length : 0; }
+  X.med = function (id) { var S = Sim.get(); if (!S.dp) return 1; var l = at(S, "st", id); return l.length < 2 ? 0.8 : 0.3 + 2.4 * frac(l, risk); };
+  function risk(g) { return g.th > 82 || g.ho > 60 || g.dr > 62 || g.ti > 88; }
+  X.medWhy = function (id) { var S = Sim.get(); if (!S.dp) return ""; var g = at(S, "st", id).filter(risk)[0]; if (!g) return ""; return g.ho > 60 ? " : coup de chaleur" : g.dr > 62 ? " : trop d'alcool" + (g.hu > 60 ? ", le ventre vide" : "") : g.th > 82 ? " : déshydratation" + (g.m.bar < -2 ? ", la file du bar l'a fait renoncer à boire" : "") : " : épuisement, debout depuis des heures"; };
+  X.fight = function (id) { var S = Sim.get(); if (!S.dp) return 1; var l = at(S, "bar", id); return l.length ? 0.35 + 2.6 * frac(l, function (g) { return g.dr > 48 && g.mo < 55; }) : 0.5; };
+  X.leave = function () { var S = Sim.get(); if (!S || !S.dp) return 0; var l = S.dp.g.filter(function (g) { return g.on === 1; }); return 0.55 * frac(l, function (g) { return lv(g) > 88; }); };
+  X.mix = function (target) { var S = Sim.get(); return S && S.dp && S.pop.inside > 300 ? target * 0.35 + S.dp.mean * 0.65 : null; };
+  X.jolt = function (d) { var P = X.on(); if (P) P.jolt = clamp((P.jolt || 0) + d, -30, 15); };
+  X.avg = function () { var P = X.on(); return P && P.n > 0 ? P.sat / P.n : null; };
+  var _start = Sim.start; Sim.start = function (ev, p) { var r = _start(ev, p), S = Sim.get(); if (S && !U.demo) X.start(S); return r; };
+  var _step = Sim.step; Sim.step = function (gm) { var S0 = Sim.get(), t0 = S0 ? S0.t : 0; _step(gm); var S = Sim.get(); if (!S || S !== S0 || S.phase !== "live" || S.t === t0) return; if (!S.dp) { if (U.demo) return; X.start(S); } S.dp.c += Math.min(5, Math.abs(S.t - t0)); if (S.dp.c >= 1) { var d = S.dp.c; S.dp.c = 0; try { crowdMin(S, d); teamMin(S, d); } catch (e) { if (!X.err) { X.err = 1; if (window.console) console.error(e); } } } };
+  // la note finale est la moyenne vécue par tout le monde, pas l'humeur des derniers partis
+  var _fr = Sim.finalReport; Sim.finalReport = function () { var S = Sim.get(), a = X.avg(), s0 = S.sat; if (a != null) S.sat = clamp(a * 0.75 + s0 * 0.25, 0, 100); var r; try { r = _fr(); } finally { S.sat = s0; } return r; };
+
+  // ================================================================ bilan : qui pense quoi, et pourquoi
+  X.top = function (S, good, recent) { var c = S.dp.cz; return Object.keys(c).filter(function (k) { return !!X.CZ[k][1] === !!good && Math.abs(recent ? c[k].r : c[k].p) > 1; }).map(function (k) { var pl = Object.keys(c[k].pl).sort(function (a, b) { return c[k].pl[b] - c[k].pl[a]; })[0]; return { k: k, p: c[k].p, r: c[k].r, n: c[k].n, pl: pl }; }).sort(function (a, b) { return Math.abs(recent ? b.r : b.p) - Math.abs(recent ? a.r : a.p); }); };
+  X.segs = function (S) { return X.SEG.map(function (s) { var l = S.dp.g.filter(function (g) { return g.s === s.k && g.on; }), m = {}, mo = 0; l.forEach(function (g) { mo += g.mo; Object.keys(g.m).forEach(function (k) { m[k] = (m[k] || 0) + g.m[k]; }); }); var ks = Object.keys(m), bad = ks.filter(function (k) { return !X.CZ[k][1] && m[k] / l.length < -1; }).sort(function (a, b) { return m[a] - m[b]; }), good = ks.filter(function (k) { return X.CZ[k][1] && m[k] > 0; }).sort(function (a, b) { return m[b] - m[a]; });
+    return { k: s.k, n: s.n, c: l.length, in: l.filter(function (g) { return g.on === 1; }).length, mo: l.length ? mo / l.length : null, bad: bad, good: good }; }); };
+
+  // ================================================================ enchaînements : cause, effet, conséquence, et le geste qui règle la cause
+  function gone(S, k, pl) { return Math.round((S.dp.giv[k + "|" + (pl || "")] || 0) / 10) * 10; }
+  function freeU(S, k) { return S.units.filter(function (u) { return u.kind === k && Sim.isFree(u); }).length; }
+  X.chains = function (S) {
+    var o = [], nm = function (id) { return L().capF(L().barName(id)); }; if (!S.dp) return o;
+    Object.keys(S.bars).forEach(function (id) { var b = S.bars[id]; if (b.closed || S.closing) return; var ot = b.out || {}, dry = ["keg", "crate", "ice"].filter(function (r) { return ot[r] && b[r] <= 0.5; })[0], w = b.wait || 1; if (w < 8 && !dry && !b.broken && !b.term) return;
+      var c, act = null, rn = { keg: "bière", crate: "caisses", ice: "glace" };
+      if (b.broken) { c = "La tireuse est cassée"; act = b.job.fix != null ? null : ["Envoyer la technique", function () { return Sim.order("fix", id); }]; if (!act) c += ", réparation en cours"; }
+      else if (b.term) { c = "Les terminaux de paiement sont en panne"; act = b.job.term != null ? null : ["Envoyer la technique", function () { return Sim.order("term", id); }]; if (!act) c += ", réparation en cours"; }
+      else if (dry && S.stock[dry] < 1) { c = "La réserve de " + rn[dry] + " est vide"; var com = S.orders.some(function (x) { return x.res === dry; }); if (com) c += ", une livraison arrive"; else act = ["Commander en express", function () { Sim.orderStock(dry, dry === "crate" ? 300 : 60, true); return 1; }]; }
+      else if (dry) { var bz = b.job[dry] != null, fr = freeU(S, "run"); c = bz ? "Plus de " + rn[dry] + ", le ravitaillement est en route" : fr ? "Plus de " + rn[dry] + ", personne ne l'a encore ravitaillé" : "Plus de " + rn[dry] + ", toute la logistique est occupée"; if (!bz) act = fr ? ["Ravitailler ce bar", function () { return Sim.order(dry, id); }] : ["Embaucher 2 personnes", function () { X.hire("runners", 2); return 1; }]; }
+      else { var cp = b.barmen * 2.6, ti = X.team("bar"); if (ti.f > 65) { c = "Les barmen sont épuisés et servent moins vite"; act = ["Repas chaud et pause", function () { X.meal("bar"); return 1; }]; } else if ((S.barRush || 1) > 1.2) { c = "Un concert vient de finir, tout le monde arrive en même temps"; act = ["Embaucher 8 barmen", function () { X.hire("barmen", 8); return 1; }]; } else if (cp < (b.dem || 0) * 1.05) { c = b.barmen + " barmen pour " + Math.round(b.dem) + " verres demandés par minute"; act = ["Embaucher 8 barmen", function () { X.hire("barmen", 8); return 1; }]; } else c = "Le comptoir est trop petit pour cette foule"; }
+      var g = gone(S, "bar", id) + gone(S, "barko", id), fi = S.inc.some(function (i) { return i.type === "fight" && i.bar === id; }); o.push({ g: b.broken ? "br" : b.term ? "te" : dry ? "dry" + dry + (act ? act[0] : "") : /barmen pour/.test(c) ? "few" : c, m: /barmen pour/.test(c) ? "Il n'y a pas assez de barmen pour cette foule" : null, q: g, w: w, s: w * 2 + g / 40 + (dry ? 10 : 0), k: "bar" + id, t: nm(id), c: c, e: dry ? "le bar tourne au ralenti" : w >= 8 ? Math.round(w) + " min d'attente" : "le service ralentit", z: fi ? "une bagarre a éclaté dans la file" : g > 20 ? "environ " + nb(g) + " personnes ont renoncé à boire" : "la file s'énerve", a: act }); });
+    S.inc.forEach(function (i) { if (i.det > S.t || i.picked || !/^(med|fight|lost|harass)$/.test(i.type)) return; var need = i.type === "med" ? "med" : "pat", age = S.t - i.det; if (age < 2) return; var fr = freeU(S, need), run = i.job != null, who = need === "med" ? "secouristes" : "patrouilles"; o.push({ s: 18 + age * 2 + (i.grave ? 20 : 0), k: "i" + i.id, t: { med: "Malaise", fight: "Bagarre", lost: "Enfant perdu", harass: "Harcèlement" }[i.type] + (i.stage && L().stageName ? " devant " + L().stageName(i.stage) : i.bar ? " devant " + L().barName(i.bar) : ""), c: run ? "Une équipe est en chemin" : fr ? "Le signalement n'a pas encore été traité" : "Toutes les " + who + " sont déjà prises", e: "attend depuis " + Math.round(age) + " min", z: "il reste " + Math.max(0, Math.round(i.until - S.t)) + " min avant que ça tourne mal", a: run ? null : fr ? ["Envoyer une équipe", function () { return Sim.order(i.type, i.id); }] : ["Embaucher du renfort", function () { X.hire(need === "med" ? "medics" : "secuPatrol", 2); return 1; }] }); });
+    var fk = Object.keys(S.wcs).filter(function (k) { return S.wcs[k].fill >= 90; }); if (fk.length || (S.wcSvc || 1) < 0.7) o.push({ s: 14 + gone(S, "wc") / 40, k: "wc", t: "Toilettes", c: fk.length ? fk.length + " bloc" + (fk.length > 1 ? "s" : "") + " plein" + (fk.length > 1 ? "s" : "") : "Il y a trop peu de blocs pour cette foule", e: "environ " + Math.round((1 - (S.wcSvc == null ? 1 : S.wcSvc)) * 26 + 2) + " min d'attente", z: "les familles sont les premières à partir", a: fk.length && S.wcs[fk[0]].job == null ? ["Envoyer la propreté", function () { return Sim.order("wcclean", fk[0]); }] : null });
+    var fb = Object.keys(S.bins).filter(function (k) { return S.bins[k].level >= 100; }); if (fb.length > 1) o.push({ s: 6 + fb.length * 2, k: "bins", t: "Déchets", c: fb.length + " poubelles débordent", e: "les déchets couvrent le sol", z: "l'humeur baisse partout, surtout chez les familles", a: ["Vider les poubelles", function () { var n = 0; fb.forEach(function (k) { if (S.bins[k].job == null && Sim.order("trash", k, null, true)) n++; }); return n; }] });
+    var fo = Object.keys(S.foods).filter(function (k) { return S.foods[k].out; }); if ((S.foodSvc || 1) < 0.6 || fo.length) o.push({ s: 8 + fo.length * 2, k: "food", t: "Food trucks", c: fo.length ? fo.length + " camion" + (fo.length > 1 ? "s" : "") + " en rupture" : "Tout le monde a faim en même temps", e: "environ " + Math.round((1 - (S.foodSvc == null ? 1 : S.foodSvc)) * 32 + 3) + " min d'attente", z: "on boit le ventre vide, l'alcool monte plus vite", a: null });
+    X.TEAMS.forEach(function (T) { var a = S.dp.tm[T.k]; if (a.f < 68 && a.m > 35) return; o.push({ s: 10 + a.f * 0.25, k: "t" + T.k, t: "Équipe : " + T.n, c: a.f >= 68 ? "Trop d'heures sans vraie pause" : "Le moral est tombé à " + Math.round(a.m) + " %", e: "elle travaille à " + Math.round(X.eff(T.k) * 100) + " %", z: "bientôt des arrêts et des départs", a: a.br < 2 ? ["Passer en pauses longues", function () { a.br = 2; return 1; }] : S.t - a.me > 180 ? ["Servir un repas chaud", function () { X.meal(T.k); return 1; }] : null }); });
+    var l = S.dp.g.filter(function (g) { return g.on === 1; }), dk = frac(l, function (g) { return g.dr > 55; }), ts = frac(l, function (g) { return g.th > 82; }); if (dk > 0.16) o.push({ s: 9 + dk * 40, k: "alc", t: "Alcool", c: "Beaucoup boivent sans manger", e: Math.round(dk * 100) + " % du public est ivre", z: "plus de bagarres et de malaises dans l'heure", a: (S.micWater || 0) > S.t ? null : ["Distribuer de l'eau", water] }); if (ts > 0.16) o.push({ s: 9 + ts * 40, k: "soif", t: "Soif", c: "Les files découragent d'aller boire", e: Math.round(ts * 100) + " % du public a très soif", z: "les malaises vont augmenter", a: (S.micWater || 0) > S.t ? null : ["Distribuer de l'eau", water] });
+    // plusieurs bars avec la même cause : une seule carte
+    var by = {}; o = o.filter(function (x) { if (!x.g) return true; var y = by[x.g]; if (!y) { by[x.g] = x; x.l = [x]; return true; } y.l.push(x); return false; });
+    o.forEach(function (x) { if (!x.l || x.l.length < 2) return; var n = x.l.length, g = x.l.reduce(function (a, y) { return a + y.q; }, 0), w = Math.max.apply(null, x.l.map(function (y) { return y.w; })), fs = x.l.map(function (y) { return y.a && y.a[1]; }).filter(Boolean), one = x.a && /barmen|express|pause/i.test(x.a[0]); x.s = Math.max.apply(null, x.l.map(function (y) { return y.s; })) + n; x.t = n + " bars à la fois"; x.e = "jusqu'à " + Math.round(w) + " min d'attente"; if (g > 20) x.z = "environ " + nb(g) + " personnes ont renoncé à boire"; x.c = x.m || x.c; if (x.a) x.a = [one ? x.a[0].replace("8 barmen", "16 barmen") : x.a[0].replace("ce bar", "ces bars"), one ? function () { if (/16/.test(x.a[0])) { X.hire("barmen", 16); return 1; } return fs[0](); } : function () { var k = 0; fs.forEach(function (f) { if (f()) k++; }); return k; }]; });
+    return o.sort(function (a, b) { return b.s - a.s; }).slice(0, 8);
+  };
+  function water() { var S = Sim.get(); S.money.extra -= Math.round(S.pop.inside * 0.12 + 300); S.micWater = S.t + 45; S.dp.g.forEach(function (g) { if (g.on === 1 && g.x === "st") { g.th = Math.max(5, g.th - 48); g.dr = Math.max(0, g.dr - 9); g.ho = Math.max(0, g.ho - 15); g.bl += 8; } }); L().log("Bouteilles d'eau distribuées dans la foule.", "g", "Secours"); return 1; } X.water = water;
+
+  // ================================================================ écrans en direct
+  var mk = U.mk; U.TABN.causes = "Pourquoi ?"; U.TABN.publics = "Le public"; U.TABN.moral = "Fatigue et moral"; U.GROUPS[0][1].splice(1, 0, "causes", "publics"); U.GROUPS[3][1].push("moral");
+  function meter(p, v, warn, bad, inv) { var m = mk(p, "div", "meter"), i = mk(m, "i"); i.style.width = clamp(v, 0, 100) + "%"; i.className = (inv ? v > bad : v < bad) ? "bad" : (inv ? v > warn : v < warn) ? "warn" : ""; }
+  function row(p, t, r) { var d = mk(p, "div", "srow"), h = mk(d, "div", "top"); mk(h, "b", null, t); if (r != null) mk(h, "span", "r2", r); return d; }
+  function act(p, t, fn, dis) { var b = mk(p, "button", "go ghost", t); b.style.cssText = "width:100%;min-height:44px;font-size:16px;padding:4px 8px;margin-top:6px"; b.disabled = !!dis; b.onclick = function () { var r = fn(); if (A) A.sfx(r ? "ok" : "bad"); if (!r) U.toast("Personne n'est libre pour l'instant"); U.rebuildSheet(); U.refresh(true); }; return b; }
+  // se redessine toutes les quelques secondes, jamais sous le doigt
+  function live(list, S) { var k = Math.floor(Date.now() / 4000); list.push(function () { if (Math.floor(Date.now() / 4000) !== k && !document.querySelector("#sheet button:active")) U.rebuildSheet(); }); }
+  U.LIVE.causes = function (body, sub, L0, S) { sub.textContent = "D'où viennent les problèmes, et quoi faire"; if (!S.dp) return; live(L0, S); var c = X.chains(S);
+    if (!c.length) mk(body, "p", "note", "Rien d'urgent : aucun enchaînement dangereux en ce moment.");
+    c.forEach(function (x, i) { var d = row(body, x.t); d.style.borderLeft = "4px solid " + (x.s > 30 ? "var(--red)" : x.s > 16 ? "var(--beer)" : "var(--line)"); var p = mk(d, "p", "note"); p.style.margin = "4px 0 0"; [["Cause", x.c], ["Effet", x.e], ["Ensuite", x.z]].forEach(function (y) { var q = mk(p, "span"); q.style.cssText = "display:block;margin:2px 0"; mk(q, "b", null, y[0] + " : "); q.appendChild(document.createTextNode(y[1])); }); if (x.a) act(d, x.a[0], x.a[1]); });
+    var b = X.top(S, 0, 1).slice(0, 5), g = X.top(S, 1, 1).slice(0, 3); if (b.length) { U.sec(body, "Ce qui fait baisser l'ambiance"); b.forEach(function (z) { line(body, z, b[0].r); }); } if (g.length) { U.sec(body, "Ce qui la fait monter"); g.forEach(function (z) { line(body, z, g[0].r); }); } };
+  function line(p, z, mx) { var t = X.CZ[z.k][0], pl = z.pl && Sim.get().bars[z.pl] ? L().barName(z.pl) : z.pl && Sim.get().stages[z.pl] ? L().stageName(z.pl) : "", d = row(p, t.charAt(0).toUpperCase() + t.slice(1), pl); meter(d, Math.abs(z.r / mx) * 100, X.CZ[z.k][1] ? -1 : 101, X.CZ[z.k][1] ? -1 : 60); }
+  U.LIVE.publics = function (body, sub, L0, S) { sub.textContent = "Qui est là, et ce que chacun vit"; if (!S.dp) return; live(L0, S); var on = S.dp.g.filter(function (g) { return g.on === 1; }); if (!on.length) { mk(body, "p", "note", "Le public n'est pas encore entré."); return; }
+    var av = function (k) { return on.reduce(function (a, g) { return a + g[k]; }, 0) / on.length; }, ks = mk(body, "div", "kpis"); [["Soif", "th", 70], ["Faim", "hu", 70], ["Fatigue", "ti", 65], ["Alcool", "dr", 40]].forEach(function (x) { var v = av(x[1]), d = mk(ks, "div", "kpi"), b = mk(d, "b", null, Math.round(v) + " %"); if (v > x[2]) b.style.color = "var(--red)"; mk(d, "span", null, x[0]); });
+    var wh = { st: 0, bar: 0, food: 0, wc: 0, rest: 0 }; on.forEach(function (g) { wh[g.x]++; }); mk(body, "p", "note", "En ce moment : " + [["st", "devant les scènes"], ["bar", "aux bars"], ["food", "en train de manger"], ["wc", "aux toilettes"], ["rest", "au repos"]].filter(function (x) { return wh[x[0]]; }).map(function (x) { return Math.round(wh[x[0]] / on.length * 100) + " % " + x[1]; }).join(", ") + ".");
+    X.segs(S).forEach(function (s) { if (!s.c) return; var d = row(body, s.n, s.in ? nb(s.in * S.pop.inside / on.length) + " sur place" : "repartis"); meter(d, s.mo, 55, 38); mk(d, "p", "note", "Humeur " + Math.round(s.mo) + " %" + (s.good[0] ? ". Ils retiennent " + X.CZ[s.good[0]][0] : "") + (s.bad[0] ? ". Ils reprochent " + s.bad.slice(0, 2).map(function (k) { return X.CZ[k][0]; }).join(" et ") : "") + "."); });
+    if (S.dp.evs.length) { U.sec(body, "Moments marquants"); S.dp.evs.slice(0, 6).forEach(function (e) { mk(body, "p", "note", Sim.hm(e.t) + " · " + e.x); }); } };
+  U.LIVE.moral = function (body, sub, L0, S) { sub.textContent = "Une équipe épuisée travaille mal, puis s'arrête"; if (!S.dp) return; live(L0, S);
+    X.TEAMS.forEach(function (T) { var a = S.dp.tm[T.k], d = row(body, T.n, (S.staff[T.r] || 0) + " en poste"); mk(d, "p", "note", "Fatigue " + Math.round(a.f) + " %"); meter(d, a.f, 50, 72, 1); mk(d, "p", "note", "Moral " + Math.round(a.m) + " %"); meter(d, a.m, 50, 32); mk(d, "p", "note", "Occupée à " + Math.round(a.busy * 100) + " %, elle travaille à " + Math.round(X.eff(T.k) * 100) + " % de sa capacité.");
+      U.seg(d, X.BR.map(function (x, i) { return [i, x[0], i ? "−" + Math.round(x[1] * 100) + " % d'effectif" : "tout le monde en poste"]; }), function () { return a.br; }, function (v) { a.br = v; }, L0, 3); var n = S.staff[T.r] || 0, r = mk(d, "div"); r.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:8px"; act(r, "Repas · " + nb(n * 9) + " €", function () { X.meal(T.k); return 1; }, S.t - a.me < 180); act(r, "Prime · " + nb(n * 30) + " €", function () { X.prime(T.k); return 1; }, a.pr > 0); }); };
+  X.endList = function (S) { if (!S || !S.dp) return []; var o = []; X.segs(S).filter(function (s) { return s.c > 2 && s.mo != null; }).sort(function (a, b) { return a.mo - b.mo; }).forEach(function (s) { o.push(s.n + " : " + Math.round(s.mo) + " %" + (s.mo < 60 && s.bad[0] ? ", ils reprochent " + X.CZ[s.bad[0]][0] : s.good[0] ? ", ils retiennent " + X.CZ[s.good[0]][0] : "")); }); return o; };
+})();
+</script>
+<script>(function(){var e=document.getElementById("sSat"),U=RF.U;function o(){if(U.mode==="live"){if(U.sheetOpen&&U.sheetTab==="causes")U.closeSheet();else U.openSheet("causes");}}e.onclick=o;e.onkeydown=function(v){if(v.key==="Enter"||v.key===" "){v.preventDefault();o();}};})();</script>
 <script>RF.U.boot();</script>
 
 </body>
