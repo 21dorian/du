@@ -37,6 +37,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
 .st span{font-size:10px;color:var(--mut);font-weight:700;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
 @media(min-width:900px){.shOpen .banner{left:calc(50% - 225px);max-width:min(560px,calc(100vw - 640px))}}
 .dtop{padding:0 12px 8px;display:flex;flex-direction:column;gap:8px}
+#hqHit{position:absolute;inset:0;z-index:5;touch-action:none;cursor:grab}
+.hqb{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:14px;z-index:7;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:rgba(13,14,21,.94);color:var(--fg);font-family:var(--display);font-weight:800;font-size:17px;text-transform:uppercase}
+.hqb.ring{top:calc(66px + env(safe-area-inset-top,0px));background:var(--red);color:#fff;border-color:transparent}
+@media (max-width:899px){#hq{max-height:60vh!important}#hqTabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#hqTabs button{flex:none}}
+@media (min-width:900px){#hq{top:12px;bottom:12px}}
 .dtop .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
 .dtodo{border:1px solid var(--lime);border-radius:12px;padding:9px 11px;display:flex;flex-direction:column;gap:7px;background:rgba(236,232,220,.07)}
 .dtodo b{font-family:var(--display);font-size:18px;text-transform:uppercase;line-height:1.05}.dtodo span{font-size:13px;color:var(--mut);font-weight:600;line-height:1.35}
@@ -345,6 +350,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     <div class="sh-body" id="dBody"></div>
     <div class="sh-foot" id="dFoot"></div>
   </aside>
+  <div id="hqHit" hidden></div>
+  <aside class="side tall" id="hq" hidden aria-label="Le Siège">
+    <div class="sh-head"><h2 id="hqT">Le Siège<small id="hqSub"></small></h2><button type="button" class="x" id="hqMenu" aria-label="Retour au menu">≡</button></div>
+    <div class="dtop" id="hqTop"></div>
+    <div class="tabs" id="hqTabs" role="tablist"></div>
+    <div class="sh-body" id="hqBody"></div>
+  </aside>
+  <button type="button" class="hqb" id="hqV" hidden>Voir la ville</button>
+  <button type="button" class="hqb ring" id="hqCall" hidden></button>
   <div class="toast" id="toast" hidden></div>
   <div class="mission" id="mission" hidden><b>Objectif</b><span id="misT"></span><div class="meter"><i id="misM"></i></div><small id="misL"></small></div>
   <div class="call" id="call" hidden><div class="ch" id="callW"></div><p id="callT"></p><div class="btns" id="callO"></div></div>
@@ -361,6 +375,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
       <div class="prof" id="prof"></div>
       <div class="logl" id="hist" hidden></div>
       <button type="button" class="go" id="mNew">Créer un événement</button>
+      <button type="button" class="go ghost" id="mHq">Le Siège : bâtir ton empire</button>
       <button type="button" class="go ghost" id="mDir">Diriger un stade ou une salle</button>
       <button type="button" class="go ghost" id="mLoad" hidden>Reprendre la partie en cours</button>
       <button type="button" class="go ghost" id="mAgain" hidden>Nouvelle édition du dernier événement</button>
@@ -12152,7 +12167,7 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
     W.fit(true); W.cam.tdist *= 0.7; W.cam.tpitch = 0.72;
   }
   function prefGround() { try { return localStorage.getItem("rf_ground") || "auto"; } catch (e) { return "auto"; } }
-  U.prefGround = prefGround;
+  U.prefGround = prefGround; U.startDemo = startDemo;
 
   // ================================================================ menu
   function showMenu() {
@@ -12165,7 +12180,7 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
     if (!U.demo) startDemo();
   }
   U.showMenu = showMenu;
-  function hideAll() { ["menu", "wiz", "end", "prep", "dir", "sheet", "panel", "hud", "mission", "call", "camctl", "decision", "confirm", "dayend", "evacbar", "cctv", "banner", "big", "toolbar"].forEach(function (id) { var e = $(id); if (e) e.hidden = true; }); $("radio").textContent = ""; U.sheetOpen = false; U.tool = null; W.barrierPreview(null); W.showHeat(false); layoutCam(); }
+  function hideAll() { ["menu", "wiz", "end", "prep", "dir", "hq", "hqHit", "hqV", "hqCall", "sheet", "panel", "hud", "mission", "call", "camctl", "decision", "confirm", "dayend", "evacbar", "cctv", "banner", "big", "toolbar"].forEach(function (id) { var e = $(id); if (e) e.hidden = true; }); $("radio").textContent = ""; U.sheetOpen = false; U.tool = null; W.barrierPreview(null); W.showHeat(false); layoutCam(); }
   U.hideAll = hideAll;
   $("mNew").onclick = function () { A.start(); U.wizard(); };
   $("mLoad").onclick = function () { A.start(); var S = Sim.load(); if (!S) { U.toast("Sauvegarde illisible"); return; } U.ev = S.ev; S.auto = { run: "auto", clean: "auto", pat: "auto", med: "auto" }; U.demo = false; if (!S.dec.length) S.paused = false; if (S.phase === "dayend") Sim.nextDay(); W.setVenue(U.ev); W.syncLayout(U.ev, true); W.clearDynamic(); W.recolorCrowd(U.ev.month); goLive(true); };
@@ -12281,7 +12296,7 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
     var info = mk(f, "div", "note"), row = mk(f, "div", "row2"), back = mk(row, "button", "go ghost", "Menu"), au = mk(row, "button", "go ghost", "Régie auto"), go = mk(row, "button", "go", "Lancer l'événement");
     row.style.gridTemplateColumns = "1fr 1.3fr 2fr"; au.title = "Tout préparer automatiquement : plan, vérifications, équipe, navettes, stocks"; au.onclick = function () { U.autoRegie(); };
     if (ev.dir) { row.style.gridTemplateColumns = "1fr 2fr"; back.textContent = "Calendrier"; au.hidden = true; go.textContent = "Ouvrir le lieu"; }
-    back.onclick = function () { if (ev.dir) { U.dirShow(); return; } U.confirm("Quitter la préparation ?", "Ton plan sera perdu.", "Quitter", showMenu); };
+    back.onclick = function () { if (ev.dir) { U.dirShow(); return; } if (ev.hq) { U.hq.show(); return; } U.confirm("Quitter la préparation ?", "Ton plan sera perdu.", "Quitter", showMenu); };
     go.onclick = function () { var errs = Sim.issues(ev).filter(function (i) { return i[0]; }); if (errs.length) { U.toast(errs[0][1]); U.prepTab = "site"; drawPrep(); return; }
       var V0 = Sim.venue(ev), up0 = Sim.exitUP(ev), need0 = Sim.needUP(ev);
       if (V0.fence && up0 < need0) { U.confirm("Lancer quand même ?", "Les issues de secours ne suffisent pas : " + up0 + " UP pour " + need0 + " exigées (il manque " + Math.round((1 - up0 / need0) * 100) + " %). Si tu dois évacuer, les sorties seront saturées : évacuation plus lente, bousculades et blessés.", "Lancer quand même", launch, "Corriger", function () { U.prepTab = "site"; drawPrep(); }); return; }
@@ -12339,9 +12354,9 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
   U.removeBuilding = function (id) { var ev = U.ev, b = Sim.find(ev, id); if (b && b.own) { U.toast("Cet équipement appartient au lieu"); return; } ev.layout = ev.layout.filter(function (x) { return x.id !== id; }); ev.lineup = ev.lineup.filter(function (s) { return s.stage !== id; }); D.LINEK.forEach(function (k) { if (ev.tr.lines[k].stop === id) delete ev.tr.lines[k].stop; }); Object.keys(ev.tr.route).forEach(function (k) { if (k === id || ev.tr.route[k] === id) delete ev.tr.route[k]; }); U.sel = null; W.select(null); A.sfx("tap"); U.afterLayout(b); };
   function launch() { if (U.ppGate && U.ppGate(launchNow)) return; launchNow(); }
   function launchNow() {
-    var ev = U.ev; U.profile = Sim.profile(); if (ev.fin && ev.fin.loan) { U.profile.cash += ev.fin.loan; Sim.saveProfile(U.profile); }
+    var ev = U.ev; U.profile = ev.hq ? U.hq.profile() : Sim.profile(); if (!ev.hq && ev.fin && ev.fin.loan) { U.profile.cash += ev.fin.loan; Sim.saveProfile(U.profile); }
     ev.control = { run: "auto", clean: "auto", pat: "auto", med: "auto" }; Sim.start(ev, U.profile); U.demo = false; W.clearDynamic(); W.setVenue(ev); W.syncLayout(ev, true); W.recolorCrowd(ev.month);
-    if (!ev.dir) try { localStorage.setItem("rf_last", JSON.stringify(ev)); } catch (e) {}
+    if (!ev.dir && !ev.hq) try { localStorage.setItem("rf_last", JSON.stringify(ev)); } catch (e) {}
     goLive(false);
   }
   U.launch = launch;
@@ -12563,7 +12578,7 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
     $("dayend").hidden = false; A.siren(false);
   }
   function finish() {
-    if (U.ev.dir) { U.dirFinish(); return; }
+    if (U.ev.dir) { U.dirFinish(); return; } if (U.ev.hq) { U.hqFinish(); return; }
     var S = Sim.get(), ev = U.ev, rep = Sim.finalReport(); A.siren(false); A.set("house", 0, 0, false, false);
     var profile = U.profile = Sim.profile(), before = profile.rep; profile.rep = clamp(profile.rep + rep.repDelta, 0, 100); profile.cash = Math.round(profile.cash + rep.res - (ev.fin && ev.fin.loan ? ev.fin.loan * 1.06 : 0)); profile.history.push({ ed: profile.edition, name: ev.name, res: Math.round(rep.res), sat: rep.sat, rating: rep.rating }); profile.edition++; profile.rivPenalty = rep.riv < 35; Sim.saveProfile(profile); Sim.clearSave();
     U.mode = "end"; hideAll(); $("end").hidden = false; $("end").scrollTop = 0;
@@ -14944,6 +14959,547 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
     if (x) { var P2 = wpool(), nw = 0, ns = 0, np = 0; x.rem.forEach(function (r, ri) { var e = I.bmap[r.id], b = Sim.find(S.ev, r.id); if (!e || !b) return; R.sq[r.id] = 1; e.g.scale.y = 0.35 + 0.65 * r.p; if (r.p >= 1) return; var f = Sim.fp(b); for (var q = 0; q < 2; q++) { var l = q ? f.d : f.w, c = Math.max(2, Math.round(l / 1.6)); for (var j2 = 0; j2 < c && ns < 316; j2++) { var u = (j2 + 0.5) / c; if (q) { put(R.sc, ns++, f.x1 + 0.7, 0, f.z0 + u * f.d, 0, Math.PI / 2, 0, l / c, 1, 1); } else put(R.sc, ns++, f.x0 + u * f.w, 0, f.z1 + 0.7, 0, 0, 0, l / c, 1, 1); } } if (np < 60) put(R.pl2, np++, f.x0 - 1.4, 0, f.z1 + 1.5, 0, ri, 0, 1); for (q = 0; q < 2 && nw < 28; q++) { var w = Math.sin(ck * 6 + q * 2 + ri), up = q ? 1.45 : 0; I.poseA(P2, nw, f.x0 + (0.3 + 0.4 * q) * f.w + Math.sin(ck * 0.3 + ri) * 0.6, up, f.z1 + (q ? 0.7 : 1.7), Math.PI, 1.05, { ln: 0.12, l: [0.12, -0.12, 0.1], a: [-1.6 + w * 0.6, 0.1, -0.7], e: [-0.9, 0.1, -0.8], sp: 0.05 }); nw++; } }); fin(R.sc, ns); fin(R.pl2, np); for (i = nw; i < 28; i++) hideMan(P2, i); var q0 = 28; if (R.pc) { var c1 = Math.cos(R.pc[2]), s1 = Math.sin(R.pc[2]), at = function (lx, lz) { return [R.pc[0] + c1 * lx + s1 * lz, R.pc[1] - s1 * lx + c1 * lz]; }; for (i = 0; i < 16; i++) { var sp = i < 2, lx = sp ? i * 1.4 - 0.7 : ((i - 2) % 7 - 3) * 1.15, lz = sp ? -0.8 : 4 + Math.floor((i - 2) / 7) * 1.5, pp = at(lx, lz), g2 = Math.sin(ck * 1.8 + i * 1.3); I.poseA(P2, q0++, pp[0], 0, pp[1], R.pc[2] + (sp ? 0 : Math.PI) + g2 * 0.06, 1.05, sp ? { ln: 0.05, l: [0.03, -0.03, 0.05], a: [-0.7 + g2 * 0.4, 0.3, -1], e: [-0.6 - g2 * 0.4, 0.3, -1.1], sp: 0.05 } : i % 3 ? { ln: 0.04, l: [0.05, -0.05, 0.05], a: [-1.5, 0.05, -1.2], e: [-1.5, 0.05, -1.2], sp: 0.06 } : { ln: 0.1, l: [0.1, -0.1, 0.05], a: [-1.45, 0.05, -0.1], e: [-0.5, 0.1, -1.2], sp: 0.06 }); } R.fls.intensity = x.press == null && Math.sin(ck * 23) * Math.sin(ck * 7.1) > 0.6 ? 5 : 0; } for (i = q0; i < 44; i++) hideMan(P2, i); P2.mx = 44; I.body.flush(P2); } else idle(PW);
     return I.reduce ? 0 : sh; }
   var md1 = I.megaDraw; I.megaDraw = function (dt, S, w) { md1(dt, S, w); var s = draw(dt, S); if (s) I.scene.position.set((Math.random() - 0.5) * s, (Math.random() - 0.5) * s * 0.7, (Math.random() - 0.5) * s); };
+})();
+</script>
+<script>
+/* Régie Festival : le Siège. Gestion en bac à sable d'une société de festivals :
+   argent et contrats, terrains et bâtiments, ville et concurrence, messages, équipe, objectifs.
+   Chaque domaine se gère à la main ou se confie à quelqu'un de l'équipe. */
+(function () {
+  "use strict";
+  var RF = window.RF, D = RF.D, Sim = RF.Sim, W = RF.W, U = RF.U, A = RF.A, KEY = "rf_hq", H = null, Q = U.hq = {};
+  var clamp = U.clamp, nb = U.nb, km = U.kmoney;
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function ri(a, b) { return Math.floor(rnd(a, b + 1)); }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function eu(n) { var a = Math.abs(n); return (n < 0 ? "−" : "") + (a >= 1e6 ? (Math.round(a / 1e4) / 100).toLocaleString("fr-FR") + " M€" : a >= 10000 ? nb(a / 1000) + " k€" : nb(a) + " €"); }
+  function sg(n) { return (n > 0 ? "+" : "") + eu(n); }
+  function by(l, k, f) { return l.filter(function (x) { return x[f || "k"] === k; })[0]; }
+  Q.eu = eu; Q.sg = sg; Q.by = by; Q.get = function () { return H; };
+
+  // ================================================================ données
+  // x, z : place du terrain sur la maquette de la ville
+  var LANDS = Q.LANDS = [
+    { k: "prairie", n: "La Grande Prairie", d: "Herbe, arbres et place pour voir grand.", type: "open", venue: "parc", cap: 18000, c: 900000, x: -62, z: 26 },
+    { k: "friche", n: "La Friche", d: "Ancien site industriel en périphérie, peu de voisins.", type: "open", venue: "parc", cap: 12000, c: 450000, x: -64, z: -30 },
+    { k: "plage", n: "La Baie", d: "Une plage au bord de l'eau, belle en été.", type: "open", venue: "plage", cap: 15000, c: 1100000, x: 66, z: 40 },
+    { k: "lac", n: "Le Domaine du Lac", d: "Trois jours de festival avec camping.", type: "multi", venue: "parc", cap: 22000, c: 1600000, x: -22, z: 52 },
+    { k: "halls", n: "Les Halls du Port", d: "Des halls couverts, utilisables toute l'année.", type: "indoor", venue: "halls", cap: 12000, c: 2400000, x: 66, z: -6 },
+    { k: "quais", n: "Les Quais", d: "Concession de la mairie au centre-ville, entrée gratuite.", type: "urban", venue: "ville", cap: 25000, c: 300000, x: 24, z: 24 },
+    { k: "salle", n: "L'Arena", d: "Une grande salle couverte de 16 000 places.", type: "salle", venue: "arena", cap: 13000, c: 5200000, x: 22, z: -48 },
+    { k: "stade", n: "Le Stade des Rives", d: "50 000 places, tribunes et portes comprises.", type: "stade", venue: "stade", cap: 40000, c: 9500000, x: -26, z: -54 }
+  ];
+  // trois niveaux par équipement ; w : semaines de travaux par niveau
+  var BLD = Q.BLD = [
+    { k: "sc", n: "Scène fixe", d: "montage moins cher de 12 % par niveau, public plus nombreux", c: 220000, w: 4 },
+    { k: "acc", n: "Routes et accès", d: "plus de monde vient, moins de bouchons pour les voisins", c: 140000, w: 3 },
+    { k: "elec", n: "Électricité et sanitaires", d: "production moins chère de 8 % par niveau, public plus content", c: 120000, w: 3 },
+    { k: "vip", n: "Village VIP", d: "billets VIP : +25 % de recette par niveau", c: 180000, w: 3 },
+    { k: "bruit", n: "Mur anti-bruit", d: "les voisins se plaignent beaucoup moins", c: 110000, w: 2 },
+    { k: "deco", n: "Jardins et décors", d: "les visiteurs en parlent, ta réputation monte plus vite", c: 90000, w: 2 },
+    { k: "loc", n: "Pavillon à louer", d: "loué toute l'année : 4 500 € par semaine et par niveau", c: 200000, w: 4 },
+    { k: "cap", n: "Agrandir le terrain", d: "+15 % de places par niveau", c: 260000, w: 5 }
+  ];
+  var BANKS = Q.BANKS = [
+    { k: "mut", n: "Mutuelle du Port", max: 600000, rate: 4, wk: 52, d: "petit prêt, taux doux" },
+    { k: "grd", n: "Banque des Rives", max: 2500000, rate: 6, wk: 104, d: "prêt moyen, sur deux ans" },
+    { k: "inv", n: "Fonds Horizon", max: 8000000, rate: 9, wk: 156, d: "gros prêt, cher, sur trois ans" }
+  ];
+  var INS = Q.INS = [
+    { k: 0, n: "Aucune", c: 0, p: 0, d: "toutes les pertes sont pour toi" },
+    { k: 1, n: "Annulation", c: 2500, p: 0.3, d: "rembourse 30 % des pertes d'une soirée ratée" },
+    { k: 2, n: "Matériel", c: 6000, p: 0.55, d: "rembourse 55 % des pertes" },
+    { k: 3, n: "Tous risques", c: 14000, p: 0.8, d: "rembourse 80 % des pertes, catastrophes comprises" }
+  ];
+  // p : prix de départ (1 = normal), q : qualité (ambiance), dur : dureté en négociation
+  var SUP = Q.SUP = [
+    { k: "boi", n: "Boissons", l: [["Brasserie du Fleuve", 0.98, 0, 0.35], ["Cave & Fûts", 1.08, 3, 0.55], ["Grossiste Express", 0.88, -3, 0.5]] },
+    { k: "sce", n: "Scène et technique", l: [["Scénotech", 1, 0, 0.45], ["Grand Plateau", 1.12, 4, 0.6], ["Tréteaux Malins", 0.86, -4, 0.35]] },
+    { k: "sec", n: "Sécurité", l: [["Vigie Sud", 1, 0, 0.4], ["Bouclier Pro", 1.1, 3, 0.55], ["Garde Éclair", 0.87, -4, 0.4]] },
+    { k: "log", n: "Transport et montage", l: [["Roule & Monte", 1, 0, 0.4], ["Les Camions Bleus", 1.07, 2, 0.5], ["Fret Minute", 0.9, -2, 0.45]] }
+  ];
+  var DOM = Q.DOM = [
+    { k: "arg", n: "Argent et contrats", d: "négocie les fournisseurs, garde une assurance, rembourse les prêts" },
+    { k: "ter", n: "Terrains et bâtiments", d: "lance un chantier dès que la caisse le permet" },
+    { k: "evt", n: "Événements", d: "programme et produit les soirées" },
+    { k: "vil", n: "Ville et concurrence", d: "soigne la relation la plus basse" },
+    { k: "com", n: "Messages et réseaux", d: "répond aux mails et aux appels" },
+    { k: "equ", n: "Équipe et artistes", d: "règle les tensions et garde le moral" }
+  ];
+  var TOWN = Q.TOWN = [
+    { k: "mai", n: "Mairie", d: "Au-dessus de 60 %, elle verse une aide par événement. Sous 30 %, elle limite la jauge.", a: [["Présenter ton programme", 4000, 7], ["Financer une place publique", 60000, 18]] },
+    { k: "vois", n: "Voisins", d: "Ils supportent le bruit. Trop fâchés, ils font baisser l'ambiance et la mairie avec.", a: [["Réunion de quartier", 3000, 8], ["Places offertes et numéro d'alerte", 25000, 16]] },
+    { k: "pol", n: "Police et pompiers", d: "Une bonne entente fait baisser le coût de la sécurité.", a: [["Exercice commun", 6000, 8], ["Offrir un poste de commandement", 45000, 17]] },
+    { k: "asso", n: "Associations", d: "Elles amènent des bénévoles et de bonnes idées.", a: [["Ouvrir des stands gratuits", 5000, 8], ["Soutenir un projet local", 35000, 17]] }
+  ];
+  var RIV = [["Festival Mégaphone", 0xff5d73, "agressif", 62], ["Les Nuits Claires", 0x7fd1ff, "calme", 45], ["Tonnerre Live", 0xffb020, "joueur", 55], ["Collectif Marguerite", 0xb58cff, "amical", 34]];
+  var FN = ["Alix", "Camille", "Noa", "Sacha", "Lou", "Charlie", "Eden", "Maé", "Andrea", "Yaël", "Robin", "Sol", "Morgan", "Ange", "Jo", "Swann"], LN = ["Ferrand", "Belkacem", "Moreau", "Diallo", "Lopez", "Nguyen", "Kervella", "Rossi", "Haddad", "Petit", "Costa", "Weber"];
+  var JOBS = [["arg", "Finances"], ["evt", "Production"], ["ter", "Travaux"], ["com", "Communication"], ["vil", "Relations publiques"], ["equ", "Artistes et équipe"]];
+  var TRAITS = ["perfectionniste", "drôle", "très calme", "toujours en avance", "tête brûlée", "généreux", "secret", "bavard"];
+  var ARTN = [["Nova Kimura", "pop"], ["Les Vagues Noires", "rock"], ["DJ Mandarine", "house"], ["Orage Lent", "techno"], ["Zed Lumière", "hiphop"]];
+  var ALV = Q.LV = [["Le garage", 0], ["Le petit bureau", 12], ["L'étage entier", 32], ["Le siège", 62], ["La tour", 100]];
+
+  // ================================================================ partie
+  function save() { if (H) try { localStorage.setItem(KEY, JSON.stringify(H)); } catch (e) {} }
+  function load() { try { var h = JSON.parse(localStorage.getItem(KEY) || "null"); return h && h.v === 1 ? h : null; } catch (e) { return null; } }
+  function log(t, c) { H.log.unshift({ w: H.wk, x: t, c: c || "" }); if (H.log.length > 60) H.log.length = 60; }
+  function pay(v, k) { v = Math.round(v); H.cash += v; H.acc[k] = (H.acc[k] || 0) + v; }
+  function can(c) { return H.free || H.cash >= c; }
+  function id() { return ++H.nid; }
+  function rel(k, d) { H.rel[k] = clamp(H.rel[k] + d, 0, 100); }
+  // plus on est connu, plus il est dur de monter
+  function fame(d) { H.rep = clamp(H.rep + (d > 0 ? d * Math.max(0.12, 1.25 - H.rep / 85) : d), 0, 100); }
+  Q.save = save; Q.load = load; Q.can = can;
+  Q.create = function (o) {
+    var names = FN.slice().sort(function () { return Math.random() - 0.5; });
+    H = { v: 1, nid: 0, name: o.name || "Grande Ourse Productions", free: o.free ? 1 : 0, wk: 14, w0: 14, cash: o.cash, acc: {}, rep: 40, fans: 4000, loans: [], ins: 1, sup: {}, neg: {}, tix: { base: 0, red: 1, vip: 3, early: 20 }, pass: null, land: { prairie: { b: {}, w: [] } }, close: {}, rel: { mai: 50, vois: 55, pol: 50, asso: 45 }, relW: {}, del: {}, team: [], art: [], riv: [], ev: [], mail: [], call: null, post: [], goals: [], tro: {}, log: [], hist: [], hot: 0, st: { ev: 0, pub: 0, best: 0, ans: 0 } };
+    JOBS.forEach(function (j, i) { H.team.push({ id: id(), n: names[i] + " " + LN[(i * 5 + ri(0, 4)) % LN.length], job: j[0], jn: j[1], tr: TRAITS[(i * 3 + ri(0, 2)) % TRAITS.length], sk: ri(45, 72), mood: ri(58, 80), pay: 900, fr: null, foe: null, col: [0x4fb3a5, 0xe58f3c, 0x7a8ff0, 0xe06a8a, 0xc9b458, 0x8fbf5f][i] }); });
+    var t = H.team; t[0].foe = t[3].id; t[3].foe = t[0].id; t[1].fr = t[2].id; t[2].fr = t[1].id;
+    ARTN.forEach(function (a) { H.art.push({ id: id(), n: a[0], g: a[1], pop: ri(52, 88), rel: ri(35, 60), seen: 0 }); });
+    RIV.forEach(function (r) { H.riv.push({ id: id(), n: r[0], col: r[1], tr: r[2], str: r[3], rel: r[2] === "amical" ? 55 : r[2] === "agressif" ? 22 : 38, ev: [], ally: 0, land: null }); });
+    H.riv[0].land = "friche"; goals(); rivPlan();
+    mail({ from: H.team[3].n, t: "Bienvenue !", x: "On a une prairie, un garage et beaucoup d'idées. Programme un premier festival dans l'onglet Événements, puis avance semaine par semaine.", o: [["C'est parti", null, "mood", 3]] });
+    log("Création de " + H.name + ".", "i"); save(); return H;
+  };
+  // niveau du siège : réputation, terrains, événements et trophées
+  Q.score = function () { var b = 0; Object.keys(H.land).forEach(function (k) { var x = H.land[k].b; Object.keys(x).forEach(function (q) { b += x[q]; }); }); return Math.max(0, H.rep - 38) * 0.7 + (Object.keys(H.land).length - 1) * 7 + b * 1.5 + H.st.ev * 2.5 + Object.keys(H.tro).length * 3; };
+  Q.level = function () { var s = Q.score(), l = 0; ALV.forEach(function (x, i) { if (s >= x[1]) l = i; }); return l; };
+  Q.month = function (w) { return Math.floor((w % 48) / 4); };
+  Q.date = function (w) { return "sem. " + (w % 4 + 1) + " " + D.MONTHS[Q.month(w)].toLowerCase() + (Math.floor(w / 48) ? " an " + (Math.floor(w / 48) + 1) : ""); };
+  function man(d) { var m = H.del[d]; return m ? by(H.team, m, "id") : null; }
+  Q.man = man;
+
+  // ================================================================ argent et contrats
+  Q.borrow = function (k, amt) { var b = by(BANKS, k), r = b.rate + (H.rep < 35 ? 1 : 0) - (H.rep > 65 ? 1 : 0) - (H.neg["b" + k] || 0); H.loans.push({ id: id(), k: k, n: b.n, rem: Math.round(amt * (1 + r / 100 * b.wk / 52)), wk: Math.round(amt * (1 + r / 100 * b.wk / 52) / b.wk), rate: r }); pay(amt, "pret"); log("Prêt de " + eu(amt) + " signé avec " + b.n + ".", "i"); };
+  Q.room = function (k) { var b = by(BANKS, k), u = 0; H.loans.forEach(function (l) { if (l.k === k) u += l.rem; }); return Math.max(0, Math.round((b.max - u) / 50000) * 50000); };
+  Q.repay = function (l) { if (!can(l.rem)) return false; pay(-Math.round(l.rem * 0.97), "pret"); H.loans = H.loans.filter(function (x) { return x !== l; }); log("Prêt " + l.n + " remboursé d'avance.", "g"); return true; };
+  // contrat en cours pour une catégorie : { i, off (remise en %), end }
+  Q.sup = function (k) { return H.sup[k] || null; };
+  Q.offer = function (k, i) { var n = H.neg[k + i]; if (!n) n = H.neg[k + i] = { off: 0, ko: 0, hold: 0, n: 0 }; return n; };
+  // demander une remise : plus la demande est forte, plus le risque de fâcher est grand
+  Q.haggle = function (k, i, ask, sk) {
+    var S = by(SUP, k).l[i], n = Q.offer(k, i); if (n.hold > H.wk) return "ferme";
+    var vol = Math.min(0.2, H.st.ev * 0.02), p = clamp(0.92 - ask * 0.04 - S[3] * 0.5 - n.off * 0.035 + vol + H.rep / 500 + (sk || 0) / 400, 0.04, 0.95); n.n++;
+    if (Math.random() < p) { n.off = Math.min(22, n.off + ask); return "oui"; }
+    n.ko++; if (n.ko >= 2) { n.hold = H.wk + 5; n.ko = 0; return "part"; } return "non";
+  };
+  Q.sign = function (k, i) { var n = Q.offer(k, i), S = by(SUP, k), old = H.sup[k]; if (old && old.end > H.wk) pay(-8000, "frn"); H.sup[k] = { i: i, off: n.off, end: H.wk + 24 }; delete H.neg[k + i]; log("Contrat de 24 semaines avec " + S.l[i][0] + (n.off ? ", remise de " + n.off + " %" : "") + ".", "g"); };
+  function supF(k) { var c = H.sup[k]; if (!c || c.end <= H.wk) return 1.06; return by(SUP, k).l[c.i][1] * (1 - c.off / 100); }
+  function supQ() { return SUP.reduce(function (a, s) { var c = H.sup[s.k]; return a + (c && c.end > H.wk ? s.l[c.i][2] : -1); }, 0); }
+  Q.supF = supF;
+  Q.passOpen = function (price, n) { H.pass = { p: price, n: n, sold: 0, done: 0, end: H.wk + 40 }; log("Abonnements en vente : " + n + " événements pour " + price + " €.", "i"); react("Les abonnements sont ouverts", H.rep > 45 ? 1 : 0); };
+  // une carte vaut le coup si le prix par soirée est bien sous celui d'un billet
+  function passWeek() {
+    var p = H.pass; if (!p) return; if (H.wk >= p.end) { var miss = Math.max(0, p.n - p.done); if (miss) { var back = p.sold * p.p * miss / p.n; pay(-back, "abo"); fame(-miss * 2); log("Abonnements : " + miss + " soirée" + (miss > 1 ? "s" : "") + " promise" + (miss > 1 ? "s" : "") + " et pas donnée" + (miss > 1 ? "s" : "") + ", " + eu(back) + " rendus.", "r"); react("Abonnés remboursés", -2); } else log("Saison d'abonnements tenue, les fans sont ravis.", "g"); if (!miss) fame(3); H.pass = null; return; }
+    if (p.end - H.wk < 14) return; var per = p.p / p.n, q = Math.round(H.fans * 0.012 * Math.pow(50 / Math.max(12, per), 1.7) * (0.5 + H.rep / 90)); q = Math.min(q, Math.max(0, Math.round(H.fans * 0.45) - p.sold)); if (q) { p.sold += q; pay(q * p.p * 0.97, "abo"); }
+  }
+
+  // ================================================================ terrains
+  Q.price = function (l) { var o = H.riv.filter(function (r) { return r.land === l.k; })[0]; return Math.round(l.c * (o ? 1.35 : 1) * (H.rel.mai < 35 ? 1.15 : 1) / 10000) * 10000; };
+  Q.holder = function (l) { return H.land[l.k] ? null : H.riv.filter(function (r) { return r.land === l.k; })[0] || null; };
+  Q.buy = function (l) { var c = Q.price(l), o = Q.holder(l); pay(-c, "terr"); if (o) { o.land = null; o.rel = clamp(o.rel - 8, 0, 100); } H.land[l.k] = { b: {}, w: [] }; log(l.n + " est à toi (" + eu(c) + ").", "g"); react("Tu as acheté " + l.n, 1); };
+  Q.sell = function (l) { var c = Math.round(l.c * 0.75); pay(c, "terr"); delete H.land[l.k]; H.ev = H.ev.filter(function (e) { return e.land !== l.k || e.done; }); log(l.n + " vendu pour " + eu(c) + ".", "i"); };
+  Q.bcost = function (l, b) { return Math.round(b.c * (0.6 + l.cap / 30000) * ((H.land[l.k].b[b.k] || 0) + 1) * 0.8 / 5000) * 5000; };
+  Q.build = function (l, b) { var c = Q.bcost(l, b); pay(-c, "trav"); H.land[l.k].w.push({ k: b.k, end: H.wk + b.w }); log("Travaux lancés : " + b.n.toLowerCase() + " à " + l.n + ".", "i"); };
+  function lv(k, b) { return H.land[k] ? H.land[k].b[b] || 0 : 0; }
+  Q.lv = lv;
+  Q.cap = function (l) { var c = l.cap * (1 + 0.15 * lv(l.k, "cap")), m = D.VENUES[l.venue].capMax; if (H.rel.mai < 30) c *= 0.7; return Math.round(Math.min(c, m || 60000) / 500) * 500; };
+
+  // ================================================================ événements
+  Q.rent = function (l) { return H.land[l.k] ? 0 : 1; };
+  Q.free = function (l, w) { return !H.ev.some(function (e) { return !e.done && e.wk === w; }) && !(H.close[l.k] > w); };
+  Q.weeks = function (l) { var o = []; for (var w = H.wk + 2; w < H.wk + 20 && o.length < 6; w++) if (Q.free(l, w)) o.push(w); return o; };
+  Q.makeEv = function (p) {
+    var l = by(LANDS, p.land), ev = Sim.defaultEvent(l.type, { rep: H.rep, edition: 1 }), T = D.TYPES[l.type];
+    ev.name = p.n; ev.venue = l.venue; ev.month = Q.month(p.wk); ev.cap = Math.round(Q.cap(l) * p.size / 500) * 500; ev.ground = U.prefGround(); ev.scenario = "free"; ev.tr.last = ev.close + 1; ev.hq = { id: p.id };
+    D.PRODUCTS.forEach(function (x) { ev.on[x.k] = x.k !== "hot" || D.CLIMATE.t[ev.month] < 12; });
+    Sim.applyTemplate(ev); var b = T.price ? Math.max(10, Math.round(T.price * (1 + H.tix.base / 100))) : 0; ev.price = b; ev.door = b ? b + 10 : 0; ev.vipPrice = Math.round(b * H.tix.vip); ev.tix.early = H.tix.early > 0; ev.tix.earlyPct = H.tix.early;
+    if (T.price && !ev.dir) ev.price = b; ev.fin.insurance = false; Sim.autoStaff(ev); Sim.autoFleet && Sim.autoFleet(ev);
+    var hd = p.art && by(H.art, p.art, "id"); if (hd && ev.lineup.length) { var ls = ev.lineup.slice().sort(function (a, c) { return a.start - c.start; }), top = ls[ls.length - 1], a = Sim.artist(ev, top.art); if (a) { a.n = hd.n; a.g = hd.g; a.pop = Math.max(a.pop, hd.pop); a.fee = Math.round(a.fee * (hd.rel > 70 ? 0.8 : 1)); } }
+    var fk = 0.45 + 0.55 * p.size; ev.catalog.forEach(function (a) { a.fee = Math.round(a.fee * fk); });
+    return ev;
+  };
+  // public que ta notoriété peut attirer un même soir
+  Q.reach = function () { return Math.round((6000 + H.fans * 0.8 + H.rep * H.rep * 8) / 500) * 500; };
+  Q.demF = function (p) { if (!p) return 1; var l = p.land, near = 0; H.riv.forEach(function (r) { if (!r.ally) r.ev.forEach(function (w) { if (Math.abs(w - p.wk) <= 1) near += r.str / 100 * (w === p.wk ? 0.22 : 0.08); }); }); var hd = p.art && by(H.art, p.art, "id"); return clamp((1 + 0.05 * lv(l, "sc") + 0.04 * lv(l, "acc") + (H.fans / 400000) + H.hot / 100 + (hd ? hd.pop / 900 : 0) + (H.tix.red ? 0.06 : 0) + (p.promo || 0) * 0.06) * (1 - Math.min(0.4, near)), 0.4, 1.8); };
+  var _dem = Sim.demand; Sim.demand = function (e, p) { var d = _dem(e, p); if (!e || !e.hq || !H) return d; var f = Q.demF(by(H.ev, e.hq.id, "id")); if (!e.price) { d.total = Math.round(d.total * f); return d; } var rc = Math.min(e.cap, Q.reach()), s = Math.min(rc, Math.round(d.sold * f)), o = Math.min(rc - s, Math.round(d.door * f)); return { sold: s, door: Math.max(0, o), vip: Math.round(d.vip * f), total: s + Math.max(0, o), appeal: d.appeal }; };
+  // lignes ajoutées par le Siège au budget d'un événement
+  Q.adj = function (ev, m) {
+    var p = by(H.ev, ev.hq.id, "id"); if (!p) return { t: 0, l: [] }; var l = [], k = p.land, own = !!H.land[k], tick = Math.max(0, m.tickets) + Math.max(0, m.door || 0);
+    function add(n, v) { v = Math.round(v); if (v) l.push([n, v]); }
+    if (own) add("Terrain à toi : pas de loyer", -(m.rent || 0));
+    add("Matériel de la société réutilisé", -(m.build || 0) * (own ? 0.45 : 0.3) * (1 + (1 - p.size) * 0.6)); add("Scène fixe", -(m.build || 0) * 0.12 * lv(k, "sc")); add("Réseaux en place", -(m.prod || 0) * 0.08 * lv(k, "elec")); add("Village VIP", Math.max(0, m.vip || 0) * 0.25 * lv(k, "vip"));
+    add("Contrat boissons", (m.stock || 0) * (supF("boi") - 1)); add("Contrat scène", (m.prod || 0) * (supF("sce") - 1)); add("Contrat transport", (m.build || 0) * (supF("log") - 1)); add("Contrat sécurité", ((m.security || 0) + (m.staff || 0) * 0.4) * (supF("sec") - 1 - (H.rel.pol - 50) / 400));
+    add("Bénévoles des associations", -(m.staff || 0) * Math.max(0, H.rel.asso - 50) / 400); if (H.tix.red) add("Tarif réduit (−30 % pour 1 billet sur 5)", -tick * 0.06);
+    if (H.pass && ev.price) add("Abonnés déjà payés", -Math.min(tick * 0.35, H.pass.sold * ev.price * 0.55)); if (H.rel.mai >= 60) add("Aide de la mairie", ev.cap * 1.2 * ev.days); if (p.promo) add("Campagne d'affichage", -p.promo * 15000);
+    return { t: l.reduce(function (a, x) { return a + x[1]; }, 0), l: l };
+  };
+  var _bud = Sim.budget; Sim.budget = function (e, p) { var b = _bud(e, p); if (e && e.hq && H && by(H.ev, e.hq.id, "id")) { b.hq = Q.adj(e, b).t; b.total += b.hq; } return b; };
+  var _start = Sim.start; Sim.start = function (ev, p) { var r = _start(ev, p); var S = Sim.get(); if (ev && ev.hq && S) { if (!H) H = load(); if (H) S.money.hq = Q.adj(ev, S.money).t; } return r; };
+  U.MONEY_N.hq = "Contrats et installations du Siège"; if (U.BUD_N) U.BUD_N.hq = U.MONEY_N.hq;
+  Q.plan = function (land, size, art, wk, promo, name) { var l = by(LANDS, land), p = { id: id(), land: land, size: size, art: art, wk: wk, promo: promo, n: name || Q.evName(l) }; H.ev.push(p); log(p.n + " annoncé pour la " + Q.date(wk) + ".", "i"); return p; };
+  Q.evName = function (l) { var s = { open: ["Les Nuits", "Open Air", "Festival"], multi: ["Les Trois Jours", "Week-end"], indoor: ["Nuit des Halls", "Session"], urban: ["Fête", "Rue en Fête"], stade: ["Concert Géant", "Grand Stade"], salle: ["Arena Live", "Grand Soir"] }[l.type], x = ["Horizon", "Comète", "des Lumières", "Minuit", "Grande Ourse", "du Fleuve", "Électrique"]; return pick(s) + " " + pick(x); };
+  // prévision gardée en mémoire tant que rien ne change : monter un site complet prend du temps
+  var FC = {}, FN2 = 0; Q.forecast = function (p) { var k = [p.land, p.size, p.art, p.wk, p.promo, H.wk, H.nid, Math.round(H.rep), JSON.stringify([H.tix, H.sup, H.land, H.pass && H.pass.sold > 0])].join("|"); if (FC[k]) return FC[k]; if (++FN2 > 40) { FC = {}; FN2 = 0; } return FC[k] = forecast(p); };
+  function forecast(p) { var tmp = H.ev.indexOf(p) < 0; if (tmp) H.ev.push(p); var ev, b; try { ev = Q.makeEv(p); b = Sim.budget(ev, { rep: H.rep }); } finally { if (tmp) H.ev = H.ev.filter(function (x) { return x !== p; }); } return { ev: ev, b: b, pub: Math.min(ev.cap * 1.05, b.demand.total), res: b.total, adj: b.hq }; }
+  Q.due = function () { return H.ev.filter(function (e) { return !e.done && e.wk === H.wk; })[0] || null; };
+  Q.auto = function (p) {
+    var f = Q.forecast(p), m = man("evt"), sk = (m || by(H.team, "evt", "job") || { sk: 45 }).sk, q = supQ() + lv(p.land, "elec") * 2 + lv(p.land, "deco") * 2 + (H.rel.vois < 30 ? -6 : 0), sat = Math.round(clamp(46 + sk * 0.3 + q + rnd(-9, 9), 20, 97)), bad = Math.random() < 0.13 - sk / 1200, n = [];
+    var res = f.res + Math.abs(f.b.bars || 0) * (sat - 65) / 160; if (bad) { var B = pick([["un orage a coupé une scène pendant une heure", 0.12], ["une tête d'affiche a annulé le matin même", 0.16], ["les bars sont tombés en panne de caisse", 0.09]]); n.push("Imprévu : " + B[0] + "."); sat = Math.max(15, sat - 14); res -= Math.abs(f.b.tickets || f.ev.cap * 4) * B[1]; } else n.push("Soirée sans gros souci.");
+    settle(p, { pub: Math.round(f.pub * 0.97), sat: sat, res: Math.round(res), riv: clamp(sat - 5 + rnd(-10, 10), 10, 95), notes: n }); return p;
+  };
+  function settle(p, o) {
+    var l = by(LANDS, p.land), k = p.land, loss = -Math.min(0, o.res), back = loss * INS[H.ins].p; if (o.ban) back *= H.ins === 3 ? 1 : 0.4;
+    p.done = 1; p.r = { pub: o.pub, sat: o.sat, res: Math.round(o.res + back), live: o.live ? 1 : 0, notes: o.notes || [] }; pay(o.res, "evt"); if (back > 1000) { pay(back, "ass"); p.r.notes.push("L'assurance rembourse " + eu(back) + "."); }
+    H.st.ev++; H.st.pub += o.pub; H.st.best = Math.max(H.st.best, o.pub); H.last = p.id; if (H.pass) H.pass.done++;
+    fame((o.sat - 60) / 9 + lv(k, "deco") * 0.6 + (o.live ? 1 : 0)); H.fans = Math.max(500, Math.round(H.fans + o.pub * (o.sat - 45) / 600)); H.hot = clamp((o.sat - 55) / 4, -8, 12);
+    rel("vois", ((o.riv == null ? 60 : o.riv) - 62) / 6 - 3 + lv(k, "bruit") * 2.5 + lv(k, "acc")); rel("mai", o.ban ? -25 : (o.sat - 55) / 12); rel("pol", o.crush ? -8 : 1.5);
+    H.team.forEach(function (t) { t.mood = clamp(t.mood + (o.sat - 60) / 8 - 1, 0, 100); if (t.job === "evt") t.sk = Math.min(99, t.sk + 1); });
+    var a = p.art && by(H.art, p.art, "id"); if (a) { a.rel = clamp(a.rel + (o.sat - 52) / 4, 0, 100); a.seen++; a.pop = clamp(a.pop + 1, 0, 100); }
+    if (o.ban) { H.close[k] = H.wk + 20; H.ev = H.ev.filter(function (e) { return e.done || e.land !== k || e.wk >= H.close[k]; }); fame(-12); log(l.n + " est fermé 20 semaines par le préfet.", "r"); }
+    else if (o.weeks) { H.close[k] = H.wk + o.weeks; H.ev.forEach(function (e) { if (!e.done && e.land === k && e.wk < H.close[k]) e.wk = H.close[k]; }); log(l.n + " : " + o.weeks + " semaines de réparations.", "r"); }
+    H.hist.unshift({ w: H.wk, n: p.n, land: k, pub: o.pub, sat: o.sat, res: p.r.res }); if (H.hist.length > 40) H.hist.length = 40;
+    log(p.n + " : " + nb(o.pub) + " personnes, ambiance " + o.sat + " %, " + sg(p.r.res) + ".", p.r.res >= 0 ? "g" : "r");
+    react(p.n, o.sat >= 75 ? 2 : o.sat >= 58 ? 1 : o.sat >= 45 ? 0 : -2); H.ev = H.ev.filter(function (e) { return !e.done || H.wk - e.wk < 12; }); check(); save();
+  }
+  Q.settle = settle;
+
+  // ================================================================ messages, appels, avis
+  // une réponse : [bouton, précision, effet, valeur, coût]
+  function mail(m) { m.id = id(); m.w = H.wk; m.exp = H.wk + (m.exp || 4); H.mail.unshift(m); if (H.mail.length > 24) H.mail.length = 24; return m; }
+  function fx(e, v, m) {
+    if (!e) return; if (e in H.rel) { rel(e, v); return; }
+    if (e === "rep") fame(v); else if (e === "mood") H.team.forEach(function (t) { t.mood = clamp(t.mood + v, 0, 100); }); else if (e === "fans") H.fans = Math.max(500, H.fans + v); else if (e === "cash") pay(v, "div"); else if (e === "hot") H.hot = clamp(H.hot + v, -10, 15);
+    else if (e === "p" && m) { var p = by(H.team, m.pid, "id"); if (p) p.mood = clamp(p.mood + v, 0, 100); } else if (e === "sk" && m) { p = by(H.team, m.pid, "id"); if (p) p.sk = clamp(p.sk + v, 0, 99); } else if (e === "art" && m) { var a = by(H.art, m.pid, "id"); if (a) a.rel = clamp(a.rel + v, 0, 100); } else if (e === "riv" && m) { var r = by(H.riv, m.pid, "id"); if (r) r.rel = clamp(r.rel + v, 0, 100); }
+    else if (e === "peace" && m) { var x = by(H.team, m.pid, "id"), y = x && by(H.team, x.foe, "id"); if (x && y) { x.mood = clamp(x.mood + v, 0, 100); y.mood = clamp(y.mood + v, 0, 100); if (v > 5) { x.foe = y.foe = null; x.fr = y.id; y.fr = x.id; log(x.n + " et " + y.n + " ont fait la paix.", "g"); } } }
+  }
+  Q.answer = function (m, i, who) { var o = m.o[i]; if (o[4]) pay(-o[4], "div"); [].concat(o[2] || []).forEach(function (e, j) { fx(e, [].concat(o[3])[j], m); }); m.a = i; m.who = who || null; H.st.ans++; log((who ? who + " répond à " : "Réponse à ") + m.from + " : " + o[0].toLowerCase() + ".", "i"); if (m.say && m.say[i]) react(m.say[i][0], m.say[i][1]); if (H.call && H.call.id === m.id) H.call = null; H.mail.forEach(function (x) { if (x.id === m.id) { x.a = i; x.who = who || null; } }); check(); save(); };
+  // avis publics : ils réagissent aux choix et aux soirées
+  var PO = { "2": ["Meilleure soirée de l'année, j'y retourne les yeux fermés.", "Rien à dire, tout était parfait.", "J'ai perdu ma voix et je ne regrette rien."], "1": ["Bonne ambiance, ça fait plaisir.", "Enfin quelque chose qui bouge ici !", "Bien organisé, prix corrects."], "0": ["Mouais, à voir.", "Pas mal, sans plus.", "J'attends de voir la suite."], "-1": ["Franchement déçu, ils nous prennent pour qui ?", "Drôle de décision.", "Ça sent la mauvaise idée."], "-2": ["Plus jamais. Une catastrophe.", "Remboursez !", "Tout était mal géré, du début à la fin."] };
+  function react(t, v) { var k = String(clamp(v, -2, 2)), n = v === 0 ? 1 : 2; for (var i = 0; i < n; i++) H.post.unshift({ w: H.wk, who: pick(FN) + ri(1, 99), t: t, x: pick(PO[k]), s: clamp(3 + v + (Math.random() < 0.25 ? -1 : 0), 1, 5) }); if (H.post.length > 20) H.post.length = 20; fame(v * 0.25); }
+  Q.mail = mail; Q.react = react;
+  var MAILS = [
+    function () { return { from: "Mairie", t: "Un concert pour les écoles", x: "La mairie aimerait un après-midi gratuit pour les enfants de la ville.", o: [["Accepter", "coûte 12 000 €", ["mai", "asso"], [12, 6], 12000], ["Proposer une version réduite", "3 000 €", "mai", 4, 3000], ["Refuser", null, "mai", -7]], say: [["Le concert des écoles", 2], null, ["Refus aux écoles", -1]] }; },
+    function () { return { from: "Voisins du quartier", t: "Le bruit, encore", x: "Plusieurs familles demandent que la musique s'arrête une heure plus tôt.", o: [["Promettre des basses moins fortes", null, ["vois", "hot"], [10, -2]], ["Offrir l'hôtel les soirs de concert", "18 000 €", "vois", 16, 18000], ["Dire que c'est la fête", null, ["vois", "fans"], [-12, 250]]] }; },
+    function () { return { from: "Journal local", t: "Une interview ?", x: "Une page entière sur ton équipe, à condition de tout raconter, même les ratés.", o: [["Tout raconter", null, ["rep", "mood"], [3, 2]], ["Parler seulement du programme", null, "rep", 1], ["Pas le temps", null, "rep", -1]], say: [["L'interview sans filtre", 1], null, null] }; },
+    function () { return { from: "Radio Sirène", t: "Partenariat antenne", x: "La radio offre des annonces contre 200 places.", o: [["Accepter", null, ["fans", "hot"], [900, 3]], ["Demander plus d'annonces", "une chance sur deux", null, 0], ["Refuser", null, null, 0]] }; },
+    function () { return { from: "Association Main Verte", t: "Zéro déchet ?", x: "L'association veut gérer le tri à tous tes événements.", o: [["Les accueillir avec un budget", "9 000 €", ["asso", "rep"], [14, 1], 9000], ["Les accueillir sans budget", null, "asso", 5], ["Refuser", null, "asso", -8]], say: [["Le tri partout", 1], null, null] }; },
+    function () { return { from: "Pompiers", t: "Visite de contrôle", x: "Une capitaine propose de revoir tes sorties de secours avec ton équipe.", o: [["Y passer la journée", null, ["pol", "sk"], [10, 1]], ["Envoyer les plans", null, "pol", 3], ["Reporter", null, "pol", -6]] }; },
+    function () { return { from: "Une marque de soda", t: "Une statue gonflable géante", x: "Un canard gonflable de 20 mètres à leurs couleurs sur ta scène, contre 60 000 €.", o: [["Accepter le canard", "+60 000 €", ["cash", "rep"], [60000, -1]], ["Accepter, mais sans logo", "+20 000 €", ["cash", "fans"], [20000, 600]], ["Refuser", null, "rep", 1]], say: [["Le canard géant", 0], ["Le canard sans logo", 2], null] }; },
+    function () { var a = pick(H.art); return { pid: a.id, from: a.n, t: "Une idée folle", x: a.n + " veut arriver sur scène en montgolfière.", o: [["Financer l'idée", "25 000 €", ["art", "hot"], [18, 5], 25000], ["Proposer un ascenseur de scène", "8 000 €", "art", 8, 8000], ["Trop dangereux", null, "art", -7]], say: [["L'arrivée en montgolfière", 2], null, null] }; },
+    function () { var a = pick(H.art); return { pid: a.id, from: a.n, t: "Période difficile", x: "« Je doute de tout en ce moment. Tu crois encore à mon projet ? »", o: [["Passer la soirée à en parler", null, "art", 15], ["Prêter le studio du siège", "5 000 €", "art", 11, 5000], ["Répondre plus tard", null, "art", -9]] }; },
+    function () { var r = pick(H.riv); return { pid: r.id, from: r.n, t: "Une trêve ?", x: "Ton concurrent propose de ne plus programmer les mêmes week-ends.", o: [["Accepter la trêve", null, "riv", 18], ["Demander 30 000 € pour ça", "peut mal passer", ["cash", "riv"], [30000, -14]], ["Refuser", null, "riv", -10]] }; }
+  ];
+  var STORIES = [
+    function (t) { var y = by(H.team, t.foe, "id"); if (!y) return null; return { pid: t.id, from: t.n, t: "Ça ne passe plus avec " + y.n.split(" ")[0], x: t.n + " et " + y.n + " ne se parlent plus depuis une réunion tendue.", o: [["Les réunir autour d'un repas", "300 €", "peace", 14, 300], ["Séparer leurs bureaux", null, "peace", 3], ["Leur dire de s'arranger", null, "peace", -10]] }; },
+    function (t) { return { pid: t.id, from: t.n, t: "Une offre ailleurs", x: "Un concurrent propose un meilleur salaire à " + t.n + ".", o: [["Augmenter son salaire", "prime de 6 000 €", "p", 22, 6000], ["Parler de ses projets ici", null, "p", 9], ["Laisser choisir", null, "p", -16]] }; },
+    function (t) { return { pid: t.id, from: t.n, t: "Envie d'apprendre", x: t.n + " aimerait suivre une formation d'une semaine.", o: [["Payer la formation", "4 000 €", ["sk", "p"], [7, 8], 4000], ["Donner un livre", null, "sk", 1], ["Pas maintenant", null, "p", -7]] }; },
+    function (t) { var f = by(H.team, t.fr, "id"); if (!f) return null; return { pid: t.id, from: t.n, t: "Un projet à deux", x: t.n + " et " + f.n + " ont construit la nuit une maquette de scène en forme de baleine.", o: [["L'exposer dans l'entrée", null, ["mood", "rep"], [6, 1]], ["En faire une vraie", "40 000 €", ["mood", "hot"], [10, 6], 40000], ["Leur demander de dormir", null, "p", -4]], say: [null, ["La scène baleine", 2], null] }; },
+    function (t) { return { pid: t.id, from: t.n, t: "Bien fatigué", x: t.n + " travaille tard tous les soirs et ça se voit.", o: [["Donner une semaine de repos", null, "p", 20], ["Trouver un renfort", "3 500 €", "p", 13, 3500], ["Encore un petit effort", null, ["p", "sk"], [-15, 1]]] }; },
+    function (t) { return { pid: t.id, from: t.n, t: "L'anniversaire surprise", x: "C'est l'anniversaire de " + t.n + " et tout le monde l'a oublié, sauf toi.", o: [["Fête au bureau", "800 €", ["p", "mood"], [18, 5], 800], ["Un mot gentil", null, "p", 7], ["Ne rien dire", null, "p", -8]] }; }
+  ];
+  function newMail() {
+    var open = H.mail.filter(function (m) { return m.a == null; }); if (open.length > 5) return; var m = Math.random() < 0.6 ? pick(MAILS)() : null;
+    if (!m) { m = pick(STORIES)(H.team.slice().sort(function (a, b) { return a.mood - b.mood; })[ri(0, 2)]); if (m) m.dom = "equ"; } if (!m || open.some(function (x) { return x.t === m.t; })) return; mail(m);
+    // un message sur trois arrive par téléphone : il faut décrocher
+    if (!H.call && Math.random() < 0.34) { m.tel = 1; H.call = { id: m.id }; }
+  }
+  Q.caller = function () { if (!H.call) return null; var m = by(H.mail, H.call.id, "id"); if (!m || m.a != null) { H.call = null; return null; } return m; };
+
+  // ================================================================ ville et concurrence
+  Q.town = function (k, i) { var t = by(TOWN, k), a = t.a[i]; pay(-a[1], "vil"); rel(k, a[2]); H.relW[k] = H.wk + 2; log(t.n + " : " + a[0].toLowerCase() + ".", "i"); };
+  function rivPlan() { H.riv.forEach(function (r) { r.ev = r.ev.filter(function (w) { return w >= H.wk; }); while (r.ev.length < 2) { var w = H.wk + ri(3, 16); if (r.ev.indexOf(w) < 0) r.ev.push(w); } r.ev.sort(function (a, b) { return a - b; }); }); }
+  Q.val = function (r) { return Math.round((r.str * 42000 + (r.land ? by(LANDS, r.land).c : 0)) / 10000) * 10000; };
+  Q.rival = function (r, k) {
+    if (k === "ally") { pay(-20000, "vil"); if (Math.random() < clamp(0.1 + r.rel / 100, 0.05, 0.9)) { r.ally = H.wk + 24; r.rel = clamp(r.rel + 12, 0, 100); log("Alliance de 24 semaines avec " + r.n + ".", "g"); return "Alliance signée"; } r.rel = clamp(r.rel - 3, 0, 100); return "Refus poli"; }
+    if (k === "hire") { pay(-30000, "vil"); r.rel = clamp(r.rel - 14, 0, 100); if (Math.random() < 0.6) { r.str = clamp(r.str - 8, 5, 100); var t = pick(H.team); t.sk = Math.min(99, t.sk + 6); log("Un talent de " + r.n + " rejoint l'équipe de " + t.n + ".", "g"); return "Talent recruté : " + t.n + " progresse"; } return "Personne n'a voulu venir"; }
+    if (k === "ad") { pay(-15000, "vil"); r.rel = clamp(r.rel - 6, 0, 100); r.str = clamp(r.str - 4, 5, 100); H.fans += 400; react("La campagne contre " + r.n, r.rel > 40 ? -1 : 0); return "Campagne lancée"; }
+    if (k === "buy") { var c = Q.val(r); pay(-c, "terr"); if (r.land) H.land[r.land] = H.land[r.land] || { b: {}, w: [] }; H.fans += Math.round(r.str * 120); H.riv = H.riv.filter(function (x) { return x !== r; }); H.bought = (H.bought || 0) + 1; log("Tu rachètes " + r.n + " pour " + eu(c) + " : ses fans te suivent.", "g"); check(); return r.n + " est à toi"; }
+  };
+  function rivWeek() {
+    H.riv.forEach(function (r) {
+      if (r.ally && r.ally <= H.wk) { r.ally = 0; log("L'alliance avec " + r.n + " prend fin.", ""); } r.str = clamp(r.str + rnd(-1, 1.3), 5, 100);
+      if (r.ally || Math.random() > (r.tr === "agressif" ? 0.09 : r.tr === "joueur" ? 0.07 : 0.035)) return;
+      var x = ri(0, 2); if (x === 0) { var a = H.art.slice().sort(function (p, q) { return p.rel - q.rel; })[0]; a.rel = clamp(a.rel - 8, 0, 100); log(r.n + " fait la cour à " + a.n + ".", "r"); }
+      else if (x === 1 && !r.land) { var l = pick(LANDS.filter(function (q) { return !H.land[q.k] && !Q.holder(q); })); if (l) { r.land = l.k; log(r.n + " prend une option sur " + l.n + ".", "r"); } } else { H.hot = clamp(H.hot - 3, -10, 15); log(r.n + " casse ses prix : on parle moins de toi.", "r"); }
+    }); rivPlan();
+  }
+
+  // ================================================================ objectifs et trophées
+  var TRO = Q.TRO = [
+    ["un", "Premier rideau", "Produire un événement", function () { return H.st.ev >= 1; }], ["dix", "Machine à fêtes", "Produire 10 événements", function () { return H.st.ev >= 10; }], ["cent", "Cent mille", "100 000 spectateurs au total", function () { return H.st.pub >= 100000; }], ["geant", "Géant", "40 000 personnes d'un coup", function () { return H.st.best >= 40000; }],
+    ["terre", "Grand propriétaire", "Posséder 4 terrains", function () { return Object.keys(H.land).length >= 4; }], ["empire", "Empire", "Posséder les 8 terrains", function () { return Object.keys(H.land).length >= 8; }], ["bati", "Bâtisseur", "Un équipement au niveau 3", function () { return Object.keys(H.land).some(function (k) { return Object.keys(H.land[k].b).some(function (b) { return H.land[k].b[b] >= 3; }); }); }], ["ville", "Enfant du pays", "Les 4 relations de la ville à 70 %", function () { return Object.keys(H.rel).every(function (k) { return H.rel[k] >= 70; }); }],
+    ["abo", "Public fidèle", "Vendre 1 000 abonnements", function () { return H.pass && H.pass.sold >= 1000; }], ["star", "Amitié de scène", "Un artiste à 85 % de confiance", function () { return H.art.some(function (a) { return a.rel >= 85; }); }], ["paix", "Équipe soudée", "Toute l'équipe à 75 % de moral", function () { return H.team.every(function (t) { return t.mood >= 75; }); }], ["rep", "Légende", "Réputation à 90", function () { return H.rep >= 90; }], ["seul", "Dernier debout", "Racheter un concurrent", function () { return !!H.bought; }], ["tour", "Tout en haut", "Installer le siège dans la tour", function () { return Q.level() >= 4; }]
+  ];
+  // objectifs courts : { k, n visé, v0 au départ, w limite, r récompense }
+  var GO = Q.GO = { ev: [function (n) { return "Produire " + n + " événement" + (n > 1 ? "s" : ""); }, function () { return H.st.ev; }], pub: [function (n) { return "Accueillir " + nb(n) + " personnes de plus"; }, function () { return H.st.pub; }], rep: [function (n) { return "Gagner " + n + " points de réputation"; }, function () { return Math.round(H.rep); }], fans: [function (n) { return "Gagner " + nb(n) + " fans"; }, function () { return H.fans; }], ans: [function (n) { return "Répondre à " + n + " messages"; }, function () { return H.st.ans; }], bld: [function (n) { return "Finir " + n + " chantier" + (n > 1 ? "s" : ""); }, function () { return H.st.bld || 0; }] };
+  function goals() { var pool = [["ev", 2, 60000], ["pub", 30000, 80000], ["rep", 6, 50000], ["fans", 2500, 45000], ["ans", 4, 20000], ["bld", 1, 40000]].filter(function (x) { return !H.goals.some(function (g) { return g.k === x[0]; }); }); while (H.goals.length < 3 && pool.length) { var i = ri(0, pool.length - 1), x = pool.splice(i, 1)[0]; H.goals.push({ k: x[0], n: x[1], v0: GO[x[0]][1](), end: H.wk + 14, r: x[2] }); } }
+  Q.gv = function (g) { return Math.max(0, GO[g.k][1]() - g.v0); };
+  function check() {
+    H.goals = H.goals.filter(function (g) { if (Q.gv(g) >= g.n) { pay(g.r, "prime"); fame(1); log("Objectif réussi : " + GO[g.k][0](g.n).toLowerCase() + " (" + sg(g.r) + ").", "g"); H.news = (H.news || []).concat([["Objectif réussi", GO[g.k][0](g.n) + ". Récompense : " + eu(g.r) + "."]]); return false; } if (g.end <= H.wk) { log("Objectif manqué : " + GO[g.k][0](g.n).toLowerCase() + ".", ""); return false; } return true; }); goals();
+    TRO.forEach(function (t) { if (!H.tro[t[0]] && t[3]()) { H.tro[t[0]] = H.wk; fame(2); log("Trophée : " + t[1] + ".", "g"); H.news = (H.news || []).concat([["Trophée gagné", t[1] + " : " + t[2].toLowerCase() + ". Il est posé sur l'étagère du bureau."]]); } });
+    var lvl = Q.level(); if (lvl > (H.lvl || 0)) { H.lvl = lvl; log("Le siège déménage : " + ALV[lvl][0].toLowerCase() + ".", "g"); H.news = (H.news || []).concat([["On déménage !", ALV[lvl][0] + " : l'équipe a plus de place, et la vue change."]]); } else H.lvl = Math.max(H.lvl || 0, lvl);
+  }
+  Q.check = check;
+
+  // ================================================================ domaines confiés : la personne agit chaque semaine
+  function autoDom() {
+    var m = man("com"); if (m) H.mail.filter(function (x) { return x.a == null && x.dom !== "equ"; }).slice(0, 2).forEach(function (x) { Q.answer(x, best(x, m), m.n); });
+    m = man("equ"); if (m) { H.mail.filter(function (x) { return x.a == null && x.dom === "equ"; }).forEach(function (x) { Q.answer(x, best(x, m), m.n); }); H.team.forEach(function (t) { if (t.mood < 45) t.mood += 3; }); }
+    m = man("arg"); if (m) { SUP.forEach(function (s) { var c = H.sup[s.k]; if (c && c.end > H.wk) return; var i = m.sk > 55 ? 0 : 2; for (var n = 0; n < 2; n++) if (Q.haggle(s.k, i, 5, m.sk) === "part") break; Q.sign(s.k, i); }); if (H.ins < 2 && H.cash > 400000) { H.ins = 2; log(m.n + " prend une assurance matériel.", "i"); } H.loans.slice().forEach(function (l) { if (H.cash > l.rem * 4 && H.cash > 800000) Q.repay(l); }); }
+    m = man("ter"); if (m) { Object.keys(H.land).some(function (k) { var L = H.land[k], l = by(LANDS, k); if (L.w.length) return false; var o = ["sc", "elec", "bruit", "loc", "acc", "vip", "deco", "cap"].map(function (q) { return by(BLD, q); }).sort(function (a, b) { return (L.b[a.k] || 0) - (L.b[b.k] || 0); })[0]; if ((L.b[o.k] || 0) >= 3 || H.cash < Q.bcost(l, o) * 3.5 && !H.free) return false; Q.build(l, o); return true; }); }
+    m = man("vil"); if (m) { var t = TOWN.slice().sort(function (a, b) { return H.rel[a.k] - H.rel[b.k]; })[0]; if (H.rel[t.k] < 72 && !(H.relW[t.k] > H.wk) && can(t.a[0][1])) Q.town(t.k, 0); }
+    m = man("evt"); if (m) { if (!H.ev.some(function (e) { return !e.done && e.wk > H.wk; })) { var ls = LANDS.filter(function (l) { return H.land[l.k] && !(H.close[l.k] > H.wk + 5); }), bs = null; ls.forEach(function (l) { [1].forEach(function (z) { var p = { id: -1, land: l.k, size: z, art: H.art.slice().sort(function (a, b) { return b.rel - a.rel; })[0].id, wk: H.wk + 4, promo: 0, n: "" }, f = Q.forecast(p); if (!bs || f.res > bs.r) bs = { r: f.res, l: l.k, z: z, a: p.art }; }); }); if (bs && (bs.r > -40000 || H.cash > 600000)) { for (var w = H.wk + 4; w < H.wk + 9; w++) if (Q.free(by(LANDS, bs.l), w)) break; Q.plan(bs.l, bs.z, bs.a, w, 0); } } }
+  }
+  // un bon niveau évite les réponses qui fâchent ; sinon, un peu de hasard
+  function best(x, m) { if (Math.random() * 100 > m.sk + 15) return ri(0, x.o.length - 1); var b = 0, s = -1e9; x.o.forEach(function (o, i) { var v = [].concat(o[3] || 0).reduce(function (a, q) { return a + clamp(q, -20, 20); }, 0) - (o[4] || 0) / 2500 - (o[4] && !can(o[4] * 3) ? 50 : 0); if (v > s) { s = v; b = i; } }); return b; }
+
+  // ================================================================ une semaine passe
+  Q.week = function () {
+    if (Q.due()) return false; H.wk++; H.relW = H.relW || {};
+    var sal = H.team.reduce(function (a, t) { return a + t.pay; }, 0) + Q.level() * 1200; pay(-sal, "sal"); var up = 0, loc = 0; LANDS.forEach(function (l) { if (!H.land[l.k]) return; up += l.c * 0.0011; loc += 4500 * lv(l.k, "loc"); }); pay(-up, "ent"); if (loc) pay(loc, "loc"); if (INS[H.ins].c) pay(-INS[H.ins].c, "ass");
+    H.loans.slice().forEach(function (l) { var v = Math.min(l.wk, l.rem); l.rem -= v; pay(-v, "pret"); if (l.rem < 5) { H.loans = H.loans.filter(function (x) { return x !== l; }); log("Prêt " + l.n + " remboursé.", "g"); } });
+    Object.keys(H.land).forEach(function (k) { var L = H.land[k]; L.w = L.w.filter(function (w) { if (w.end > H.wk) return true; L.b[w.k] = (L.b[w.k] || 0) + 1; H.st.bld = (H.st.bld || 0) + 1; log(by(BLD, w.k).n + " niveau " + L.b[w.k] + " prêt à " + by(LANDS, k).n + ".", "g"); return false; }); });
+    Object.keys(H.close).forEach(function (k) { if (H.close[k] <= H.wk) { delete H.close[k]; log(by(LANDS, k).n + " rouvre.", "g"); } });
+    SUP.forEach(function (s) { var c = H.sup[s.k]; if (c && c.end === H.wk) log("Le contrat " + s.n.toLowerCase() + " se termine : renégocie-le.", "r"); });
+    H.mail.forEach(function (m) { if (m.a == null && m.exp <= H.wk) { m.a = -1; if (m.o.length > 1) { var o = m.o[m.o.length - 1]; [].concat(o[2] || []).forEach(function (e, j) { var v = [].concat(o[3])[j]; fx(e, Math.min(0, v), m); }); log("Message de " + m.from + " resté sans réponse.", "r"); } } });
+    Object.keys(H.rel).forEach(function (k) { H.rel[k] += (50 - H.rel[k]) * 0.012; }); H.team.forEach(function (t) { t.mood = clamp(t.mood + (60 - t.mood) * 0.03 + (by(H.team, t.fr, "id") ? 0.3 : 0) - (by(H.team, t.foe, "id") ? 0.5 : 0), 0, 100); }); H.hot *= 0.86; H.rep += (45 - H.rep) * 0.002; H.fans = Math.round(H.fans * (0.999 + H.rep / 60000));
+    passWeek(); rivWeek(); if (Math.random() < 0.55) newMail(); autoDom(); check();
+    if (!H.free && H.cash < -600000) { var ow = LANDS.filter(function (l) { return H.land[l.k]; }).sort(function (a, b) { return b.c - a.c; }); if (ow.length > 1) { log("La banque impose une vente pour combler la dette.", "r"); Q.sell(ow[0]); } else if (!H.resc) { H.resc = 1; pay(700000, "pret"); H.loans.push({ id: id(), k: "resc", n: "Plan de sauvetage", rem: 900000, wk: 9000, rate: 12 }); log("La mairie et la banque te sauvent avec un prêt cher.", "r"); } }
+    save(); return true;
+  };
+  Q.home = function () { return H || (H = load()); };
+  Q.clear = function () { H = null; try { localStorage.removeItem(KEY); } catch (e) {} };
+
+  // ================================================================ aller et retour avec la régie en direct
+  Q.play = function (p) { var ev = Q.makeEv(p); U.profile = Q.profile(); U.ev = ev; U.demo = false; U.prepTab = Sim.hosted(ev) ? "portes" : "site"; if (ev.gates) ev.gates.auto = true; save(); U.goPrep(); };
+  Q.profile = function () { if (!H) H = load(); return H ? { edition: 1, rep: Math.round(H.rep), cash: Math.max(100000, H.cash), history: [] } : Sim.profile(); };
+  U.hqFinish = function () {
+    var S = Sim.get(), ev = U.ev, rep = Sim.finalReport(); if (A) { A.siren(false); A.set("house", 0, 0, false, false); } Sim.clearSave(); if (!H) H = load(); var p = H && by(H.ev, ev.hq.id, "id");
+    if (!p || p.done) { Sim.set(null); U.toast("Cet événement était déjà réglé"); if (H) Q.show(); else U.showMenu(); return; }
+    var st = S.stats, n = [], x = S.aft; if (st.crush) n.push(st.crush + " mouvement" + (st.crush > 1 ? "s" : "") + " de foule."); if (st.medKo) n.push(st.medKo + " secours arrivés trop tard."); if (st.stranded > 100) n.push(nb(st.stranded) + " personnes sans navette."); if (S.ban) n.push("Le préfet a fermé le terrain."); if (!n.length) n.push("Soirée maîtrisée de bout en bout.");
+    settle(p, { pub: Math.round(S.pop.maxIn), sat: Math.round(rep.sat), res: rep.res, riv: rep.riv, crush: st.crush, live: 1, notes: n, ban: !!S.ban, weeks: x && x.sev && !S.ban ? Math.max(1, Math.round((x.left || 0.15) * 8 * x.sev)) : 0 }); Sim.set(null); Q.show(); Q.result(p);
+  };
+})();
+</script>
+<script>
+/* Régie Festival : le Siège, écran et 3D (bureau qui grandit, maquette de la ville). */
+(function () {
+  "use strict";
+  var RF = window.RF, D = RF.D, Sim = RF.Sim, W = RF.W, I = W.I, U = RF.U, A = RF.A, Q = U.hq, $ = function (i) { return document.getElementById(i); };
+  var mk = U.mk, clamp = U.clamp, nb = U.nb, eu = Q.eu, sg = Q.sg, by = Q.by, H = null, tab = "bur", LU = [], selL = null, view = "off", plan = null, askN = {};
+  function sec(p, t) { return mk(p, "h3", null, t); }
+  function note(p, t) { return mk(p, "p", "note", t); }
+  function card(p, t, r) { var d = mk(p, "div", "srow"), h = mk(d, "div", "top"); mk(h, "b", null, t); if (r != null) mk(h, "span", "r2", r); return d; }
+  function bar(p, v, warn, bad) { var m = mk(p, "div", "meter"), i = mk(m, "i"); i.style.width = clamp(v, 0, 100) + "%"; i.className = v < bad ? "bad" : v < warn ? "warn" : ""; }
+  function kpi(p, v, l, c) { var d = mk(p, "div", "kpi"), b = mk(d, "b", null, v); if (c) b.style.color = c; mk(d, "span", null, l); }
+  function btns(p, l) { var r = mk(p, "div", l.length > 1 ? "row2" : ""); if (l.length > 1) r.style.gridTemplateColumns = "repeat(" + Math.min(l.length, 2) + ",minmax(0,1fr))"; l.forEach(function (x) { var b = mk(r, "button", "go" + (x[2] ? " ghost" : ""), x[0]); b.style.cssText = "width:100%;font-size:16px;min-height:44px;padding:4px 8px"; b.disabled = !!x[3]; b.onclick = function () { if (A) A.start(); x[1](); }; }); return r; }
+  function modal(k, t, p, o) { $("decK").textContent = k; $("decT").textContent = t; $("decP").textContent = p; var e = $("decO"); e.textContent = ""; o.forEach(function (x) { var b = mk(e, "button"); mk(b, "b", null, x[0]); if (x[1]) mk(b, "span", null, x[1]); b.disabled = !!x[3]; b.onclick = function () { $("decision").hidden = true; if (x[2]) x[2](); }; }); $("decision").hidden = false; }
+  function sfx(k) { try { A.sfx(k); } catch (e) {} }
+  function land(k) { return by(Q.LANDS, k); }
+
+  // ================================================================ écran principal
+  Q.show = function () { H = Q.home(); if (!H) { Q.begin(); return; } U.mode = "hq"; U.hideAll(); $("hq").hidden = $("hqHit").hidden = $("hqV").hidden = false; U.demo = false; Sim.set(null); draw(); news(); };
+  function go(t) { tab = t; view = t === "ter" || t === "vil" ? "city" : "off"; draw(); $("hqBody").scrollTop = 0; }
+  function after() { Q.check(); Q.save(); draw(); news(); }
+  function news() { if (U.mode !== "hq" || !$("decision").hidden || !H.news || !H.news.length) return; var n = H.news.shift(); Q.save(); sfx("cash"); modal("Bonne nouvelle", n[0], n[1], [["Continuer", null, news]]); }
+  U.after = (function (f) { return function () { if (U.mode === "hq") { LU.forEach(function (x) { x(); }); return; } f(); }; })(U.after);
+  var TN = [["bur", "Bureau"], ["evt", "Soirées"], ["arg", "Argent"], ["ter", "Terrains"], ["vil", "Ville"], ["com", "Messages"], ["equ", "Équipe"], ["tro", "Trophées"]];
+  function unread() { return H.mail.filter(function (m) { return m.a == null; }).length; }
+  // la prochaine chose utile à faire
+  function todo() {
+    var e = Q.due(), c = Q.caller(), adv = ["Semaine suivante", week]; if (e) return { t: e.n, s: "C'est cette semaine, à " + land(e.land).n + ".", a: [["Jouer en direct", function () { Q.play(e); }], ["Laisser l'équipe produire", function () { Q.auto(e); Q.result(e); }, 1]] };
+    if (c) return { t: "Le téléphone sonne", s: c.from + " veut te parler.", a: [["Décrocher", function () { open(c); }], ["Plus tard", function () { H.call = null; after(); }, 1]] };
+    var n = H.ev.filter(function (x) { return !x.done; }).sort(function (a, b) { return a.wk - b.wk; })[0]; if (!n) return { t: "Rien de prévu", s: "Programme une soirée pour faire rentrer de l'argent.", a: tab === "evt" ? [adv] : [["Programmer", function () { go("evt"); }], [adv[0], adv[1], 1]] };
+    var d = n.wk - H.wk; return { t: n.n + " dans " + d + " semaine" + (d > 1 ? "s" : ""), s: land(n.land).n + ", " + Q.date(n.wk) + ".", a: [adv].concat(d > 1 ? [["Aller à la soirée", function () { var g = 0; while (!Q.due() && g++ < 30) { Q.week(); if (Q.caller()) break; } after(); }, 1]] : []) };
+  }
+  function week() { Q.week(); if (Q.caller()) sfx("decision"); after(); }
+  function draw() {
+    if (U.mode !== "hq" || !H) return; LU = []; $("hqT").firstChild.nodeValue = H.name; $("hqSub").textContent = Q.LV[Q.level()][0] + " · " + Q.date(H.wk);
+    var top = $("hqTop"); top.textContent = ""; var k = mk(top, "div", "kpis"); kpi(k, H.free ? "Illimité" : eu(H.cash), "Trésorerie", !H.free && H.cash < 0 ? "var(--red)" : ""); kpi(k, Math.round(H.rep), "Réputation"); kpi(k, nb(H.fans), "Fans"); kpi(k, unread(), "Messages", unread() > 3 ? "var(--beer)" : "");
+    var t = todo(), c = mk(top, "div", "dtodo"); mk(c, "b", null, t.t); mk(c, "span", null, t.s); btns(c, t.a);
+    var tb = $("hqTabs"); tb.textContent = ""; TN.forEach(function (x) { var b = mk(tb, "button", null, x[1] + (x[0] === "com" && unread() ? " " + unread() : "")); b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(tab === x[0])); b.onclick = function () { go(x[0]); }; });
+    var B = $("hqBody"), y = B.scrollTop; B.textContent = ""; TABS[tab](B); LU.forEach(function (f) { f(); }); B.scrollTop = y;
+    $("hqV").textContent = view === "off" ? "Voir la ville" : "Voir le bureau"; key3 = ""; layout();
+  }
+  // moi-même ou quelqu'un de l'équipe, pour chaque domaine
+  function deleg(p, k) {
+    var d = by(Q.DOM, k), m = Q.man(k), c = card(p, "Qui s'en occupe ?", m ? m.n : "toi"); note(c, m ? m.n + " " + d.d + "." : "Tu décides de tout. Tu peux aussi confier ce domaine à quelqu'un.");
+    var o = [["", "Moi-même"]].concat(H.team.slice().sort(function (a, b) { return (b.job === k) - (a.job === k) || b.sk - a.sk; }).slice(0, 2).map(function (t) { return [t.id, t.n.split(" ")[0], t.jn.toLowerCase() + " · " + Math.round(t.sk)]; })); if (m && !o.some(function (x) { return x[0] === m.id; })) o[2] = [m.id, m.n.split(" ")[0], m.jn.toLowerCase() + " · " + Math.round(m.sk)];
+    U.seg(c, o, function () { return H.del[k] || ""; }, function (v) { H.del[k] = v || null; Q.save(); setTimeout(draw, 0); }, LU);
+  }
+  var TABS = {};
+  TABS.bur = function (B) {
+    sec(B, "Objectifs en cours"); H.goals.forEach(function (g) { var c = card(B, Q.GO[g.k][0](g.n), sg(g.r)); bar(c, Q.gv(g) / g.n * 100, 0, 0); note(c, "Il reste " + Math.max(0, g.end - H.wk) + " semaines."); });
+    var l = Q.level(), s = Q.score(), nx = Q.LV[l + 1], c = card(B, Q.LV[l][0], nx ? "ensuite : " + nx[0].toLowerCase() : "au sommet"); bar(c, nx ? (s - Q.LV[l][1]) / (nx[1] - Q.LV[l][1]) * 100 : 100, 0, 0); note(c, "Le siège grandit avec ta réputation, tes terrains, tes soirées et tes trophées.");
+    sec(B, "Qui gère quoi"); var g = mk(B, "ul", "fin"); Q.DOM.forEach(function (d) { var m = Q.man(d.k), li = mk(g, "li"); mk(li, "span", null, d.n); mk(li, "b", null, m ? m.n : "Moi-même"); });
+    var r = mk(B, "div", "row2"); r.style.gridTemplateColumns = "1fr 1fr"; [["Tout confier", 1], ["Tout reprendre", 0]].forEach(function (x) { var b = mk(r, "button", "go ghost", x[0]); b.style.cssText = "font-size:15px;min-height:42px"; b.onclick = function () { Q.DOM.forEach(function (d) { var t = by(H.team, d.k, "job"); H.del[d.k] = x[1] && t ? t.id : null; }); after(); }; });
+    U.wide(B, "", H.free ? "Argent illimité : oui" : "Argent illimité : non", "pour construire sans compter", function () { H.free = H.free ? 0 : 1; after(); });
+    sec(B, "Journal"); var L = mk(B, "div", "logl"); H.log.slice(0, 14).forEach(function (x) { var d = mk(L, "div", x.c); mk(d, "b", null, Q.date(x.w)); d.appendChild(document.createTextNode(x.x)); });
+  };
+  TABS.evt = function (B) {
+    deleg(B, "evt"); var up = H.ev.filter(function (e) { return !e.done; }).sort(function (a, b) { return a.wk - b.wk; });
+    if (up.length) { sec(B, "À venir"); up.forEach(function (e) { var c = card(B, e.n, Q.date(e.wk)), a = e.art && by(H.art, e.art, "id"); note(c, land(e.land).n + (a ? " · tête d'affiche : " + a.n : "") + (e.promo ? " · affichage " + e.promo : "")); btns(c, [[e.promo >= 3 ? "Affichage au maximum" : "Coller des affiches (15 k€)", function () { e.promo = (e.promo || 0) + 1; after(); }, 1, e.promo >= 3], ["Annuler", function () { U.confirm("Annuler cette soirée ?", "Dédit de 20 k€, réputation en baisse.", "Annuler la soirée", function () { H.cash -= 20000; H.rep = Math.max(0, H.rep - 2); H.ev = H.ev.filter(function (x) { return x !== e; }); after(); }); }, 1]]); }); }
+    sec(B, "Programmer une soirée"); var ow = Q.LANDS.filter(function (l) { return H.land[l.k]; }), ot = Q.LANDS.filter(function (l) { return !H.land[l.k] && !Q.holder(l); }), all = ow.concat(ot); if (!plan || !land(plan.land)) plan = { land: ow[0].k, size: 1, art: H.art[0].id, wk: null, n: null };
+    var P = plan, l = land(P.land), ws = Q.weeks(l); if (ws.indexOf(P.wk) < 0) P.wk = ws[0]; if (!P.n) P.n = Q.evName(l);
+    note(B, "Lieu (un terrain qui n'est pas à toi se loue)"); U.seg(B, all.map(function (x) { return [x.k, x.n.replace(/^(La Grande|Le Domaine du|Les Halls du|Le Stade des|La|Les|L')\s?/, ""), H.land[x.k] ? "à toi" : "location"]; }), function () { return P.land; }, function (v) { P.land = v; P.n = null; setTimeout(draw, 0); }, LU, 3);
+    note(B, "Taille"); U.seg(B, [[0.35, "Petite"], [0.65, "Moyenne"], [1, "Grande"]].map(function (x) { return [x[0], x[1], nb(Math.round(Q.cap(l) * x[0] / 500) * 500) + " places"]; }), function () { return P.size; }, function (v) { P.size = v; setTimeout(draw, 0); }, LU);
+    note(B, "Tête d'affiche"); U.seg(B, H.art.map(function (a) { return [a.id, a.n, D.GENRES[a.g] + " · " + Math.round(a.pop)]; }), function () { return P.art; }, function (v) { P.art = v; setTimeout(draw, 0); }, LU, 3);
+    if (!ws.length) { note(B, "Pas de semaine libre sur ce terrain pour l'instant."); return; }
+    note(B, "Semaine"); U.seg(B, ws.map(function (w) { var r = H.riv.filter(function (r) { return !r.ally && r.ev.indexOf(w) >= 0; })[0]; return [w, Q.date(w).replace("sem. ", "S"), r ? "face à " + r.n.split(" ").pop() : "libre"]; }), function () { return P.wk; }, function (v) { P.wk = v; setTimeout(draw, 0); }, LU, 3);
+    var f = Q.forecast({ id: -1, land: P.land, size: P.size, art: P.art, wk: P.wk, promo: 0, n: P.n }), c = card(B, P.n, sg(f.res)), t = mk(c, "div", "kpis"); kpi(t, nb(f.pub), "Public attendu"); kpi(t, f.ev.price ? f.ev.price + " €" : "Gratuit", "Billet"); note(c, "Résultat prévu si tout va bien. " + (f.ev.price && f.ev.cap > Q.reach() ? "Ta notoriété attire au plus " + nb(Q.reach()) + " personnes pour l'instant. " : "") + (f.adj ? "Tes contrats et installations changent la note de " + sg(Math.round(f.adj)) + "." : ""));
+    btns(c, [["Autre nom", function () { P.n = Q.evName(l); draw(); }, 1], ["Annoncer", function () { Q.plan(P.land, P.size, P.art, P.wk, 0, P.n); sfx("ok"); plan = null; after(); }]]);
+    var past = H.hist.slice(0, 6); if (past.length) { sec(B, "Dernières soirées"); past.forEach(function (h) { var c = card(B, h.n, sg(h.res)); note(c, nb(h.pub) + " personnes · ambiance " + h.sat + " % · " + Q.date(h.w)); }); }
+  };
+  TABS.arg = function (B) {
+    deleg(B, "arg"); sec(B, "Prix des billets"); var T = H.tix;
+    U.line(B, "Prix de base", "par rapport au prix habituel du lieu", function () { return T.base; }, function (d) { T.base = clamp(T.base + d * 5, -40, 60); Q.save(); }, function (v) { return (v > 0 ? "+" : "") + v + " %"; }, -40, 60, LU);
+    U.line(B, "Prévente", "remise pour les premiers acheteurs", function () { return T.early; }, function (d) { T.early = clamp(T.early + d * 5, 0, 40); Q.save(); }, function (v) { return v ? "−" + v + " %" : "aucune"; }, 0, 40, LU);
+    U.line(B, "Billet VIP", "en nombre de fois le prix de base", function () { return T.vip * 2; }, function (d) { T.vip = clamp(T.vip + d * 0.5, 2, 6); Q.save(); }, function () { return "× " + String(T.vip).replace(".", ","); }, 4, 12, LU);
+    U.seg(B, [[1, "Tarif réduit", "étudiants et chômeurs, plus de monde"], [0, "Tarif unique", "recette pleine"]], function () { return T.red; }, function (v) { T.red = v; Q.save(); }, LU);
+    sec(B, "Abonnements"); var p = H.pass; if (p) { var c = card(B, p.n + " soirées pour " + p.p + " €", nb(p.sold) + " vendus"); bar(c, p.done / p.n * 100, 0, 0); note(c, p.done + " / " + p.n + " soirées données. Il reste " + (p.end - H.wk) + " semaines pour tenir ta promesse, sinon tu rembourses."); } else { note(B, "Les fans paient d'avance. À toi de donner les soirées promises en 40 semaines."); [[3, 99], [4, 149], [6, 189]].forEach(function (x) { U.wide(B, "", x[0] + " soirées pour " + x[1] + " €", Math.round(x[1] / x[0]) + " € la soirée", function () { Q.passOpen(x[1], x[0]); after(); }); }); }
+    sec(B, "Fournisseurs"); Q.SUP.forEach(function (s) {
+      var ct = Q.sup(s.k), on = ct && ct.end > H.wk, c = card(B, s.n, on ? "encore " + (ct.end - H.wk) + " sem." : "sans contrat"); if (on) note(c, s.l[ct.i][0] + (ct.off ? ", remise de " + ct.off + " %" : "") + " : tu paies " + Math.round(Q.supF(s.k) * 100) + " % du prix courant."); else note(c, "Sans contrat, tu paies 106 % du prix courant.");
+      if (on && ct.end - H.wk > 4 && !askN[s.k]) { btns(c, [["Changer de fournisseur (8 k€)", function () { askN[s.k] = 1; draw(); }, 1]]); return; }
+      s.l.forEach(function (x, i) { var n = Q.offer(s.k, i), h = n.hold > H.wk, r = mk(c, "div", "srow"); r.style.background = "rgba(255,255,255,.04)"; var hd = mk(r, "div", "top"); mk(hd, "b", null, x[0]); mk(hd, "span", "r2", Math.round(x[1] * (100 - n.off)) + " %"); note(r, (x[2] > 1 ? "très bonne qualité" : x[2] < 0 ? "qualité moyenne" : "bonne qualité") + (n.off ? " · remise obtenue " + n.off + " %" : "") + (h ? " · fâché encore " + (n.hold - H.wk) + " sem." : n.ko ? " · un refus de plus et la porte se ferme" : ""));
+        var q = mk(r, "div", "seg"); q.style.gridTemplateColumns = "repeat(3,minmax(0,1fr))"; [[3, "−3 %"], [7, "−7 %"]].forEach(function (a) { var b = mk(q, "button"); mk(b, "b", null, "Demander " + a[1]); b.disabled = h || n.off >= 22; b.onclick = function () { var z = Q.haggle(s.k, i, a[0], 0); sfx(z === "oui" ? "cash" : "bad"); U.toast(z === "oui" ? x[0] + " accepte " + a[1] : z === "part" ? x[0] + " claque la porte pour 5 semaines" : x[0] + " refuse, sans se fâcher encore"); after(); }; }); var g = mk(q, "button"); mk(g, "b", null, "Signer"); g.disabled = h; g.onclick = function () { Q.sign(s.k, i); askN[s.k] = 0; sfx("ok"); after(); }; }); });
+    sec(B, "Assurance"); U.seg(B, Q.INS.map(function (x) { return [x.k, x.n, x.c ? eu(x.c) + " / sem." : "gratuit"]; }), function () { return H.ins; }, function (v) { H.ins = v; Q.save(); }, LU, 2); var ni = note(B, ""); LU.push(function () { var d = Q.INS[H.ins].d; ni.textContent = d.charAt(0).toUpperCase() + d.slice(1) + "."; });
+    sec(B, "Banques"); H.loans.forEach(function (l) { var c = card(B, l.n, "reste " + eu(l.rem)); note(c, eu(l.wk) + " par semaine, à " + String(Math.round(l.rate * 10) / 10).replace(".", ",") + " %"); btns(c, [["Tout rembourser", function () { if (!Q.repay(l)) U.toast("Pas assez d'argent en caisse"); after(); }, 1, !Q.can(l.rem)]]); });
+    Q.BANKS.forEach(function (b) { var m = Q.room(b.k), c = card(B, b.n, String(Math.round((b.rate - (H.neg["b" + b.k] || 0)) * 10) / 10).replace(".", ",") + " %"); note(c, b.d + " · encore " + eu(m) + " possibles"); btns(c, [["Négocier le taux", function () { if (H.neg["t" + b.k]) { U.toast("Le taux est déjà négocié"); return; } H.neg["t" + b.k] = 1; if (Math.random() < 0.3 + H.rep / 150) { H.neg["b" + b.k] = 1.5; U.toast("Accord : 1,5 point de moins"); sfx("cash"); } else U.toast("Refus : le taux ne bouge pas"); after(); }, 1, !!H.neg["t" + b.k]], ["Emprunter " + eu(Math.min(m, b.max / 2)), function () { Q.borrow(b.k, Math.min(m, b.max / 2)); sfx("cash"); after(); }, 0, m < 50000]]); });
+    sec(B, "Comptes"); var N = { evt: "Soirées", abo: "Abonnements", ass: "Assurance", pret: "Prêts", terr: "Achats et ventes de terrains", trav: "Travaux", ent: "Entretien et taxes", loc: "Pavillons loués", sal: "Salaires et bureaux", vil: "Ville et concurrence", div: "Messages et imprévus", prime: "Objectifs", frn: "Ruptures de contrat" }, u = mk(B, "ul", "fin"); Object.keys(N).forEach(function (k) { var v = H.acc[k]; if (!v) return; var li = mk(u, "li"); mk(li, "span", null, N[k]); mk(li, "b", v < 0 ? "neg" : "pos", sg(v)); });
+  };
+  TABS.ter = function (B) {
+    deleg(B, "ter"); note(B, "Touche un terrain ici ou sur la maquette."); if (!selL) selL = "prairie";
+    U.seg(B, Q.LANDS.map(function (l) { var o = Q.holder(l); return [l.k, l.n.replace(/^(La Grande|Le Domaine du|Les Halls du|Le Stade des)\s?/, ""), H.land[l.k] ? "à toi" : o ? "à " + o.n.split(" ").pop() : eu(Q.price(l))]; }), function () { return selL; }, function (v) { selL = v; setTimeout(draw, 0); }, LU, 2);
+    var l = land(selL), L = H.land[selL], c = card(B, l.n, nb(Q.cap(l)) + " places"); note(c, l.d); if (H.close[l.k]) note(c, "Fermé encore " + (H.close[l.k] - H.wk) + " semaines.");
+    if (!L) { var p = Q.price(l), o = Q.holder(l); note(c, o ? o.n + " tient ce terrain : il faut payer plus cher." : "Le posséder supprime le loyer et permet de construire."); btns(c, [["Acheter pour " + eu(p), function () { Q.buy(l); sfx("cash"); after(); }, 0, !Q.can(p)]]); if (!Q.can(p)) note(c, "Il te manque " + eu(p - H.cash) + ". Un prêt se signe dans l'onglet Argent."); return; }
+    sec(B, "Construire"); Q.BLD.forEach(function (b) { var n = L.b[b.k] || 0, w = L.w.filter(function (x) { return x.k === b.k; })[0], co = Q.bcost(l, b), d = card(B, b.n, "niveau " + n + " / 3"); note(d, b.d); if (w) note(d, "Chantier en cours, encore " + (w.end - H.wk) + " sem."); else if (n < 3) btns(d, [[(n ? "Améliorer" : "Construire") + " · " + eu(co) + " · " + b.w + " sem.", function () { Q.build(l, b); sfx("place"); after(); }, 1, !Q.can(co)]]); });
+    if (Object.keys(H.land).length > 1) U.wide(B, "", "Vendre ce terrain", "repris à " + eu(l.c * 0.75) + ", équipements compris", function () { U.confirm("Vendre " + l.n + " ?", "Les soirées prévues ici seront annulées.", "Vendre", function () { Q.sell(l); selL = null; after(); }); });
+  };
+  TABS.vil = function (B) {
+    deleg(B, "vil"); sec(B, "Relations"); Q.TOWN.forEach(function (t) { var v = H.rel[t.k], c = card(B, t.n, Math.round(v) + " %"), w = H.relW[t.k] > H.wk; bar(c, v, 45, 30); note(c, t.d); t.a.forEach(function (a, i) { var b = U.wide(c, "", a[0], w ? "à nouveau possible dans " + (H.relW[t.k] - H.wk) + " sem." : eu(a[1]) + " · relation +" + a[2], function () { Q.town(t.k, i); sfx("ok"); after(); }); b.disabled = w || !Q.can(a[1]); }); });
+    sec(B, "Concurrents"); if (!H.riv.length) note(B, "Plus personne en face de toi."); H.riv.forEach(function (r) { var c = card(B, r.n, "force " + Math.round(r.str)); c.style.borderLeft = "4px solid #" + ("000000" + r.col.toString(16)).slice(-6); note(c, "Caractère " + r.tr + " · entente " + Math.round(r.rel) + " %" + (r.ally ? " · allié encore " + (r.ally - H.wk) + " sem." : "") + (r.land ? " · tient " + land(r.land).n : "") + ". Prochaines soirées : " + r.ev.map(Q.date).join(", ") + ".");
+      var g = mk(c, "div", "seg"); g.style.gridTemplateColumns = "1fr 1fr"; [["ally", "Proposer une alliance", 20000, !!r.ally], ["hire", "Débaucher un talent", 30000], ["ad", "Campagne contre lui", 15000], ["buy", "Racheter", Q.val(r)]].forEach(function (x) { var b = mk(g, "button"); mk(b, "b", null, x[1]); mk(b, "span", null, eu(x[2])); b.disabled = !Q.can(x[2]) || x[3]; b.onclick = function () { var f = function () { U.toast(Q.rival(r, x[0])); after(); }; if (x[0] === "buy") U.confirm("Racheter " + r.n + " ?", eu(x[2]) + ". Tu récupères ses fans" + (r.land ? " et " + land(r.land).n : "") + ".", "Racheter", f); else f(); }; }); });
+  };
+  function open(m) { sfx("tap"); modal(m.tel ? "Appel téléphonique" : "Message", m.from + " · " + m.t, m.x, m.o.map(function (o, i) { return [o[0], o[1], function () { Q.answer(m, i); sfx("ok"); after(); }, !!o[4] && !Q.can(o[4])]; }).concat([["Répondre plus tard", null, function () { H.call = null; after(); }]])); }
+  TABS.com = function (B) {
+    deleg(B, "com"); sec(B, "Boîte de réception"); var o = H.mail.filter(function (m) { return m.a == null; }); if (!o.length) note(B, "Tout est traité. De nouveaux messages arrivent avec les semaines.");
+    o.forEach(function (m) { var c = card(B, m.t, "encore " + (m.exp - H.wk) + " sem."); note(c, (m.tel ? "Appel de " : "De ") + m.from); btns(c, [["Lire et répondre", function () { open(m); }]]); });
+    sec(B, "Ce qu'on dit de toi"); if (!H.post.length) note(B, "Personne ne parle encore de toi."); H.post.slice(0, 10).forEach(function (p) { var d = mk(B, "div", "post"); mk(d, "span", "stars", "★★★★★".slice(0, p.s) + "☆☆☆☆☆".slice(0, 5 - p.s)); mk(d, "b", null, p.who + " · " + p.t); d.appendChild(document.createTextNode(p.x)); });
+    var h = H.mail.filter(function (m) { return m.a != null && m.a >= 0; }).slice(0, 6); if (h.length) { sec(B, "Déjà répondu"); h.forEach(function (m) { var c = card(B, m.t, m.who ? "par " + m.who.split(" ")[0] : "par toi"); note(c, m.from + " : " + m.o[m.a][0].toLowerCase()); }); }
+  };
+  TABS.equ = function (B) {
+    deleg(B, "equ"); sec(B, "L'équipe"); H.team.forEach(function (t) { var c = card(B, t.n, t.jn), f = by(H.team, t.fr, "id"), e = by(H.team, t.foe, "id"); bar(c, t.mood, 50, 32); note(c, "Moral " + Math.round(t.mood) + " % · talent " + Math.round(t.sk) + " · " + t.tr + (f ? " · s'entend bien avec " + f.n.split(" ")[0] : "") + (e ? " · en froid avec " + e.n.split(" ")[0] : ""));
+      btns(c, [["Former · 4 k€", function () { H.cash -= 4000; H.acc.sal = (H.acc.sal || 0) - 4000; t.sk = Math.min(99, t.sk + 5); t.tw = H.wk + 4; after(); }, 1, t.tw > H.wk || !Q.can(4000) || t.sk >= 99], ["Prime · 2 k€", function () { H.cash -= 2000; H.acc.sal = (H.acc.sal || 0) - 2000; t.mood = Math.min(100, t.mood + 10); t.pw = H.wk + 4; after(); }, 1, t.pw > H.wk || !Q.can(2000)]]); });
+    sec(B, "Les artistes que tu connais"); H.art.forEach(function (a) { var c = card(B, a.n, D.GENRES[a.g]); bar(c, a.rel, 45, 25); note(c, "Confiance " + Math.round(a.rel) + " % · popularité " + Math.round(a.pop) + (a.seen ? " · " + a.seen + " concert" + (a.seen > 1 ? "s" : "") + " ensemble" : "") + (a.rel > 70 ? " · cachet réduit de 20 %" : "")); btns(c, [["Inviter à dîner · 1 500 €", function () { H.cash -= 1500; H.acc.div = (H.acc.div || 0) - 1500; a.rel = Math.min(100, a.rel + 6); a.dw = H.wk + 4; after(); }, 1, a.dw > H.wk || !Q.can(1500)]]); });
+  };
+  TABS.tro = function (B) { sec(B, Object.keys(H.tro).length + " / " + Q.TRO.length + " trophées"); note(B, "Chaque trophée gagné se pose sur l'étagère du bureau."); Q.TRO.forEach(function (t) { var on = H.tro[t[0]] != null, c = card(B, t[1], on ? "gagné" : "à faire"); note(c, t[2] + (on ? " · " + Q.date(H.tro[t[0]]) : "")); c.style.opacity = on ? 1 : 0.6; if (on) c.style.borderLeft = "4px solid var(--beer)"; }); };
+  Q.result = function (p) { var r = p.r; modal(r.live ? "Soirée jouée en direct" : "Soirée produite par l'équipe", p.n, nb(r.pub) + " personnes, ambiance " + r.sat + " %. Résultat : " + sg(r.res) + ". " + r.notes.join(" "), [["Retour au siège", null, after]]); };
+  Q.open = open; Q.tab = go; Q.draw = draw;
+
+  // ================================================================ début de partie
+  Q.begin = function () {
+    U.mode = "wiz"; U.hideAll(); $("wiz").hidden = false; var c = $("wizCard"), cash = 2000000, name = "", up = []; c.textContent = ""; U.WU = up; mk(c, "span", "kicker", "Le siège"); mk(c, "h1", "s", "Ton empire du festival"); mk(c, "p", null, "Pars d'un garage et d'une prairie. Achète des terrains, construis, négocie tes contrats, gère la ville, les concurrents et ton équipe. Tout est ouvert dès le début, à toi de choisir par où commencer.");
+    var f = mk(c, "div", "field"); mk(f, "label", null, "Nom de la société"); var i = mk(f, "input"); i.type = "text"; i.maxLength = 28; i.placeholder = "Grande Ourse Productions"; i.oninput = function () { name = i.value; };
+    mk(c, "h3", null, "Argent de départ"); U.seg(c, [[600000, "Serré", "600 k€"], [2000000, "Confortable", "2 M€"], [0, "Illimité", "construire sans compter"]], function () { return cash; }, function (v) { cash = v; }, up);
+    var r = mk(c, "div", "row2"), b = mk(r, "button", "go ghost", "Retour"), g = mk(r, "button", "go", "Ouvrir le siège"); b.onclick = U.showMenu; g.onclick = function () { H = Q.create({ name: name.trim(), free: !cash, cash: cash || 5000000 }); tab = "bur"; view = "off"; selL = plan = null; Q.show(); };
+  };
+
+  // ================================================================ 3D
+  var SC = null, CM = null, G = null, key3 = "", cur = "", hits = [], anim = [], clk = 0, cv = { off: { y: 0.42, p: 0.42, d: 1 }, city: { y: 0.5, p: 0.72, d: 1 } }, ringT = 0, fp = "";
+  function std(c, r, e, ei) { return new THREE.MeshStandardMaterial({ color: c, roughness: r == null ? 0.8 : r, metalness: 0.03, emissive: e || 0, emissiveIntensity: ei || 0 }); }
+  function init() {
+    SC = new THREE.Scene(); CM = new THREE.PerspectiveCamera(34, 1, 0.3, 900); CM.layers.enable(I.LBL); SC.hemi = new THREE.HemisphereLight(0xdfe8ff, 0x5a5044, 0.62); SC.add(SC.hemi); SC.sun = new THREE.DirectionalLight(0xfff0d8, 0.95); SC.sun.castShadow = true; SC.sun.shadow.mapSize.set(2048, 2048); SC.sun.shadow.bias = -0.0006; SC.sun.shadow.normalBias = 0.03; SC.add(SC.sun); SC.add(SC.sun.target);
+    var h = $("hqHit"), d = null, pts = {}; h.addEventListener("pointerdown", function (e) { pts[e.pointerId] = [e.clientX, e.clientY]; d = { x: e.clientX, y: e.clientY, m: 0 }; try { h.setPointerCapture(e.pointerId); } catch (x) {} });
+    h.addEventListener("pointermove", function (e) { if (!pts[e.pointerId]) return; var k = Object.keys(pts), v = cv[view]; if (k.length === 2) { var a = pts[k[0]], b = pts[k[1]], d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); pts[e.pointerId] = [e.clientX, e.clientY]; a = pts[k[0]]; b = pts[k[1]]; v.d = clamp(v.d * d0 / Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])), 0.35, 1.5); d.m = 99; return; } var q = pts[e.pointerId], dx = e.clientX - q[0], dy = e.clientY - q[1]; pts[e.pointerId] = [e.clientX, e.clientY]; if (d) d.m += Math.abs(dx) + Math.abs(dy); v.y -= dx * 0.005; if (view === "off") v.y = clamp(v.y, -0.75, 0.75); v.p = clamp(v.p + dy * 0.004, view === "off" ? 0.12 : 0.25, 1.35); });
+    ["pointerup", "pointercancel"].forEach(function (n) { h.addEventListener(n, function (e) { delete pts[e.pointerId]; if (n === "pointerup" && d && d.m < 8) tap(e.clientX, e.clientY); d = null; }); }); h.addEventListener("wheel", function (e) { e.preventDefault(); var v = cv[view]; v.d = clamp(v.d * (e.deltaY > 0 ? 1.1 : 0.9), 0.35, 1.5); }, { passive: false });
+  }
+  function tap(x, y) { var r = new THREE.Raycaster(); r.layers.enable(I.LBL); CM.updateMatrixWorld(); r.setFromCamera(new THREE.Vector2(x / window.innerWidth * 2 - 1, 1 - y / window.innerHeight * 2), CM); var h = r.intersectObjects(hits, true)[0]; if (!h) return; var o = h.object; while (o && !o.userData.hq) o = o.parent; if (!o) return; var u = o.userData.hq; sfx("tap"); if (u.t === "land") { selL = u.k; go("ter"); } else if (u.t === "phone") { var c = Q.caller() || H.mail.filter(function (m) { return m.a == null; })[0]; if (c) open(c); else U.toast("Personne au bout du fil"); } else if (u.t === "tab") go(u.k); }
+  Q.tap3 = tap;
+  function hit(o, u) { o.userData.hq = u; hits.push(o); return o; }
+  function boxes(l, p, sh) { var m = new THREE.Mesh(I.colBoxes(l), VM); m.castShadow = sh !== 0; m.receiveShadow = true; (p || G).add(m); return m; }
+  var VM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }), OWN = 0xe9ff70;
+  function mesh(g, m, x, y, z, p) { var o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; (p || G).add(o); return o; }
+  function lab(t, x, y, z, h, o, p) { o = o || {}; if (!o.fg && !o.color) { o.fg = "#ffffff"; o.color = "#ffffff"; } var s = I.label(t, o); var k = h / s.scale.y; s.scale.set(s.scale.x * k, h, 1); if (s.userData.base) s.userData.base.copy(s.scale); s.position.set(x, y, z); (p || G).add(s); return s; }
+  function sign(l, w, h, x, y, z, bg, ry, p) { var t = I.signTex(l, Math.round(w * 256), Math.round(h * 256), { bg: bg }), m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 })); m.position.set(x, y, z); m.rotation.y = ry || 0; m.receiveShadow = true; (p || G).add(m); return m; }
+  function seed(n) { var s = n; return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+  function clear() { if (!G) return; SC.remove(G); hits = []; anim = []; I.disposeTree ? I.disposeTree(G) : 0; G = null; }
+  function sigOf() { return view === "off" ? ["o", Q.level(), Object.keys(H.tro).length, H.hist.slice(0, 5).map(function (x) { return x.n; }).join(), H.team.map(function (t) { return t.mood > 60 ? 2 : t.mood > 35 ? 1 : 0; }).join("")].join("|") : ["c", Q.level(), JSON.stringify(H.land), H.riv.map(function (r) { return r.n + r.land; }).join(), selL, H.wk, Object.keys(H.close).join()].join("|"); }
+  // quelqu'un de l'équipe : assis ou debout, tenue à sa couleur
+  function human(t, i, sit, x, z, ry, P) {
+    var g = new THREE.Group(), sk = [0xe8b48f, 0x8d5a3b, 0xc98a5e, 0xf0c7a6, 0x6e4530, 0xd9a07a][i % 6], hr = [0x2a1c14, 0x111318, 0x7a4a22, 0xb5342a, 0x3b3f55, 0xd8b45a][i % 6], c = t.col, y = sit ? 0.48 : 0.86, l = [];
+    l.push([0.42, 0.56, 0.24, 0, y + 0.3, 0, c], [0.15, 0.1, 0.14, 0, y + 0.62, 0, sk]); [-1, 1].forEach(function (s) { l.push([0.11, 0.36, 0.13, s * 0.27, y + 0.38, 0, c]); if (sit) l.push([0.1, 0.1, 0.36, s * 0.24, y + 0.22, 0.2, sk], [0.17, 0.15, 0.46, s * 0.11, y + 0.02, 0.2, 0x2c3347], [0.14, 0.44, 0.15, s * 0.11, 0.24, 0.42, 0x2c3347], [0.15, 0.08, 0.27, s * 0.11, 0.04, 0.47, 0xf0f0ee]); else l.push([0.1, 0.34, 0.12, s * 0.27, y + 0.06, 0.02, sk], [0.17, 0.82, 0.18, s * 0.11, 0.43, 0, 0x2c3347], [0.16, 0.08, 0.3, s * 0.11, 0.04, 0.05, 0xf0f0ee]); });
+    boxes(l, g); var hd = new THREE.Group(); hd.position.y = y + 0.8; g.add(hd); mesh(HG, std(sk, 0.7), 0, 0, 0, hd).scale.set(0.9, 1.08, 1); var ha = mesh(HG2, std(hr, 0.9), 0, 0.035, -0.02, hd); ha.scale.set(1, 1.08, 1.08); if (i % 2) boxes([[0.27, 0.26, 0.1, 0, -0.08, -0.12, hr]], hd); boxes([[0.03, 0.035, 0.02, -0.055, 0.01, 0.143, 0x16181d], [0.03, 0.035, 0.02, 0.055, 0.01, 0.143, 0x16181d]], hd, 0);
+    var mc = t.mood > 60 ? 0x57d68d : t.mood > 35 ? 0xffb020 : 0xff5d5d; mesh(new THREE.SphereGeometry(0.06, 10, 8), std(mc, 0.4, mc, 0.9), 0, y + 1.16, 0, g); lab(t.n.split(" ")[0], 0, y + 1.36, 0, 0.2, { bg: "rgba(13,14,21,.82)" }, g); g.position.set(x, 0, z); g.rotation.y = ry; (P || G).add(g); hit(g, { t: "tab", k: "equ" }); anim.push(function (T) { hd.rotation.y = Math.sin(T * 0.5 + i * 2.1) * 0.35; hd.rotation.x = sit ? 0.12 + Math.sin(T * 1.1 + i) * 0.05 : 0; });
+  }
+  var HG = new THREE.SphereGeometry(0.145, 18, 14), HG2 = new THREE.SphereGeometry(0.155, 18, 10, 0, 6.2832, 0, 1.55);
+  function desk(x, z, ry, big) { var g = new THREE.Group(), w = big ? 2.2 : 1.5, l = [[w, 0.06, 0.8, 0, 0.75, 0, big ? 0x7a4a2a : 0xd9b98c], [0.06, 0.72, 0.7, -w / 2 + 0.08, 0.36, 0, 0x3a3f4a], [0.06, 0.72, 0.7, w / 2 - 0.08, 0.36, 0, 0x3a3f4a], [w - 0.2, 0.34, 0.03, 0, 0.55, 0.32, 0x4a505c], [0.62, 0.38, 0.04, 0, 1.07, 0.16, 0x15171c], [0.06, 0.16, 0.06, 0, 0.84, 0.18, 0x2a2e36], [0.26, 0.02, 0.18, 0, 0.79, 0.18, 0x2a2e36], [0.44, 0.02, 0.14, 0, 0.79, -0.12, 0xe6e8ea], [0.07, 0.03, 0.1, 0.32, 0.79, -0.12, 0xe6e8ea], [0.22, 0.02, 0.3, -w / 2 + 0.3, 0.79, -0.05, 0xffffff], [0.2, 0.03, 0.28, -w / 2 + 0.32, 0.81, -0.03, 0x4d9fff], [0.08, 0.1, 0.08, w / 2 - 0.55, 0.83, -0.18, 0xd8553c], [0.5, 0.07, 0.5, 0, 0.47, -0.72, 0x2b303b], [0.48, 0.55, 0.07, 0, 0.8, -0.98, 0x2b303b], [0.06, 0.4, 0.06, 0, 0.25, -0.72, 0x6a707a], [0.55, 0.05, 0.08, 0, 0.05, -0.72, 0x6a707a], [0.08, 0.05, 0.55, 0, 0.05, -0.72, 0x6a707a]]; boxes(l, g); var s = mesh(new THREE.PlaneGeometry(0.57, 0.33), new THREE.MeshBasicMaterial({ color: 0x8fd3ff }), 0, 1.07, 0.138, g); s.rotation.y = Math.PI; s.castShadow = false; g.position.set(x, 0, z); g.rotation.y = ry; G.add(g); return g; }
+  function plant(x, z, s) { var g = new THREE.Group(); mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.36, 14), std(0xe8e2d6), 0, 0.18, 0, g); for (var i = 0; i < 9; i++) { var a = i * 2.4, m = mesh(new THREE.SphereGeometry(0.17, 8, 6), std(i % 2 ? 0x3f8f4a : 0x56a85a), Math.cos(a) * 0.17, 0.62 + (i % 4) * 0.16, Math.sin(a) * 0.17, g); m.scale.set(0.55, 1.5, 0.55); m.rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); } g.position.set(x, 0, z); g.scale.setScalar(s || 1); G.add(g); }
+  var DIM = [[8, 6.2, 3], [10.5, 7, 3.1], [14, 8, 3.3], [18, 9, 3.6], [22, 10, 4.2]];
+  function office() {
+    var lv = Q.level(), d = DIM[lv], w = d[0], dp = d[1], h = d[2], garage = lv === 0, wall = [0x8d8a84, 0xe9e2d4, 0xdfe6ea, 0xf0ece4, 0xe8ecf2][lv], fl = [0x77756f, 0xb58a5c, 0x9c7448, 0x6b7684, 0x8a5f3c][lv], l = [], i, x;
+    l.push([w + 0.3, 0.2, dp + 0.3, 0, -0.1, 0, fl], [0.15, h, dp, -w / 2 - 0.075, h / 2, 0, wall]); if (!garage) for (i = 0; i < w / 0.6; i++) l.push([0.012, 0.004, dp, -w / 2 + i * 0.6, 0.003, 0, 0x4a3a2a]);
+    // mur du fond : grandes fenêtres qui s'élargissent avec le siège
+    var ww = garage ? 2.2 : w * (0.42 + lv * 0.07), y0 = garage ? 1.3 : lv > 2 ? 0.25 : 0.8, y1 = h - 0.35, zb = -dp / 2, wx = garage ? 1.6 : w / 2 - ww / 2 - 0.5; l.push([wx - ww / 2 + w / 2, h, 0.15, (wx - ww / 2 - w / 2) / 2, h / 2, zb, wall], [w / 2 - wx - ww / 2, h, 0.15, (wx + ww / 2 + w / 2) / 2, h / 2, zb, wall], [ww, y0, 0.15, wx, y0 / 2, zb, wall], [ww, h - y1, 0.15, wx, (h + y1) / 2, zb, wall]); var np = Math.max(1, Math.round(ww / 1.5)); for (i = 0; i <= np; i++) l.push([0.07, y1 - y0, 0.1, wx - ww / 2 + i * ww / np, (y0 + y1) / 2, zb, 0x30343d]); l.push([ww, 0.07, 0.1, wx, (y0 + y1) / 2 + 0.25, zb, 0x30343d], [w, 0.12, 0.04, 0, 0.06, zb + 0.09, 0x30343d]);
+    boxes(l); var gl = mesh(new THREE.PlaneGeometry(ww, y1 - y0), new THREE.MeshStandardMaterial({ color: 0xbfe0ff, transparent: true, opacity: 0.16, roughness: 0.05 }), wx, (y0 + y1) / 2, zb, G); gl.castShadow = false;
+    // la ville dehors, vue de plus en plus haut
+    var r = seed(77), bl = [], up = [0, 1.5, 5, 11, 26][lv]; for (i = 0; i < 90; i++) { var bh = 5 + r() * r() * 34, bx = -95 + r() * 190, bz = zb - 17 - r() * 44, cc = [0x8fa0b5, 0xb9a48c, 0x7c8898, 0xc7bfb0][Math.floor(r() * 4)]; bl.push([4 + r() * 5, bh, 5, bx, bh / 2 - up, bz, cc]); for (var f = 1; f < bh / 2.4; f++) bl.push([3.2, 0.7, 0.05, bx, f * 2.4 - up, bz + 2.53, 0x56697f]); } bl.push([400, 0.4, 260, 0, -up - 0.45, 0, lv > 2 ? 0x5b626c : 0x7f9a68], [400, 0.1, 7, 0, -up - 0.2, zb - 7, 0x3a3d44]); for (i = -14; i < 14; i++) bl.push([3, 0.02, 0.25, i * 7, -up - 0.13, zb - 7, 0xe8e4d6]); for (i = 0; i < 26; i++) { var sx1 = r() < 0.5 ? -1 : 1, px = sx1 * (w / 2 + 6 + r() * 34), pz = -8 + r() * 26; bl.push([0.35, 1.8, 0.35, px, 0.7 - up, pz, 0x6d4a2e], [2, 2, 2, px, 2.4 - up, pz, 0x4f8a45], [1.3, 1, 1.3, px, 3.8 - up, pz, 0x5c9a50]); } var bm = boxes(bl, G, 0); bm.receiveShadow = false;
+    // grand bureau et téléphone
+    var bx0 = garage ? -1 : -w / 2 + 2.4, bz0 = garage ? -0.8 : -dp / 2 + 2.6, bd = desk(bx0, bz0, 0, 1); hit(bd, { t: "tab", k: "evt" }); var ph = new THREE.Group(); boxes([[0.24, 0.07, 0.2, 0, 0.035, 0, 0xc4161c], [0.07, 0.02, 0.09, 0, 0.08, 0.03, 0xf2f2f0]], ph); var hs = new THREE.Group(); boxes([[0.3, 0.045, 0.06, 0, 0.03, 0, 0xc4161c], [0.07, 0.06, 0.08, -0.13, 0, 0, 0xc4161c], [0.07, 0.06, 0.08, 0.13, 0, 0, 0xc4161c]], hs); hs.position.set(0, 0.11, -0.05); ph.add(hs); ph.scale.setScalar(1.5); ph.position.set(bx0 + 0.78, 0.78, bz0 + 0.12); G.add(ph); hit(ph, { t: "phone" }); var rl = new THREE.PointLight(0xff4040, 0, 4, 1.6); rl.position.set(bx0 + 0.78, 1.5, bz0 + 0.3); G.add(rl); var pl = lab("Appel", bx0 + 0.78, 1.55, bz0 + 0.12, 0.26, { bg: "#c4161c" }); hit(pl, { t: "phone" });
+    anim.push(function (T) { var on = !!Q.caller(), s = on && T % 1.6 < 0.9; pl.visible = on; hs.rotation.z = s && !I.reduce ? Math.sin(T * 55) * 0.16 : 0; hs.position.y = 0.11 + (s ? 0.02 : 0); rl.intensity = on ? 0.6 + 0.6 * Math.sin(T * 7) : 0; });
+    // l'équipe : deux personnes au garage, tout le monde ensuite
+    var n = garage ? 2 : H.team.length, cols = Math.min(n, lv < 2 ? 2 : 3), sx = lv < 1 ? 2.2 : lv < 2 ? 2.5 : lv < 3 ? 2.7 : 3.4, x0 = w / 2 - 1.3 - (cols - 1) * sx; for (i = 0; i < n; i++) { var t = H.team[i], cx = x0 + (i % cols) * sx, cz = -dp / 2 + (garage ? 3.6 : 2.7) + Math.floor(i / cols) * (lv < 2 ? 1.95 : 2.3); if (garage) cx = 0.6 + i * 2; if (cz > dp / 2 - 0.9) { human(t, i, 0, -w / 2 + 1.2 + (i % 3) * 1.1, dp / 2 - 1, 0.4); continue; } desk(cx, cz, 0); human(t, i, 1, cx, cz - 0.72, 0); }
+    // étagère des trophées, affiches des soirées passées, planning
+    var tk = Object.keys(H.tro), sl = [], ny = garage ? 2 : 3, sz = garage ? 1.4 : 2.4; for (i = 0; i <= ny; i++) sl.push([0.34, 0.05, sz, -w / 2 + 0.18, 0.7 + i * 0.55, dp / 2 - sz / 2 - 0.5, 0x6d4a2e]); [-1, 1].forEach(function (s) { sl.push([0.34, ny * 0.55 + 0.7, 0.05, -w / 2 + 0.18, (ny * 0.55 + 0.7) / 2, dp / 2 - sz / 2 - 0.5 + s * sz / 2, 0x6d4a2e]); }); var sh = boxes(sl); hit(sh, { t: "tab", k: "tro" }); var per = garage ? 7 : 5, GO = std(0xf0b93a, 0.28, 0x6a4300, 0.35); GO.metalness = 0.5; tk.forEach(function (k, j) { var ro = Math.floor(j / per), g = new THREE.Group(); mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.06, 12), std(0x2a2118), 0, 0.03, 0, g); mesh(new THREE.CylinderGeometry(0.018, 0.03, 0.12, 8), GO, 0, 0.12, 0, g); if (j % 3 === 0) mesh(new THREE.CylinderGeometry(0.09, 0.04, 0.15, 14), GO, 0, 0.25, 0, g); else if (j % 3 === 1) mesh(new THREE.OctahedronGeometry(0.1), GO, 0, 0.27, 0, g); else mesh(new THREE.TorusGeometry(0.075, 0.022, 8, 18), GO, 0, 0.27, 0, g).rotation.y = Math.PI / 2; g.position.set(-w / 2 + 0.2, 0.73 + (ny - 1 - ro % ny) * 0.55, dp / 2 - 0.5 - sz + 0.25 + (j % per) * (sz - 0.5) / Math.max(1, per - 1)); G.add(g); });
+    var ps = H.hist.slice(0, Math.min(5, 1 + lv)), pc = ["#c4161c", "#1f4fa8", "#2f8f56", "#7a3fb0", "#d2731a"]; ps.forEach(function (q, j) { sign([{ t: q.n.toUpperCase(), c: "#ffffff" }, { t: nb(q.pub) + " PERSONNES", c: "#ffe28a" }], 0.95, 1.3, -w / 2 + 0.02, 1.85, -dp / 2 + 0.9 + j * 1.15, pc[j % 5], Math.PI / 2); });
+    var bw = wx - ww / 2 + w / 2; if (bw > 1.7) { var pb = sign([{ t: "PLANNING", c: "#16181d" }], Math.min(2, bw - 0.4), 1.1, -w / 2 + bw / 2, h - 1.1, zb + 0.09, "#f4f1e8"); hit(pb, { t: "tab", k: "evt" }); }
+    if (garage) { boxes([[0.9, 0.7, 0.7, 3.4, 0.35, -2.6, 0xb98a52], [0.7, 0.5, 0.6, 3.4, 0.95, -2.6, 0xc99a62], [0.8, 0.6, 0.7, 2.5, 0.3, -2.6, 0xa97b45], [0.5, 1, 0.45, -1.6, 0.5, -2.6, 0x15171c], [0.5, 1, 0.45, -1, 0.5, -2.6, 0x15171c]]); }
+    else { plant(-w / 2 + 0.6, -dp / 2 + 0.6, 1.2); plant(w / 2 - 0.5, dp / 2 - 0.6, 1); boxes([[2.1, 0.32, 0.85, -w / 2 + 3.3, 0.28, dp / 2 - 0.9, 0x2f6f73], [2.1, 0.5, 0.2, -w / 2 + 3.3, 0.6, dp / 2 - 0.5, 0x2f6f73], [0.2, 0.5, 0.85, -w / 2 + 2.2, 0.4, dp / 2 - 0.9, 0x286063], [0.2, 0.5, 0.85, -w / 2 + 4.4, 0.4, dp / 2 - 0.9, 0x286063]]); mesh(new THREE.CylinderGeometry(w * 0.11, w * 0.11, 0.015, 30), std([0, 0xb5523c, 0x3d6f8f, 0x46577a, 0x7a2f3f][lv], 1), -w / 2 + 2.4 + lv * 0.5, 0.012, 0.6).castShadow = false; }
+    if (lv > 1) { for (i = 0; i < lv * 2; i++) { x = -w / 2 + (i + 0.5) * w / (lv * 2); mesh(new THREE.ConeGeometry(0.26, 0.24, 18, 1, true), new THREE.MeshStandardMaterial({ color: 0x20242c, side: THREE.DoubleSide }), x, h - 0.75, 0.3).castShadow = false; mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff0c8 }), x, h - 0.84, 0.3).castShadow = false; boxes([[0.015, 0.65, 0.015, x, h - 0.32, 0.3, 0x20242c]], G, 0); } }
+    if (lv > 2) { var gt = new THREE.Group(); boxes([[2.6, 0.08, 1.4, 0, 0.75, 0, 0xffffff], [0.1, 0.72, 0.1, -1.1, 0.36, 0, 0x30343d], [0.1, 0.72, 0.1, 1.1, 0.36, 0, 0x30343d], [1.2, 0.12, 0.35, 0, 0.86, -0.3, 0x15171c], [0.1, 0.6, 0.1, -0.55, 1.15, -0.3, 0x8a8f96], [0.1, 0.6, 0.1, 0.55, 1.15, -0.3, 0x8a8f96], [1.3, 0.08, 0.3, 0, 1.45, -0.3, 0x8a8f96], [0.8, 0.02, 0.5, 0, 0.81, 0.35, 0x57a85a]], gt); gt.position.set(0.4, 0, dp / 2 - 1.3); G.add(gt); }
+    lab(H.name, 0, h + 0.55, zb, 0.5, { bg: "rgba(13,14,21,.86)" }); SC.background = new THREE.Color(0x9cc7e8); SC.fog = new THREE.Fog(0x9cc7e8, 45, 150); var s = SC.sun; s.position.set(w * 0.4, h * 2.6, dp * 1.5); s.target.position.set(0, 0, 0); var c = s.shadow.camera, e = w * 0.75; c.left = c.bottom = -e; c.right = c.top = e; c.near = 1; c.far = 60; c.updateProjectionMatrix(); G.userData = { r: w * 0.6 + h * 0.45, y: h * 0.42 };
+  }
+
+  // maquette de la ville : terrains, chantiers, concurrents, institutions
+  function city() {
+    var l = [], r = seed(4242), i, j; l.push([210, 2, 170, 0, -1.02, 0, 0x7fa862], [214, 1.6, 174, 0, -1.9, 0, 0x5a4634]); l.push([26, 0.12, 170, 92, 0.02, 0, 0x3f86b0], [5, 0.16, 170, 77, 0.03, 0, 0xd8c48e]); // mer et rivage
+    [[0, 8, 154, 4], [0, -26, 154, 4], [0, 38, 154, 4]].forEach(function (q) { l.push([q[2], 0.1, q[3], q[0] - 28, 0.05, q[1], 0x3a3d44]); for (i = -100; i < 48; i += 6) l.push([2.4, 0.02, 0.22, i, 0.12, q[1], 0xe8e4d6]); }); [[-42, 0, 4, 168], [0, 0, 4, 168], [46, 0, 4, 168]].forEach(function (q) { l.push([q[2], 0.1, q[3], q[0], 0.06, q[1], 0x3a3d44]); });
+    function clearOf(x, z, m) { return Q.LANDS.every(function (L) { return Math.abs(x - L.x) > 15 + m || Math.abs(z - L.z) > 12 + m; }) && [8, -26, 38].every(function (q) { return Math.abs(z - q) > 3.4 + m; }) && [-42, 0, 46].every(function (q) { return Math.abs(x - q) > 3.4 + m; }) && x < 71 && Math.hypot(x + 9, z + 9) > 9 && !(z > -24 && z < 8 && x > -20 && x < 44) && Math.abs(z) < 80; }
+    var win = []; for (i = 0; i < 520; i++) { var x = -100 + r() * 172, z = -80 + r() * 160, ct = Math.max(0, 1 - Math.hypot(x - 14, z + 8) / 52), hh = ct > 0.25 ? 4 + ct * 14 * r() + 2 : 2 + r() * 1.4, wd = 3.4 + r() * 1.8; if (!clearOf(x, z, 2.2) || win.some(function (q) { return Math.abs(q[0] - x) < 6 && Math.abs(q[1] - z) < 6; })) continue; win.push([x, z]); if (hh > 5) { l.push([wd, hh, wd, x, hh / 2, z, [0xc9b79c, 0xa9b4c2, 0xd8d2c4, 0xb58f78][i % 4]], [wd + 0.2, 0.3, wd + 0.2, x, hh, z, 0x6a6f78]); for (j = 1; j < hh / 1.6 - 0.4; j++) l.push([wd + 0.06, 0.55, wd * 0.8, x, j * 1.6, z, 0x4d6076], [wd * 0.8, 0.55, wd + 0.06, x, j * 1.6, z, 0x4d6076]); } else { l.push([wd, hh, wd * 0.8, x, hh / 2, z, [0xe8ddc8, 0xd9c3a3, 0xf0e8da, 0xcfd6d2][i % 4]], [wd + 0.5, 0.5, wd * 0.8 + 0.5, x, hh + 0.2, z, 0xa8523c], [wd * 0.7, 0.6, wd * 0.8 * 0.6, x, hh + 0.7, z, 0x9a4835], [0.7, 1.2, 0.06, x, 0.6, z + wd * 0.4 + 0.02, 0x4a3524]); } }
+    boxes(l); var tg = new THREE.IcosahedronGeometry(1.5, 1), tm = std(0x4f8a45, 0.95), tr = []; for (i = 0; i < 420 && tr.length < 170; i++) { var tx = -102 + r() * 174, tz = -82 + r() * 164; if (clearOf(tx, tz, 0) && !win.some(function (q) { return Math.abs(q[0] - tx) < 4 && Math.abs(q[1] - tz) < 4; })) tr.push([tx, tz, 0.7 + r() * 0.7]); } var im = new THREE.InstancedMesh(tg, tm, tr.length), M = new THREE.Matrix4(); tr.forEach(function (q, k) { M.makeScale(q[2], q[2] * 1.25, q[2]); M.setPosition(q[0], q[2] * 1.7, q[1]); im.setMatrixAt(k, M); }); im.castShadow = im.receiveShadow = true; G.add(im);
+    // siège, mairie, police
+    var lv = Q.level(), hq = new THREE.Group(), hh2 = [2.2, 5, 9, 15, 27][lv], hl = [[7, hh2, 7, 0, hh2 / 2, 0, lv ? 0xe8ecf2 : 0x9a968e], [7.4, 0.4, 7.4, 0, hh2, 0, 0x30343d]]; for (j = 0; j < hh2 / 1.7 - 1; j++) hl.push([7.08, 0.8, 6.2, 0, 1.4 + j * 1.7, 0, 0x4a7ba8], [6.2, 0.8, 7.08, 0, 1.4 + j * 1.7, 0, 0x4a7ba8]); if (!lv) hl.push([4, 1.5, 0.1, 0, 0.75, 3.52, 0x5a6470]); boxes(hl, hq); hq.position.set(-9, 0, -9); G.add(hq); hit(hq, { t: "tab", k: "bur" }); lab(H.name, -9, hh2 + 4, -9, 3.4, { bg: "#e9ff70", color: "#16181d", fg: "#16181d" });
+    var mg = new THREE.Group(), ml = [[11, 5, 7, 0, 2.5, 0, 0xefe6d2], [12, 0.5, 8, 0, 5.2, 0, 0x5a6a78], [3, 3.4, 3, 0, 7, 0, 0xefe6d2], [3.4, 0.3, 3.4, 0, 8.8, 0, 0x5a6a78], [6, 0.4, 2, 0, 0.2, 4.2, 0xcfc6b4]]; for (j = -2; j <= 2; j++) ml.push([0.5, 4, 0.5, j * 1.4, 2.4, 3.9, 0xffffff]); boxes(ml, mg); mg.position.set(14, 0, -9); G.add(mg); hit(mg, { t: "tab", k: "vil" }); lab("Mairie", 14, 12, -9, 2.4, { bg: "rgba(13,14,21,.85)" }); var pg = new THREE.Group(); boxes([[10, 3.6, 6, 0, 1.8, 0, 0xdfe3e8], [10.1, 0.7, 6.1, 0, 3, 0, 0x1f4fa8], [2.4, 1.2, 1.2, -2.4, 0.7, 4.6, 0xffffff], [2.4, 0.4, 1.22, -2.4, 0.7, 4.6, 0x1f4fa8], [3.2, 1.6, 1.3, 2, 0.9, 4.6, 0xc4161c]], pg); pg.position.set(33, 0, -9); G.add(pg); hit(pg, { t: "tab", k: "vil" }); lab("Police et pompiers", 33, 6.6, -9, 2.2, { bg: "rgba(13,14,21,.85)" });
+    Q.LANDS.forEach(function (L) { plot(L, r); }); SC.background = new THREE.Color(0xa9cbe2); SC.fog = new THREE.Fog(0xa9cbe2, 260, 520); var s = SC.sun; s.position.set(-70, 110, 60); s.target.position.set(-10, 0, 0); var c = s.shadow.camera; c.left = c.bottom = -120; c.right = c.top = 120; c.near = 1; c.far = 320; c.updateProjectionMatrix(); G.userData = { r: 92, y: 0, x: -8 };
+  }
+  function plot(L, r) {
+    var g = new THREE.Group(), o = H.land[L.k], ri = Q.holder(L), b = o ? o.b : {}, big = 1 + 0.06 * (b.cap || 0), l = [], i, base = L.k === "friche" ? 0x9a8a70 : L.k === "plage" ? 0xe6d3a0 : /halls|quais|salle|stade/.test(L.k) ? 0x9aa0a8 : 0x8fc06a, w = 27 * big, d = 21 * big, col = o ? OWN : ri ? ri.col : 0xe8e8e8; l.push([w, 0.3, d, 0, 0.12, 0, base]); [-1, 1].forEach(function (s) { l.push([w, 0.7, 0.25, 0, 0.4, s * d / 2, col], [0.25, 0.7, d, s * w / 2, 0.4, 0, col]); });
+    function stage(x, z, s) { l.push([7 * s, 0.8, 4 * s, x, 0.6, z, 0x22252d], [7.4 * s, 0.35, 4.4 * s, x, 5 * s, z, 0x22252d], [7 * s, 3.6 * s, 0.2, x, 2.8 * s, z - 1.9 * s, 0x5a2fb0]); [-1, 1].forEach(function (a) { l.push([0.35, 5 * s, 0.35, x + a * 3.4 * s, 2.5 * s, z + 1.8 * s, 0x8a8f96], [0.35, 5 * s, 0.35, x + a * 3.4 * s, 2.5 * s, z - 1.8 * s, 0x8a8f96], [0.8, 2.4 * s, 0.8, x + a * 4.2 * s, 2.6 * s, z + 1.4 * s, 0x15171c]); }); }
+    if (/prairie|friche|plage|lac/.test(L.k)) { stage(0, -6, 0.85 + 0.16 * (b.sc || 0)); for (i = 0; i < 9; i++) l.push([1.5, 1.3, 1.5, -11 + (i % 3) * 2.4, 0.85, 3 + Math.floor(i / 3) * 2.4, [0xe85d4a, 0xf2c14e, 0x3fa7d6][i % 3]]); }
+    if (L.k === "friche") l.push([7, 4, 5, 9, 2.2, -5, 0x9a5f48], [1.2, 9, 1.2, 11.5, 4.7, -5, 0x7a4636]); if (L.k === "lac") { mesh(new THREE.CylinderGeometry(4.6, 4.6, 0.2, 28), std(0x3f86b0, 0.2), 8, 0.3, 4, g); } if (L.k === "quais") { stage(0, -5, 0.7); for (i = 0; i < 8; i++) l.push([2, 1.8, 1.6, -10 + i * 2.8, 1, 6, i % 2 ? 0xc4161c : 0xf2efe6]); }
+    if (L.k === "halls") for (i = 0; i < 3; i++) { l.push([7, 4, 13, -8.3 + i * 8.3, 2.2, -1, 0xd9dee4], [7.1, 0.7, 13.1, -8.3 + i * 8.3, 3.7, -1, [0x2f8f8a, 0xd2731a, 0x7a3fb0][i]], [3, 2.2, 0.1, -8.3 + i * 8.3, 1.3, 5.55, 0x30343d]); }
+    if (/stade|salle/.test(L.k)) { var S = L.k === "stade", R = S ? 9 : 7.4, sh = new THREE.LatheGeometry((S ? [[5, 0.4], [R, 4.6], [R + 0.7, 5.2], [R + 0.7, 0.3]] : [[0.01, 5.6], [3, 5.4], [5.6, 4.7], [R, 3.6], [R, 0.3]]).map(function (q) { return new THREE.Vector2(q[0], q[1]); }), 40), m = mesh(sh, new THREE.MeshStandardMaterial({ color: S ? 0x3f73c4 : 0xc9ced6, side: THREE.DoubleSide, roughness: 0.6 }), 0, 0.2, 0, g); m.scale.x = 1.22; if (S) l.push([9, 0.1, 6, 0, 0.45, 0, 0x4fa04a], [0.1, 0.12, 6, 0, 0.48, 0, 0xffffff]); else { var bd = mesh(new THREE.CylinderGeometry(R + 0.06, R + 0.06, 0.9, 40, 1, true), std(0x7a3fb0, 0.4, 0x7a3fb0, 0.5), 0, 2.6, 0, g); bd.scale.x = 1.22; } }
+    if (b.vip) for (i = 0; i < b.vip; i++) l.push([2.6, 1.6, 2.2, 10.5, 1, -8 + i * 3, 0xffffff], [2.8, 0.3, 2.4, 10.5, 2, -8 + i * 3, 0xd9b24a]); if (b.bruit) l.push([w, 1.2 + b.bruit, 0.5, 0, 0.8 + b.bruit / 2, -d / 2 - 0.6, 0x5f7a58]); if (b.elec) l.push([2, 1.6 + b.elec * 0.4, 1.6, -12, 1.2, -8, 0xf2c14e]); if (b.loc) l.push([4 + b.loc, 2.6, 3.4, 8, 1.6, 8, 0xe58f3c], [4.4 + b.loc, 0.35, 3.8, 8, 3, 8, 0x7a4a2a]); if (b.acc) l.push([3 + b.acc, 0.12, 9, -2, 0.33, d / 2 - 3, 0x3a3d44]); for (i = 0; i < (b.deco || 0) * 6; i++) l.push([0.8, 0.8, 0.8, -12.5 + (i * 4.7) % 25, 0.7, 9.4 - (i % 2), [0xff6fae, 0xffd23f, 0xb58cff][i % 3]]);
+    if (o && o.w.length) { var cr = new THREE.Group(); boxes([[0.6, 11, 0.6, 0, 5.5, 0, 0xf2b01e]], cr); var arm = new THREE.Group(); arm.position.y = 11; boxes([[10, 0.5, 0.5, 3, 0, 0, 0xf2b01e], [1.6, 1.2, 1, -2.4, -0.2, 0, 0x5a6470], [0.06, 5, 0.06, 7, -2.6, 0, 0x20242c], [1.6, 0.5, 1, 7, -5.2, 0, 0xb98a52]], arm); cr.add(arm); cr.position.set(-9, 0, -3); g.add(cr); anim.push(function (T) { if (!I.reduce) arm.rotation.y = Math.sin(T * 0.25) * 1.3; }); l.push([4, 2, 3, -6, 1.2, 0, 0xd9b98c]); }
+    var due = Q.due(); if (due && due.land === L.k) { for (i = 0; i < 90; i++) l.push([0.5, 1, 0.5, -8 + r() * 16, 0.8, -1.5 + r() * 9, [0xe85d4a, 0xf2c14e, 0x3fa7d6, 0xffffff][i % 4]]); for (i = 0; i < 4; i++) { var bm = mesh(new THREE.ConeGeometry(2.4, 26, 14, 1, true), new THREE.MeshBasicMaterial({ color: [0xff6fae, 0x7fd1ff, 0xffd23f, 0xb58cff][i], transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }), -4.5 + i * 3, 16, -6, g); bm.castShadow = bm.receiveShadow = false; bm.rotation.x = Math.PI; (function (q, k) { anim.push(function (T) { if (!I.reduce) q.rotation.z = Math.sin(T * 0.8 + k) * 0.35; }); })(bm, i); } }
+    boxes(l, g); mesh(new THREE.CylinderGeometry(0.16, 0.16, 9, 8), std(0xd8dbe0), -w / 2 + 1, 4.5, d / 2 - 1, g); var fl = mesh(new THREE.PlaneGeometry(4.4, 2.6), new THREE.MeshStandardMaterial({ color: col, side: THREE.DoubleSide, emissive: col, emissiveIntensity: 0.25 }), -w / 2 + 3.2, 7.6, d / 2 - 1, g); anim.push(function (T) { fl.rotation.y = I.reduce ? 0.2 : Math.sin(T * 2 + L.x) * 0.25; });
+    if (selL === L.k) { var rg = mesh(new THREE.RingGeometry(17.5, 18.6, 48), new THREE.MeshBasicMaterial({ color: OWN, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }), 0, 0.5, 0, g); rg.rotation.x = -Math.PI / 2; rg.castShadow = rg.receiveShadow = false; }
+    lab(L.n + (o ? " · à toi" : ri ? " · " + ri.n.split(" ").pop() : " · " + eu(Q.price(L))), 0, 13, 0, 2.7, { bg: H.close[L.k] ? "#7a1c1c" : o ? "#2f5a2a" : "rgba(13,14,21,.85)" }, g); g.position.set(L.x, 0, L.z); G.add(g); hit(g, { t: "land", k: L.k });
+  }
+
+  function layout() { var w = window.innerWidth, wide = w >= 900; $("hqV").style.left = $("hqCall").style.left = "14px"; return wide ? { r: 452, b: 0 } : { r: 0, b: window.innerHeight * 0.6 }; }
+  var _frame = W.frame; W.frame = function (dt, S, ev, opt) {
+    if (U.mode !== "hq" || !H || window.__hqOff) return _frame.call(W, dt, S, ev, opt); if (!SC) init(); clk += dt; var k = sigOf(); if (k !== cur || !G) { clear(); G = new THREE.Group(); SC.add(G); if (view === "off") office(); else city(); cur = k; }
+    var c = Q.caller(), cb = $("hqCall"); cb.hidden = !c; if (c) { if (cb._n !== c.id) { cb._n = c.id; cb.textContent = "Décrocher : " + c.from; } ringT -= dt; if (ringT < 0) { ringT = 4.5; sfx("decision"); } }
+    anim.forEach(function (f) { f(clk); }); var v = cv[view], L = layout(), vw = window.innerWidth, vh = window.innerHeight, u = G.userData, as = Math.max(0.3, (vw - L.r) / (vh - L.b)), ds = u.r * (as < 1.3 ? 1.3 / as : 1) * (view === "off" ? 1.85 : 1.8) * v.d, tx = u.x || 0; CM.position.set(tx + Math.sin(v.y) * Math.cos(v.p) * ds, u.y + Math.sin(v.p) * ds, Math.cos(v.y) * Math.cos(v.p) * ds); CM.lookAt(tx, u.y, 0);
+    var fh = vh + L.b, fw = vw + L.r; CM.fov = 2 * Math.atan(Math.tan(0.2967) * fh / Math.max(60, vh - L.b)) * 57.2958; CM.aspect = fw / fh; CM.setViewOffset(fw, fh, L.r, L.b, vw, vh); CM.updateProjectionMatrix(); var R = I.renderer; R.setRenderTarget(null); R.autoClear = true; R.render(SC, CM);
+  };
+  // quitter le Siège : on libère la 3D
+  Q.leave = function () { clear(); cur = ""; };
+
+  $("mHq").onclick = function () { if (A) A.start(); H = Q.home(); if (!H) { Q.begin(); return; } modal("Le siège", H.name, Q.LV[Q.level()][0] + ", " + Q.date(H.wk) + ". Trésorerie : " + (H.free ? "illimitée" : eu(H.cash)) + ".", [["Reprendre", null, function () { tab = "bur"; view = "off"; Q.show(); }], ["Créer une autre société", "la partie actuelle sera effacée", function () { U.confirm("Effacer cette société ?", "Tes terrains, contrats et trophées du Siège seront perdus.", "Effacer", function () { Q.clear(); H = null; Q.begin(); }); }], ["Annuler", null, null]]); };
+  $("hqMenu").onclick = function () { Q.save(); U.toast("Société sauvegardée"); Q.leave(); U.startDemo ? U.startDemo() : 0; U.showMenu(); };
+  $("hqV").onclick = function () { view = view === "off" ? "city" : "off"; draw(); }; $("hqCall").onclick = function () { var c = Q.caller(); if (c) open(c); };
 })();
 </script>
 <script>RF.U.boot();</script>
