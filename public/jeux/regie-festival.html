@@ -6159,9 +6159,19 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     tank: { n: "Citerne d'eau (20 m³)", cat: "Logistique", w: 5, d: 3, cost: 1800, tank: 20000, desc: "Eau des points d'eau, bars, food et douches sur un site sans réseau." },
     skip: { n: "Bennes à déchets", cat: "Logistique", w: 6, d: 3, cost: 900, skip: 30, desc: "30 m³. Les poubelles y sont vidées. À faire tourner quand elles sont pleines." }
   };
-  D.CATS = ["Scènes", "Bars & food", "Services", "Accès", "Sécurité", "Logistique"];
+  // décorations : elles rendent le site plus agréable (jusqu'à +5 de satisfaction par jour), « small » = posable n'importe où hors voie pompiers
+  var DECO = { arch: { n: "Arche décorative", w: 14, d: 2, cost: 3500, walk: true, deco: 4, desc: "Le public passe dessous : belle photo dès l'arrivée." },
+    letters: { n: "Lettres géantes", w: 13, d: 2, cost: 2800, deco: 4, desc: "Le mot FESTIVAL en lettres lumineuses : tout le monde s'y prend en photo." },
+    sculpture: { n: "Sculpture lumineuse", w: 5, d: 5, cost: 4200, deco: 5, desc: "Grande fleur de métal éclairée la nuit : un bon point de rendez-vous." },
+    chill: { n: "Espace détente", w: 12, d: 8, cost: 1800, walk: true, deco: 4, desc: "Transats, parasols et tapis à l'écart des scènes." },
+    tables: { n: "Tables de pique-nique", w: 6, d: 4, cost: 450, deco: 1.5, desc: "Pour manger assis à côté des food trucks." },
+    festoon: { n: "Guirlande guinguette", w: 12, d: 1, cost: 350, deco: 1, desc: "Ampoules tendues entre deux mâts, au-dessus d'une allée." },
+    flags: { n: "Oriflammes", w: 2, d: 1, cost: 180, deco: 0.6, desc: "Drapeaux colorés pour border les allées." },
+    planter: { n: "Bac fleuri", w: 2, d: 2, cost: 160, deco: 0.6, desc: "Un peu de verdure, partout sauf sur la voie pompiers." } };
+  D.DECOK = Object.keys(DECO); D.DECOK.forEach(function (k) { DECO[k].cat = "Décoration"; D.BT[k] = DECO[k]; });
+  D.CATS = ["Scènes", "Bars & food", "Décoration", "Services", "Accès", "Sécurité", "Logistique"];
   // petits éléments autorisés partout sauf sur la voie pompiers
-  D.SMALL = { light: 1, bin: 1, heater: 1, cctv: 1 };
+  D.SMALL = { light: 1, bin: 1, heater: 1, cctv: 1, festoon: 1, flags: 1, planter: 1 };
   D.isEntry = function (k) { return !!(D.BT[k] && D.BT[k].entry); };
   D.ENTRYK = ["entryS", "entry", "entryL"];
   // largeur d'une issue selon ses unités de passage (1 UP = 0,6 m, 1 unité de carte = 2 m)
@@ -6563,7 +6573,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   Sim.crossings = function (ev) { var xs = [], blk = ev.layout.filter(function (b) { return b.k === "roadBlock"; }), add = function (x, user) { x = Math.round(x / 2) * 2;
       // pas de passage piéton dans un barrage filtrant : il est reporté côté site, à distance des barrières
       blk.forEach(function (b) { if (Math.abs(b.x - x) < 16) x = b.x - (b.x < 0 ? -1 : 1) * 16; }); if (xs.some(function (c) { return Math.abs(c.x - x) < 10; })) return; xs.push({ id: "c" + x, x: x, user: !!user }); };
-    ev.layout.forEach(function (b) { var t = D.BT[b.k]; if (t.entry || t.hub || (b.k === "parking" && (b.ptype || "public") === "public")) add(t.hub ? Sim.hubGeo(ev, b).walkX : b.x); });
+    var hubC = Sim.hubOf(ev), hfC = hubC && fp(hubC); function hubSide(b) { return hfC && !D.BT[b.k].entry && b.x > hfC.x0 - 4 && b.x < hfC.x1 + 4 ? hfC.x1 + 8 : b.x; }
+    ev.layout.forEach(function (b) { var t = D.BT[b.k]; if (t.entry || t.hub || (b.k === "parking" && (b.ptype || "public") === "public")) add(t.hub ? Sim.hubGeo(ev, b).walkX : hubSide(b)); });
     Sim.roadCfg(ev).cross.forEach(function (x) { add(x, true); }); return xs.sort(function (a, c) { return a.x - c.x; }); };
   Sim.roadNet = function (ev) { var V = venue(ev), rz0 = Sim.roadZ(ev), lo = lotsRect(ev), DV = V.W / 2 + 45, P = Math.min(V.W / 2 - 14, 58), back = lo.z1 + 6;
     return { DV: DV, P: P, back: back, rects: [{ x0: -DV - 4, x1: -DV + 4, z0: rz0 + 4.5, z1: back + 4 }, { x0: DV - 4, x1: DV + 4, z0: rz0 + 4.5, z1: back + 4 }, { x0: -DV - 4, x1: DV + 4, z0: back - 4, z1: back + 4 }, { x0: -P - 3.5, x1: -P + 3.5, z0: rz0 + 4.5, z1: back }, { x0: P - 3.5, x1: P + 3.5, z0: rz0 + 4.5, z1: back }] }; };
@@ -6807,6 +6818,63 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     function free(f) { if (f.x0 < r.x0 + m || f.x1 > r.x1 - m || f.z0 < r.z0 + m + (V.sea || 0) || f.z1 > r.z1 - m - 14) return false; for (var i = 0; i < ev.layout.length; i++) { var b = ev.layout[i], T = D.BT[b.k], g = Sim.visFp(b); if (inter(f, { x0: g.x0 - 6, x1: g.x1 + 6, z0: g.z0 - 6, z1: g.z1 + 6 }, 0)) return false; if (T.stage && inter(f, Sim.zone(b, ev), 3)) return false; if (T.entry && inter(f, Sim.innerRect(ev, b), 6)) return false; } return !feats.some(function (k) { return inter(f, { x0: k[0] - k[2] / 2, x1: k[0] + k[2] / 2, z0: k[1] - k[3] / 2, z1: k[1] + k[3] / 2 }, 8); }); }
     for (var k = 0; k < n; k++) { var kind = Math.random() < 0.5 ? "water" : "grove"; for (var tr = 0; tr < 120; tr++) { var w = Math.round(rnd(14, 28) / 2) * 2, d = Math.round(rnd(10, 20) / 2) * 2, x = Math.round(rnd(r.x0 + m + w / 2, r.x1 - m - w / 2) / 2) * 2, z = Math.round(rnd(r.z0 + m + d / 2, r.z1 - m - d / 2) / 2) * 2, f = { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }; if (free(f)) { feats.push([x, z, w, d, kind]); break; } } }
     ev.feats = feats; };
+  // pôles restauration : deux rangées face à face (food trucks / bar, recharge, eau), un pôle par secteur du site au lieu d'un seul bloc
+  function spreadStands(ev) {
+    var V = venue(ev), sr = siteRect(ev), L = ev.layout, inS = function (b) { return within(fp(b), sr); }, of = function (k) { return L.filter(function (b) { return b.k === k && inS(b); }); };
+    var foods = of("food"), bars = L.filter(function (b) { return D.BT[b.k].bar && b.k !== "barL" && inS(b); }), stages = Sim.stagesOf(ev), ent = Sim.entriesOf(ev)[0]; if (foods.length < 4) return;
+    var P = clamp(Math.round(foods.length / 3.2), 3, 7), near = function (b, l) { return l.reduce(function (a, o) { return o === b ? a : Math.min(a, Math.hypot(o.x - b.x, o.z - b.z)); }, 999); };
+    // l'allée entre l'entrée principale et la grande scène reste libre
+    var main = stages.slice().sort(function (a, c) { return D.BT[c.k].cap - D.BT[a.k].cap; })[0], axis = ent && main ? { x0: ent.x - 6, x1: ent.x + 6, z0: Sim.zone(main, ev).z1, z1: sr.z1 } : null;
+    var blkFree = function (c) { var z = Sim.zone(c, ev); return !(V.blocks || []).some(function (k) { return inter(z, { x0: k[0] - k[2] / 2, x1: k[0] + k[2] / 2, z0: k[1] - k[3] / 2, z1: k[1] + k[3] / 2 }, 0.5); }); }, onAx = function (b) { return axis && inter(fp(b), axis, 0); };
+    // les bars les plus serrés entre eux rejoignent les pôles, les autres restent au bord des scènes
+    var mvB = bars.filter(onAx), stay = bars.filter(function (b) { return !onAx(b); }); while (mvB.length < P && stay.length > 1) { stay.sort(function (a, c) { return near(a, stay) - near(c, stay); }); mvB.push(stay.shift()); }
+    var cash = of("cashless").slice(ent ? 1 : 0), water = of("water"), part = of("partner"), bins = of("bin"), wcs = V.fence || V.halls ? [] : of("wc");
+    var mv = foods.concat(mvB, cash, water, part, bins, wcs), old = mv.map(function (b) { return [b, b.x, b.z, b.rot]; }); ev.layout = L.filter(function (b) { return mv.indexOf(b) < 0; });
+    foods.sort(function (a, c) { return a.cuisine < c.cuisine ? -1 : 1; });
+    function slot(p, u, v, k) { var a = p.o ? { x: p.x + v, z: p.z + u, rot: v < 0 ? 1 : 3 } : { x: p.x + u, z: p.z + v, rot: v < 0 ? 0 : 2 }; return { id: "b0", k: k, x: Math.round(a.x), z: Math.round(a.z), rot: a.rot }; }
+    function ok(c) { return !onAx(c) && Sim.validate(ev, c).ok && inS(c) && blkFree(c); }
+    // place libre la plus proche, hors de l'allée principale et sans file contre un immeuble
+    function spot(b, x, z, R) { for (var r = 0; r <= R; r += 3) for (var a = 0; a < (r ? 16 : 1); a++) { b.x = Math.round(x + Math.cos(a * Math.PI / 8) * r); b.z = Math.round(z + Math.sin(a * Math.PI / 8) * r); if (ok(b)) { ev.layout.push(b); return true; } } return false; }
+    var FS = [[-4.5, -8], [4.5, -8], [-13.5, -8], [13.5, -8], [5, 8]], BS = [-5, 8], XS = [[14, 8], [-14, 8], [22, -8], [-22, -8]], perP = Math.ceil(foods.length / P), poles = [], cand = [];
+    var dz = function (z, x, y) { return Math.hypot(Math.max(z.x0 - x, 0, x - z.x1), Math.max(z.z0 - y, 0, y - z.z1)); }, zs = stages.map(function (b) { return Sim.zone(b, ev); });
+    for (var x = sr.x0 + 16; x <= sr.x1 - 16; x += 8) for (var z = sr.z0 + 14; z <= sr.z1 - 14; z += 8) for (var o = 0; o < 2; o++) { var p = { x: Math.round(x), z: Math.round(z), o: o }; p.ds = zs.map(function (q) { return dz(q, p.x, p.z); }); var mds = Math.min.apply(null, p.ds); if (mds < 5 || (mds > 48 && !(ent && Math.hypot(ent.x - p.x, ent.z - p.z) < 60))) continue;
+      if (stages.some(function (st) { var fr = Sim.front(st), dx = p.x - st.x, dy = p.z - st.z, al = dx * fr[0] + dy * fr[1], la = Math.abs(dx * fr[1] - dy * fr[0]); return st.k !== "stageT" && al < 24 && la < D.BT[st.k].w / 2 + 34; })) continue; // jamais à côté ni derrière une scène
+      if (!ok(slot(p, BS[0], BS[1], "barCocktail"))) continue; p.f = FS.filter(function (q) { return ok(slot(p, q[0], q[1], "food")); }).length; if (p.f >= Math.min(3, perP)) cand.push(p); }
+    var served = {}; while (poles.length < P && cand.length) { var best = null, bs = -1e9; cand.forEach(function (p) { var d = poles.reduce(function (a, q) { return Math.min(a, Math.hypot(q.x - p.x, q.z - p.z)); }, 110); if (d < 42) return;
+        var sv = 0; p.ds.forEach(function (q, i) { if (q < 26 && !served[i]) sv = Math.max(sv, 1 - q / 60); }); var sc = d / 110 * 2 + sv * 1.2 + Math.min(p.f, perP) / perP * 0.8 - Math.min.apply(null, p.ds) / 150; if (sc > bs) { bs = sc; best = p; } });
+      if (!best) break; poles.push(best); best.ds.forEach(function (q, i) { if (q < 26) served[i] = 1; }); }
+    function put(b, c) { b.x = c.x; b.z = c.z; b.rot = c.rot; ev.layout.push(b); }
+    function tryAt(b, p, l) { for (var i = 0; i < l.length; i++) { var c = slot(p, l[i][0], l[i][1], b.k); if (ok(c)) { put(b, c); return true; } } return false; }
+    function deal(list, l, from) { return list.filter(function (b, i) { for (var j = 0; j < poles.length; j++) if (tryAt(b, poles[(i + j + (from || 0)) % poles.length], l)) return false; return true; }); }
+    var rest = []; if (poles.length) { rest = deal(mvB, [BS]); rest = rest.concat(deal(foods, FS)); rest = rest.concat(deal(cash, XS), deal(water, XS, 1), deal(part, XS, 2)); deal(bins.splice(0, Math.min(bins.length, poles.length)), [[0, 0], [20, 0], [-20, 0]]).forEach(function (b) { bins.push(b); }); } else rest = mv.filter(function (b) { return b.k !== "bin" && b.k !== "wc"; });
+    // ce qui n'a pas trouvé place : près de son ancien emplacement
+    rest.concat(bins).forEach(function (b) { var q = old.filter(function (e) { return e[0] === b; })[0]; b.rot = q[3]; if (spot(b, q[1], q[2], 60)) return; b.x = q[1]; b.z = q[2]; if (Sim.findSpot(ev, b)) ev.layout.push(b); });
+    // les mâts et caméras plantés au milieu de l'allée passent sur le côté
+    if (axis) ev.layout.forEach(function (b) { if ((b.k === "light" || b.k === "cctv") && Math.abs(b.x - ent.x) < 5 && b.z > axis.z0 && inS(b)) { var x0 = b.x; b.x = ent.x + (b.k === "light" ? 11 : -11); if (!Sim.validate(ev, b, b.id).ok) b.x = x0; } });
+    // accueil et recharge : à côté de l'allée, pas dedans
+    if (axis) ev.layout.filter(function (b) { return (b.k === "info" || b.k === "cashless" || b.k === "vest" || b.k === "prevention") && inS(b) && onAx(b); }).forEach(function (b) { var x0 = b.x, z0 = b.z; ev.layout.splice(ev.layout.indexOf(b), 1); if (!spot(b, ent.x + (x0 < ent.x ? -13 : 13), z0, 30)) { b.x = x0; b.z = z0; ev.layout.push(b); } });
+    // sans clôture, les toilettes suivent les pôles
+    wcs.forEach(function (b, i) { var q = old.filter(function (e) { return e[0] === b; })[0], p = poles.length ? poles[i % poles.length] : null, sg = i % (2 * Math.max(1, poles.length)) < poles.length ? 1 : -1; if (p) { b.rot = 0; if (spot(b, p.x + (p.o ? 0 : sg * 30), p.z + (p.o ? sg * 30 : 0), 36)) return; } if (spot(b, q[1], q[2], 40)) return; b.x = q[1]; b.z = q[2]; b.rot = q[3]; if (Sim.findSpot(ev, b)) ev.layout.push(b); });
+    return poles;
+  }
+  Sim.decoScore = function (ev) { var v = 0; ev.layout.forEach(function (b) { v += D.BT[b.k].deco || 0; }); return Math.min(1, v / (20 + ev.cap / 250)); };
+  // décoration automatique : arche et lettres à l'entrée, oriflammes le long de l'allée, tables, guirlandes et fleurs aux pôles, détente au calme
+  function placeDeco(ev, poles) {
+    var sr = siteRect(ev), ent = Sim.entriesOf(ev)[0], stages = Sim.stagesOf(ev), main = stages.slice().sort(function (a, c) { return D.BT[c.k].cap - D.BT[a.k].cap; })[0], zs = stages.map(function (b) { return Sim.zone(b, ev); });
+    var ax = ent ? ent.x : main ? main.x : 0, azT = main ? Sim.zone(main, ev).z1 : 0, lane = { x0: ax - 6, x1: ax + 6, z0: azT, z1: sr.z1 };
+    var queue = function (o) { return D.BT[o.k].bar || D.BT[o.k].food || { wc: 1, medic: 1, info: 1, cashless: 1, vest: 1, merch: 1, water: 1, lockers: 1 }[o.k]; };
+    function good(c) { var f = fp(c); if (!within(f, sr) || Sim.onFireLane(ev, f) || !Sim.validate(ev, c).ok) return false; if (c.k !== "arch" && c.k !== "festoon" && inter(f, lane, 0)) return false; if (zs.some(function (z) { return inter(f, z, 0); })) return false;
+      return !ev.layout.some(function (o) { var T = D.BT[o.k]; if (T.entry || T.exit || o.k === "staffgate") return inter(f, Sim.innerRect(ev, o), c.k === "arch" ? -2 : 0); return c.k !== "festoon" && queue(o) && inter(f, Sim.zone(o, ev), 0); }); }
+    function put(k, x, z, rot, R) { var c = { id: Sim.newId(ev), k: k, x: 0, z: 0, rot: rot || 0 }; for (var r = 0; r <= (R || 0); r += 2) for (var a = 0; a < (r ? 12 : 1); a++) { c.x = Math.round(x + Math.cos(a * Math.PI / 6) * r); c.z = Math.round(z + Math.sin(a * Math.PI / 6) * r); if (good(c)) { ev.layout.push(c); return c; } } return null; }
+    if (ent && venue(ev).fence) { if (ev.cap >= 6000) put("arch", ax, ent.z - 16, 0, 8); put("letters", ax + 18, ent.z - 24, 0, 18); [-1, 1].forEach(function (s) { [0, 1].forEach(function (i) { put("planter", ax + s * 9, ent.z - 15 - i * 6, 0, 3); }); }); } else if (main) put("letters", ax + 18, azT + 14, 0, 24);
+    for (var z = (ent ? ent.z - 34 : sr.z1 - 24); z > azT + 6; z -= 18) [-1, 1].forEach(function (s) { put("flags", ax + s * 8, z, 0, 2); });
+    poles.forEach(function (p) { var P = function (k, u, v, rot, R) { return put(k, p.x + (p.o ? v : u), p.z + (p.o ? u : v), (rot + (p.o ? 1 : 0)) % 4, R); };
+      P("festoon", -9, 0, 1); P("festoon", 9, 0, 1); [-1, 1].forEach(function (s) { P("tables", s * 22, 0, 1, 6); P("planter", s * 19, 5, 0, 4); P("flags", s * 18, -11, 0, 3); }); });
+    stages.forEach(function (st) { if (st.k === "stageT" || !Sim.front(st)[1]) return; var q = Sim.zone(st, ev); [q.x0 - 3, q.x1 + 3].forEach(function (x) { put("flags", x, (q.z0 + q.z1) / 2, 0, 3); put("planter", x, q.z1 + 2, 0, 3); }); });
+    // au calme et à découvert : le plus loin possible des scènes et des pôles déjà servis
+    function calm(k, n, need) { for (var i = 0; i < n; i++) { var l = []; for (var x = sr.x0 + 14; x <= sr.x1 - 14; x += 8) for (var y = sr.z0 + 14; y <= sr.z1 - 22; y += 8) { var d = 60; ev.layout.forEach(function (o) { if (o.k === k || (k === "chill" && D.BT[o.k].stage)) d = Math.min(d, Math.hypot(o.x - x, o.z - y)); }); var ds = Math.min.apply(null, zs.map(function (q) { return Math.hypot(Math.max(q.x0 - x, 0, x - q.x1), Math.max(q.z0 - y, 0, y - q.z1)); }).concat([999])); if (ds > 55) continue; l.push([d + need * Math.min(ds, 30) - (k === "chill" ? 0 : Math.hypot(x - ax, y - (sr.z0 + sr.z1) / 2) / 4), x, y]); } l.sort(function (a, c) { return c[0] - a[0]; }); for (var j = 0; j < l.length && !put(k, l[j][1], l[j][2], 0, 0); j++); } }
+    calm("sculpture", ev.cap > 15000 ? 2 : ev.cap >= 6000 ? 1 : 0, 0.2); calm("chill", ev.cap > 15000 ? 2 : 1, 1);
+  }
   function applyTemplate0(ev) {
     var V = venue(ev); ev.layout = []; ev.halls = {};
     if (V.halls) D.TEMPLATES.halls.forEach(function (t) { if (t[4]) ev.halls[t[4]] = true; });
@@ -6883,6 +6951,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
       if (!anchors.length || need[0] === "food" || need[0] === "bar") anchors = ev.layout.filter(function (b) { return (D.BT[b.k].bar || D.BT[b.k].food || D.BT[b.k].stage) && inSite(b); }).sort(function () { return Math.random() - 0.5; });
       for (var i = have, tries = 0; i < need[1] && tries < 80 && anchors.length; tries++) { var a = anchors[tries % anchors.length], nb2 = { id: Sim.newId(ev), k: need[0], x: Math.round((a.x + rnd(-18, 18)) / 2) * 2, z: Math.round((a.z + rnd(-16, 16)) / 2) * 2, rot: D.BT[a.k].stage ? 0 : a.rot || 0 }; if (need[0] === "bar" && D.BT[a.k].stage) { var zA = Sim.zone(a), frA = Sim.front(a), sdA = tries % 2 ? 1 : -1; var fq = rnd(0.5, 0.95); if (frA[1]) { nb2.x = Math.round((sdA > 0 ? zA.x1 + 8 : zA.x0 - 8) / 2) * 2; nb2.z = Math.round((frA[1] > 0 ? zA.z0 + fq * (zA.z1 - zA.z0) : zA.z1 - fq * (zA.z1 - zA.z0)) / 2) * 2; } else { nb2.z = Math.round((sdA > 0 ? zA.z1 + 8 : zA.z0 - 8) / 2) * 2; nb2.x = Math.round((frA[0] > 0 ? zA.x0 + fq * (zA.x1 - zA.x0) : zA.x1 - fq * (zA.x1 - zA.x0)) / 2) * 2; } } if (nb2.k === "food") nb2.cuisine = D.CUISINEK[i % D.CUISINEK.length]; if (Sim.findSpot(ev, nb2) && inSite(nb2)) { ev.layout.push(nb2); i++; } }
     });
+    var poles = spreadStands(ev) || [];
     // parkings publics selon la part de voitures (≈ 2,4 personnes par voiture)
     var pubLots = Sim.lotsOf(ev, "public"), needLots = Math.ceil(ev.cap * Sim.modal(ev).car / 2.5 / D.PTYPES.public.cap);
     // parkings en colonnes entre les routes d'accès, rangées séparées par une allée
@@ -6890,6 +6959,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     for (var lz = lr.z0 + 22; lz + 20 <= lr.z1; lz += 44) cols.forEach(function (cx3) { cands.push([cx3, lz]); });
     cands.sort(function (a, c) { return Math.abs(a[0]) - Math.abs(c[0]) || a[1] - c[1]; });
     for (var pk = 0; pk < cands.length && pubLots.length && Sim.lotsOf(ev, "public").length < needLots; pk++) { var np = { id: Sim.newId(ev), k: "parking", x: Math.round(cands[pk][0] / 2) * 2, z: Math.round(cands[pk][1] / 2) * 2, rot: 0, ptype: "public" }; if (Sim.validate(ev, np).ok) ev.layout.push(np); }
+    placeDeco(ev, poles);
     if (V.fence) { var exits = ev.layout.filter(function (b) { return b.k === "exit"; }); for (var g = 0; g < 60 && Sim.exitUP(ev) < Sim.needUP(ev) && exits.length; g++) { var e = exits[g % exits.length], old = e.up; e.up = Math.min(40, e.up + 4); if (!Sim.validate(ev, e, e.id).ok) e.up = old; } }
     Sim.autoLineup(ev);
     Sim.autoStaff(ev);
@@ -8169,7 +8239,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   // ================================================================ marche à pied (tous les déplacements dehors)
   function walk(n, sx, sz, tx, tz, dir, kind, ref, extra) {
     if (n <= 0.01) return; var d = Math.hypot(tx - sx, tz - sz) * 1.2 + (dir === "in" && S.road && crossesRoad(sz, tz) ? 6 : 0), tA = S.t + d / WALK * (S.mud ? 1.2 : 1);
-    if (crossesRoad(sz, tz)) { var cx0 = (sx + tx) / 2, cs = nearestCross(cx0); if (cs) { S.cross = S.cross || {}; var st = S.cross[cs.id] || (S.cross[cs.id] = { acc: 0, flow: 0, wait: 0, carF: 1 }); st.acc += n; tA += (st.wait || 0) + Math.min(4, Math.abs(cx0 - cs.x) * 0.8 / WALK); } }
+    if (crossesRoad(sz, tz)) { var cx0 = (sx + tx) / 2, cs = crossFor(sx, sz, tx, tz); if (cs) { S.cross = S.cross || {}; var st = S.cross[cs.id] || (S.cross[cs.id] = { acc: 0, flow: 0, wait: 0, carF: 1 }); st.acc += n; tA += (st.wait || 0) + Math.min(4, Math.abs(cx0 - cs.x) * 0.8 / WALK); } }
     var key = kind + dir + ref + Math.floor(tA), last = S.walk[S.walk.length - 1];
     if (last && last.key === key) { last.n += n; if (extra) Object.keys(extra).forEach(function (k) { last[k] = (last[k] || 0) + extra[k]; }); return; }
     var it = { id: ++S.walkN, key: key, n: n, sx: sx, sz: sz, tx: tx, tz: tz, t0: S.t, tA: tA, dir: dir, kind: kind, ref: ref };
@@ -8179,6 +8249,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   F.walk = walk;
   function nearestCross(x) { if (S._csT !== S.t || !S._cs) { S._cs = Sim.crossings(S.ev); S._csT = S.t; } var cs = S._cs, best = null, bd = 1e9; cs.forEach(function (c) { var d = Math.abs(c.x - x); if (d < bd) { bd = d; best = c; } }); return best; }
   F.nearestCross = nearestCross;
+  // passage emprunté pour aller d'un point à l'autre : celui de la gare routière ne sert qu'à ceux qui en viennent ou y vont
+  function crossFor(x0, z0, x1, z1) { var hub = Sim.hubOf(S.ev); if (!hub) return nearestCross((x0 + x1) / 2); var f = Sim.fp(hub), rz = Sim.roadZ(S.ev), px = z0 > rz ? x0 : x1, pz = z0 > rz ? z0 : z1; if (px > f.x0 - 2 && px < f.x1 + 2 && pz < f.z0 + 10) return nearestCross(Sim.hubGeo(S.ev, hub).walkX);
+    nearestCross(0); var best = null, bd = 1e9; S._cs.forEach(function (c) { if (c.x > f.x0 - 3 && c.x < f.x1 + 3) return; var d = Math.abs(c.x - x0) + Math.abs(c.x - x1); if (d < bd) { bd = d; best = c; } }); return best || nearestCross((x0 + x1) / 2); }
+  F.crossFor = crossFor;
   // route : fermeture, passages piétons tenus ou non, déviation
   // fin de journée : 15 min avant la fin, les équipes barrent la route et posent un large cheminement piéton jusqu'à la gare routière
   Sim.endWalk = function () { var e = S && S.ev; if (!e || !Sim.venue(e).fence) return 0; var t0 = e.close * 60 - 15; if (S.t < t0) return 0; return Math.min(1, (S.t - t0) / 12); };
@@ -9019,7 +9093,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   };
   F.nextDay = function () {
     var e = S.ev; S.shapeSum = 0; makeBuses(); D.LINEK.forEach(function (k) { S.lines[k].boosted = false; S.lines[k].lastAsked = false; S.lines[k].strandLogged = false; }); restockFood(false); S.promos = []; S.surprise = null; S.walk = [];
-    if (S.campBonus) S.sat = clamp(S.sat + S.campBonus, 0, 100); Sim.rollDay();
+    if (S.campBonus) S.sat = clamp(S.sat + S.campBonus, 0, 100); var dcB = Math.round(Sim.decoScore(S.ev) * 5); if (dcB > 0) { S.sat = clamp(S.sat + dcB, 0, 100); L.log("Le public a aimé la décoration du site (+" + dcB + " de satisfaction).", "i", "Organisation"); } Sim.rollDay();
     if (S.camp.campers > 0) { var campB = e.layout.filter(function (b) { return b.k === "camping"; })[0], n = S.camp.campers * 0.6; if (campB) campersToFestival(n); S.mix.camp += n; S.pop.arrived += n; L.log("Les campeurs se réveillent : " + Math.round(n) + " sont déjà en route vers l'entrée.", "i", "Accueil"); }
     S.lockers.used = 0; Sim.entriesOf(e).forEach(function (b) { var E = S.entries[b.id]; if (E && b.auto) E.lanes = maxLanes(b); });
   };
@@ -9843,6 +9917,18 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     return { lamps: [gyro] };
   };
   BUILD.sav = function (b, g, T) { barnum(g, 0, 0, T.w, T.d, 2.4, 0x1a1c25, 0xF0457A); box(T.w - 0.4, 1.05, 0.6, std(0x1a1c25), 0, 0.53, T.d / 2 - 0.4, g); signPanel(g, [{ t: "SAV BILLETTERIE", c: "#fff", s: 22 }], T.w * 0.8, 0.45, 0, 2.15, T.d / 2 + 0.05, { bg: "#c2185b" }); staffFig(g, -1.2, T.d / 2 - 1.1, 0xF0457A, 0, 0); staffFig(g, 1.2, T.d / 2 - 1.1, 0xF0457A, 0, 0); return {}; };
+  // ---- décorations
+  var DCOL = [0xff5a6e, 0xffb020, 0x2ec4b6, 0x7a5cff, 0x4dc3ff, 0xff7a3d], bulbM = null, feaG = null, icoG = null, dcol = function (b, i) { return DCOL[((+String(b.id).slice(1) || 0) * 5 + (i || 0)) % DCOL.length]; };
+  function bulb() { return bulbM || (bulbM = new THREE.MeshBasicMaterial({ color: 0xffdf9e, toneMapped: false })); }
+  function bush(g, x, y, z, r, col) { if (!icoG) { icoG = new THREE.IcosahedronGeometry(1, 1); icoG._shared = true; } var m = new THREE.Mesh(icoG, std(col, 0, 0, 0.9)); m.position.set(x, y, z); m.scale.set(r, r * 0.85, r); m.castShadow = true; g.add(m); }
+  BUILD.planter = function (b, g) { box(1.8, 0.75, 1.8, std(0x7a5636, 0, 0, 0.85), 0, 0.38, 0, g); box(1.92, 0.1, 1.92, std(0x5c3f27, 0, 0, 0.85), 0, 0.76, 0, g, false); [[-0.4, -0.35, 0.62], [0.42, -0.2, 0.55], [0, 0.42, 0.6]].forEach(function (p, i) { bush(g, p[0], 1.1, p[1], p[2], [0x3f7a35, 0x4f8c3f, 0x376b30][i]); }); for (var i = 0; i < 9; i++) bush(g, Math.sin(i * 2.4) * 0.72, 1.3 + (i % 3) * 0.17, Math.cos(i * 2.4) * 0.72, 0.14, dcol(b, i % 3 ? 0 : 2)); return {}; };
+  BUILD.flags = function (b, g) { if (!feaG) { var s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0, 3.7); s.quadraticCurveTo(0.15, 4.5, 0.75, 4.35); s.quadraticCurveTo(1.15, 3.6, 1.0, 1.6); s.quadraticCurveTo(0.95, 0.5, 0, 0); feaG = new THREE.ShapeGeometry(s, 8); feaG._shared = true; } [-0.6, 0.6].forEach(function (x, i) { cyl(0.28, 0.32, 0.12, std(0x2b2d33), x, 0.06, 0, g, 10); cyl(0.035, 0.05, 5.1, std(0xc9ced6, 0, 0, 0.4), x, 2.55, 0, g, 5); var f = new THREE.Mesh(feaG, std(dcol(b, i * 2), 0, 0, 0.8, null)); f.material = own(dcol(b, i * 2), dcol(b, i * 2), 0.12, 0.8, { side: THREE.DoubleSide }); f.position.set(x + 0.03, 0.75, 0); f.rotation.y = i ? 0.35 : -0.25; f.castShadow = true; g.add(f); }); return {}; };
+  BUILD.festoon = function (b, g, T) { var w = T.w / 2 - 0.2; [-w, w].forEach(function (x) { cyl(0.3, 0.38, 0.4, std(0x5c3f27), x, 0.2, 0, g, 10); cyl(0.06, 0.09, 5, std(0x6a4a2a, 0, 0, 0.8), x, 2.5, 0, g, 6); }); var n = 14, pr = null; for (var i = 0; i <= n; i++) { var t = i / n, x = -w + 2 * w * t, y = 4.9 - 0.9 * 4 * t * (1 - t); if (pr) { var L = Math.hypot(x - pr[0], y - pr[1]), c = box(L, 0.03, 0.03, std(0x1c1d21), (x + pr[0]) / 2, (y + pr[1]) / 2, 0, g, false); c.rotation.z = Math.atan2(y - pr[1], x - pr[0]); } if (i && i < n) { var m = new THREE.Mesh(I._bulbG || (I._bulbG = Object.assign(new THREE.SphereGeometry(0.14, 7, 5), { _shared: true })), bulb()); m.position.set(x, y - 0.17, 0); g.add(m); } pr = [x, y]; } return {}; };
+  BUILD.tables = function (b, g) { var wd = std(0x9a6b3f, 0, 0, 0.85), dk = std(0x6a4a2a, 0, 0, 0.85); [-1.5, 1.5].forEach(function (x, i) { box(1.7, 0.09, 2.6, wd, x, 0.86, 0, g); [-1, 1].forEach(function (s) { box(0.36, 0.07, 2.6, wd, x + s * 1.1, 0.48, 0, g); box(0.12, 0.86, 0.12, dk, x + s * 0.4, 0.43, s * 0.95, g, false); box(0.12, 0.86, 0.12, dk, x - s * 0.4, 0.43, s * 0.95, g, false); box(2.3, 0.08, 0.1, dk, x, 0.43, s * 0.95, g, false); }); cyl(0.04, 0.04, 2.9, std(0xe8e4da), x, 1.45, 0, g, 6); var p = new THREE.Mesh(new THREE.ConeGeometry(1.75, 0.7, 8), own(dcol(b, i), 0, 0, 0.85, { side: THREE.DoubleSide, flatShading: true })); p.position.set(x, 2.95, 0); p.castShadow = true; g.add(p); }); return {}; };
+  BUILD.letters = function (b, g, T) { box(T.w, 0.35, 1.7, std(0x2b2d33, 0, 0, 0.8), 0, 0.18, 0, g); "FESTIVAL".split("").forEach(function (c, i) { var x = (i - 3.5) * 1.56, col = DCOL[i % DCOL.length], h = hex(col); box(1.42, 2.3, 0.8, own(col, col, 0.15, 0.6), x, 1.5, 0, g); [1, -1].forEach(function (s) { signPanel(g, [{ t: c, c: "#fffaf0", s: 118 }], 1.36, 2.2, s > 0 ? x : -x, 1.5, s * 0.42, { bg: h }, s > 0 ? 0 : Math.PI); }); }); return {}; };
+  BUILD.arch = function (b, g, T) { var w = T.w / 2 - 0.9, n = 18, cols = [0xff5a6e, 0xffb020, 0x2ec4b6]; cols.forEach(function (c, k) { var t = new THREE.Mesh(new THREE.TorusGeometry(w - k * 0.55, 0.3, 8, 36, Math.PI), own(c, c, 0.25, 0.55)); t.scale.y = 0.92; t.position.y = 0.35; t.castShadow = true; g.add(t); }); [-1, 1].forEach(function (s) { box(2.2, 0.7, 1.8, std(0x2b2d33), s * (w - 0.55), 0.35, 0, g); for (var i = 0; i < 4; i++) bush(g, s * (w + 0.1 - i * 0.45), 0.85 + (i % 2) * 0.2, i % 2 ? 0.7 : -0.7, 0.42, i % 2 ? 0x4f8c3f : 0x3f7a35); }); for (var i = 1; i < n; i++) { var a = Math.PI * i / n, m = new THREE.Mesh(I._bulbG || (I._bulbG = Object.assign(new THREE.SphereGeometry(0.14, 7, 5), { _shared: true })), bulb()); m.position.set(Math.cos(a) * (w + 0.3), 0.35 + Math.sin(a) * (w + 0.3) * 0.92, 0.12); g.add(m); } signPanel(g, [{ t: "BIENVENUE", c: "#fff", s: 40 }], 5, 0.95, 0, w * 0.92 - 1.95, 0.05, { bg: "#1a1c25" }); signPanel(g, [{ t: "À BIENTÔT", c: "#fff", s: 40 }], 5, 0.95, 0, w * 0.92 - 1.95, -0.05, { bg: "#1a1c25" }, Math.PI); return {}; };
+  BUILD.sculpture = function (b, g) { cyl(2.1, 2.3, 0.5, std(0x3a3d44, 0, 0, 0.7), 0, 0.25, 0, g, 20); var mt = own(0xd8dde4, 0, 0, 0.25, { metalness: 0.7 }), c0 = dcol(b, 0), c1 = dcol(b, 2); cyl(0.16, 0.26, 5.2, mt, 0, 3, 0, g, 10); for (var i = 0; i < 8; i++) { var a = i * Math.PI / 4, p = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 7), i % 2 ? own(c0, c0, 0.55, 0.4) : own(c1, c1, 0.55, 0.4)); p.scale.set(0.5, 0.12, 1.25); p.position.set(Math.sin(a) * 1.25, 5.9 + (i % 2) * 0.28, Math.cos(a) * 1.25); p.rotation.set(-0.5, a, 0, "YXZ"); p.castShadow = true; g.add(p); } var hrt = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 9), bulb()); hrt.position.y = 5.95; g.add(hrt); for (i = 0; i < 10; i++) { var a2 = i * 0.628; bush(g, Math.sin(a2) * 1.7, 0.62, Math.cos(a2) * 1.7, 0.32, i % 3 ? 0x4f8c3f : DCOL[i % 6]); } return {}; };
+  BUILD.chill = function (b, g, T) { [[-3.2, -1.6, 0xb5533c], [2.6, 1.2, 0x2f6f73], [2.8, -2.4, 0xc9973a], [-3, 2.2, 0x5a4a86]].forEach(function (r) { plane(4.6, 2.9, own(r[2], 0, 0, 0.95), r[0], 0.045, r[1], g); }); for (var i = 0; i < 8; i++) { var x = -4.6 + (i % 4) * 3.05, z = i < 4 ? -2 : 1.9, dc = new THREE.Group(); dc.position.set(x, 0, z); dc.rotation.y = (i * 1.7 % 1 - 0.5) * 0.9 + (i < 4 ? 0 : Math.PI); g.add(dc); var wd = std(0xb08a5a, 0, 0, 0.8), cl = own(dcol(b, i), 0, 0, 0.9); [-0.42, 0.42].forEach(function (s) { var l = box(0.06, 0.06, 1.7, wd, s, 0.55, 0, dc, false); l.rotation.x = 0.55; var l2 = box(0.06, 0.06, 1.3, wd, s, 0.4, 0.05, dc, false); l2.rotation.x = -0.6; }); var c = box(0.78, 0.04, 1.5, cl, 0, 0.56, 0, dc); c.rotation.x = 0.5; } [-3, 3].forEach(function (x, i) { cyl(0.05, 0.05, 3.2, std(0xe8e4da), x, 1.6, 0, g, 6); var p = new THREE.Mesh(new THREE.ConeGeometry(2.2, 0.8, 10), own(i ? 0xf3ead6 : dcol(b, 1), 0, 0, 0.85, { side: THREE.DoubleSide, flatShading: true })); p.position.set(x, 3.3, 0); p.castShadow = true; g.add(p); }); cyl(0.45, 0.45, 0.45, std(0x9a6b3f), 0, 0.23, 0, g, 12); return {}; };
   BUILD.dropZone = function (b, g, T) { plane(T.w, T.d, own(0x2b2d33, 0, 0, 0.9), 0, 0.03, 0, g); var yel = new THREE.MeshBasicMaterial({ color: 0xFFB020 }); plane(16, 3.4, new THREE.MeshBasicMaterial({ color: 0x3a3218, transparent: true, opacity: 0.75 }), 0, 0.04, -T.d / 2 + 2.6, g); [-1, 1].forEach(function (s2) { plane(16, 0.15, yel, 0, 0.05, -T.d / 2 + 2.6 + s2 * 1.7, g); });
     box(16, 0.18, 2.2, std(0x8a8d94, 0, 0, 0.85), 0, 0.09, -T.d / 2 + 5.4, g); signPanel(g, [{ t: "DÉPOSE PROVISOIRE", c: "#111", s: 22 }], 4, 0.6, -6, 2.4, -T.d / 2 + 5.6, { bg: "#FFB020" }); cyl(0.05, 0.05, 2.2, std(0x777777), -6, 1.1, -T.d / 2 + 5.6, g, 6);
     for (var i = 0; i < 5; i++) { var c = cyl(0.2, 0.28, 0.7, own(0xff6a1a, 0, 0, 0.6), -7 + i * 3.5, 0.35, -T.d / 2 + 0.6, g, 10); } return {}; };
@@ -10171,7 +10257,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   }
   W._bmap = function () { return bmap; };
   // débord réel du modèle 3D autour de son emprise au sol (mesuré une fois par type et orientation)
-  var padCache = {}, NOPAD = { entry: 1, entryS: 1, entryL: 1, exit: 1, staffgate: 1, stageL: 1, stageM: 1, stageS: 1, parking: 1, camping: 1, busHub: 1, roadBlock: 1, dropZone: 1, assembly: 1, shelter: 1, vip: 1, light: 1, bin: 1, heater: 1, cctv: 1 };
+  var padCache = {}, NOPAD = { entry: 1, entryS: 1, entryL: 1, exit: 1, staffgate: 1, stageL: 1, stageM: 1, stageS: 1, parking: 1, camping: 1, busHub: 1, roadBlock: 1, dropZone: 1, assembly: 1, shelter: 1, vip: 1, light: 1, bin: 1, heater: 1, cctv: 1, arch: 1, letters: 1, sculpture: 1, chill: 1, tables: 1, festoon: 1, flags: 1, planter: 1 };
   W.visPad = function (b) { if (NOPAD[b.k] || !BUILD[b.k]) return null; var key = b.k + ":" + ((b.rot || 0) % 4); if (key in padCache) return padCache[key];
     var g = new THREE.Group(), T = D.BT[b.k], res = null; g.rotation.y = (b.rot || 0) * Math.PI / 2;
     try { BUILD[b.k]({ id: "pad", k: b.k, x: 0, z: 0, rot: b.rot || 0, cuisine: b.cuisine, posts: b.posts, ptype: b.ptype, up: b.up }, g, T); g.updateMatrixWorld(true); var bb = new THREE.Box3();
@@ -10195,7 +10281,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
       staticMerge(g, parts);
       var wd = Sim.dims(b), hb = new THREE.Mesh(new THREE.BoxGeometry(Math.max(wd[0], 2.5), T.stage ? 6 : 3.5, Math.max(wd[1], 2.5)), new THREE.MeshBasicMaterial({ visible: false })); hb.position.y = T.stage ? 3 : 1.75; hb.userData = { type: "bld", id: b.id }; g.add(hb); I.hit.push(hb);
       var sel = ring(Math.max(wd[0], wd[1]) * 0.62 + 0.5, Math.max(wd[0], wd[1]) * 0.62 + 1, 0xECE8DC); sel.visible = false; g.add(sel);
-      var nm = null; if (!{ light: 1, bin: 1, heater: 1, water: 1, cashless: 1, info: 1, shuttle: 1, cctv: 1, infoScreen: 1, screen: 1, exit: 1, assembly: 1, parking: 1, wc: 1, food: 1 }[b.k] && !T.bar) { nm = label(Sim.bName(b, ev), { h: T.stage ? 2.4 : 1.15, color: T.stage ? "#ECE8DC" : "#F3F1EA" }); nm.position.set(0, (ALERT_H[b.k] || 4) - (T.stage ? 2.6 : 1.4), 0); g.add(nm); nm.userData.small = !T.stage && !T.entry && !{ medic: 1, regie: 1, stock: 1 }[b.k]; }
+      var nm = null; if (!T.deco && !{ light: 1, bin: 1, heater: 1, water: 1, cashless: 1, info: 1, shuttle: 1, cctv: 1, infoScreen: 1, screen: 1, exit: 1, assembly: 1, parking: 1, wc: 1, food: 1 }[b.k] && !T.bar) { nm = label(Sim.bName(b, ev), { h: T.stage ? 2.4 : 1.15, color: T.stage ? "#ECE8DC" : "#F3F1EA" }); nm.position.set(0, (ALERT_H[b.k] || 4) - (T.stage ? 2.6 : 1.4), 0); g.add(nm); nm.userData.small = !T.stage && !T.entry && !{ medic: 1, regie: 1, stock: 1 }[b.k]; }
       var al = label("ALERTE", { bg: "#FFB020", h: T.stage ? 2 : 1.2, minW: 330 }); al.position.set(0, ALERT_H[b.k] || 4, 0); al.visible = false; g.add(al);
       bmap[b.id] = { b: b, g: g, parts: parts, sig: sig, sel: sel, name: nm, alert: al, T: T };
     });
@@ -10253,7 +10339,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     var masts = ev.layout.filter(function (b) { return b.k === "light" && inS(b); }), done = {};
     masts.forEach(function (a) { var best = null, bd = 1e9; masts.forEach(function (b) { if (a === b) return; var d = Math.hypot(a.x - b.x, a.z - b.z); if (d < bd && !done[b.id + a.id]) { bd = d; best = b; } }); if (best && bd < 55) { done[a.id + best.id] = 1; spans.push([a.x, 8.6, a.z, best.x, 8.6, best.z]); } });
     var foods = ev.layout.filter(function (b) { return b.k === "food" && inS(b); }).sort(function (a, b) { return a.z - b.z || a.x - b.x; });
-    for (var i = 0; i < foods.length - 1; i++) { var a = foods[i], b = foods[i + 1]; if (Math.abs(a.z - b.z) < 3 && Math.abs(a.x - b.x) < 14) spans.push([a.x, 4.3, a.z + 2.6, b.x, 4.3, b.z + 2.6]); }
+    for (var i = 0; i < foods.length - 1; i++) { var a = foods[i], b = foods[i + 1]; if (a.rot % 2 === 0 && a.rot === b.rot && Math.abs(a.z - b.z) < 3 && Math.abs(a.x - b.x) < 14) { var fo = Sim.front(a)[1] * 2.6; spans.push([a.x, 4.3, a.z + fo, b.x, 4.3, b.z + fo]); } }
+    foods.slice().sort(function (a, b) { return a.x - b.x || a.z - b.z; }).forEach(function (a, i, l) { var b = l[i + 1]; if (b && a.rot % 2 === 1 && a.rot === b.rot && Math.abs(a.x - b.x) < 3 && Math.abs(a.z - b.z) < 14) { var fo = Sim.front(a)[0] * 2.6; spans.push([a.x + fo, 4.3, a.z, b.x + fo, 4.3, b.z]); } });
     var pts = [], wire = [];
     spans.forEach(function (sp) { var L = Math.hypot(sp[3] - sp[0], sp[5] - sp[2]), n = Math.max(4, Math.round(L / 1.6)), sag = Math.min(2.2, L * 0.06), prev = null; for (var k = 0; k <= n; k++) { var t = k / n, p = [sp[0] + (sp[3] - sp[0]) * t, sp[1] - sag * 4 * t * (1 - t), sp[2] + (sp[5] - sp[2]) * t]; if (k && k < n) pts.push(p); if (prev) wire.push(prev[0], prev[1], prev[2], p[0], p[1], p[2]); prev = p; } });
     if (pts.length) {
@@ -10878,8 +10965,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   }
   function freeWalker() { for (var i = 0; i < NW; i++) if (!wpeople[i].vis) return i; return -1; }
   function spawnOutside(p, S) { var w = freeWalker(); if (w < 0) return; var q = wpeople[w], asm = S.ev.layout.filter(function (b) { return b.k === "assembly"; }); q.vis = true; q.x = p.x; q.z = p.z + 1; var tgt = asm.length ? asm[Math.floor(Math.random() * asm.length)] : null, V = Sim.venue(S.ev); q.tx = tgt ? tgt.x + rnd(-6, 6) : p.x + rnd(-10, 10); q.tz = tgt ? tgt.z + rnd(-4, 4) : V.D / 2 + 12 + rnd(0, 8); q.path = Sim.path(q.x, q.z, q.tx, q.tz); q.t0 = S.t; q.kind = "evac"; q.stay = true; }
-  function crossPath(x0, z0, x1, z1) { var rz = Sim.roadZ(Sim.get().ev); if ((z0 - rz) * (z1 - rz) >= 0) return Sim.path(x0, z0, x1, z1); var c = Sim.F.nearestCross((x0 + x1) / 2); if (!c) return Sim.path(x0, z0, x1, z1);
+  function crossPath(x0, z0, x1, z1) { var rz = Sim.roadZ(Sim.get().ev); if ((z0 - rz) * (z1 - rz) >= 0) return Sim.path(x0, z0, x1, z1); var c = Sim.F.crossFor(x0, z0, x1, z1); if (!c) return Sim.path(x0, z0, x1, z1);
     var sg = z0 < rz ? -1 : 1, cx = c.x + rnd(-1.6, 1.6), a = [cx, rz + sg * 5.4], b = [cx, rz - sg * 5.4]; var p = Sim.path(x0, z0, a[0], a[1]).slice(); p.push([a[0], a[1], c.id]); p.push(b); return p.concat(Sim.path(b[0], b[1], x1, z1)); }
+  W._walkers = function () { return wpeople; };
   function moveWalkers(dt, S) {
     var rzW = Sim.roadZ(S.ev), csW = Sim.crossings(S.ev); I.crossBusy = {};
     var sp0 = Math.min(1.6, 40 * (W.gps || 0.4) * (W.speedMul || 1) * dt);
