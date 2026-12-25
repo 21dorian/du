@@ -7554,7 +7554,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
       if (!v.arrived && S.t >= v.tA) { v.arrived = true; onArrive(v); }
       if (v.tL && S.t >= v.tL && !v.leaving) v.leaving = true;
     });
-    S.veh = S.veh.filter(function (v) { return !(v.tL && S.t > v.tL + 4); });
+    S.veh = S.veh.filter(function (v) { return !(v.tL && S.t > v.tL + 16); });
   }
   L.stepVehicles = stepVehicles;
   function onArrive(v) {
@@ -10716,7 +10716,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
     flush(crowd); flush(walkers); flush(qpool); flush(gpool);
   };
   W.recolorCrowd = function (month) { var cold = D.CLIMATE.t[month] < 10; [crowd, walkers, qpool, gpool].forEach(function (P) { for (var i = 0; i < P.n; i++) { dress(P, i, cold); if (cold && Math.random() < 0.3) P.acc[i] = 2; } ["torso", "armL", "armR", "foreL", "foreR", "legL", "legR", "shinL", "shinR"].forEach(function (k) { P[k].instanceColor.needsUpdate = true; }); }); };
-  W.resetCrowd = function () { people.forEach(function (p, i) { p.vis = false; p.g = null; p.leave = false; p.door = null; p.out = false; p.hid = true; hide(crowd, i); }); wpeople.forEach(function (p, i) { p.vis = false; p.hid = true; hide(walkers, i); }); for (var k = 0; k < NQ; k++) hide(qpool, k); qpool.lastN = 0; dropFlows(); flush(gpool); flush(crowd); flush(walkers); flush(qpool); if (traffic) traffic.forEach(function (m) { m.count = 0; }); seenWalk = {}; fieldsReady = false; crowdT = 9; };
+  W.resetCrowd = function () { if (W.clearBuses) W.clearBuses(); people.forEach(function (p, i) { p.vis = false; p.g = null; p.leave = false; p.door = null; p.out = false; p.hid = true; hide(crowd, i); }); wpeople.forEach(function (p, i) { p.vis = false; p.hid = true; hide(walkers, i); }); for (var k = 0; k < NQ; k++) hide(qpool, k); qpool.lastN = 0; dropFlows(); flush(gpool); flush(crowd); flush(walkers); flush(qpool); if (traffic) traffic.forEach(function (m) { m.count = 0; }); seenWalk = {}; fieldsReady = false; crowdT = 9; };
 
   // ================================================================ groupes de destination à l'intérieur du site
   var groups = [], gIndex = {}, crowdT = 9, fieldsReady = false, navVer = -1;
@@ -11024,11 +11024,11 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
       var overN = 0; D.LINEK.forEach(function (k) { var ln = S.lines[k]; if (!ln) return; var path = I.hubSerp(ev, hubB, k), capF = Math.floor((pathLen(path) + 3) / 0.62); overN += Math.max(0, ln.qS / 2.5 - capF); });
       drawBusOverflow(S, ev, hubB, HG, Math.round(overN), put);
       D.LINEK.forEach(function (k) { var ln = S.lines[k]; if (!ln) return; var path = I.hubSerp(ev, hubB, k); put(path, Math.round(ln.qS / 2.5), 0.62);
-        ln.buses.forEach(function (bus) { var B = D.BUS[bus.type], Lb = B.len * 0.55;
-          if (bus.st === "drop" && bus.unl > 0.5 && S.t >= bus.tStop) { var bay = bays[bus.bay]; if (!bay) return; var door = [bay.x + Lb * 0.3, bay.z - 1.4], edge = [door[0], (bay.hub ? HG.zPlat1 : bay.z - 3) - 1.2], quay = bay.hub ? [HG.walkX, HG.zPlat0 + 1.6] : [bay.x, bay.z - 4.5], ph = (procT * 1.2) % 1, m = Math.min(24, Math.ceil(bus.unl / 2.5)), path3 = [door, edge, quay];
-            for (var i = 0; i < m && qn < NQ; i++) { var fr = (i / m + ph) % 1, pp = along(path3, fr * pathLen(path3)); pose(qpool, qn, pp[0] + Math.sin(i * 7.3) * 0.4, pp[1] + Math.cos(i * 3.1) * 0.3, pp[2], Math.sin(procT * 9 + i) * 0.6, 0, Math.abs(Math.sin(procT * 9 + i)) * 0.04); qn++; } }
-          if (bus.st === "board" && ln.qS > 0.5 && S.t >= bus.tStop) { var pk = HG.pick[k], sas = HG.sas(k), px2 = pk[0] - (bus.slot || 0) * (Lb + 1.2), door2 = [px2 + Lb * 0.3, HG.zBay - 1.4], path4 = [sas, [door2[0], HG.zPlat1 - 0.2], door2], ph2 = (procT * 1.1) % 1;
-            for (var j = 0; j < 9 && qn < NQ; j++) { var f2 = (j / 9 + ph2) % 1, p4 = along(path4, f2 * pathLen(path4)); pose(qpool, qn, p4[0], p4[1], p4[2], Math.sin(procT * 9 + j) * 0.6, 0, 0); qn++; } } }); }); }
+      }); }
+    FB.forEach(function (b) { if (!b.moving || (b.st !== "drop" && b.st !== "board")) return; var up = b.st === "board", H = hubB && !b.stopB ? Sim.hubGeo(ev, hubB) : null, left = up ? Math.max(0, b.goal - b.back) : b.n, m = Math.min(up ? 10 : 18, Math.ceil(left / 2.5)), dir = H ? -1 : b.z > b.stopB.z ? -1 : 1, door = [b.x + Math.sin(b.h) * b.L * 0.3, b.z + dir * 1.5], path;
+      if (up) path = H && Math.abs(b.z - H.zBay) < 1 ? [H.sas(b.k), [door[0], H.zPlat1 - 0.2], door] : [[b.stopB.x, b.stopB.z + dir * 1], [door[0], b.z + dir * 3], door];
+      else path = H && Math.abs(b.z - H.zBay) < 1 ? [door, [door[0], H.zPlat1 - 1.2], [H.walkX, H.zPlat0 + 1.6]] : [door, [door[0], b.z + dir * 3], [b.x + (H ? 0 : 6), b.z + dir * 5]];
+      var tl = pathLen(path), gp = Math.max(0.75, tl / 18), adv = (b.tD * 2.1) % gp; for (var i = 0; i < Math.min(m, Math.floor(tl / gp)) && qn < NQ; i++) { var at = up ? tl - i * gp - gp + adv : i * gp + adv; if (at < 0 || at > tl || (!up && at > (b.tD - 1.2) * 2.1)) continue; var pp = along(path, at); pose(qpool, qn, pp[0] + Math.sin((b.id + i) * 7.3) * 0.2, pp[1], pp[2], Math.sin(clock * 8 + i) * 0.55, 0, 0); qn++; } });
     if (S.cg && S.cg.Q > 0.5) ev.layout.forEach(function (b) { if (b.k !== "campGate") return; var n = Math.min(160, Math.round(S.cg.Q / WPER)), Td = D.BT.campGate.d, rows = 5, perRow = 18; for (var i = 0; i < n && qn < NQ; i++) { var row = Math.floor(i / perRow), col = i % perRow, lx = row % 2 ? 7.2 - col * 0.8 : -7.2 + col * 0.8, lz = -0.2 + row * 1.35; if (row >= rows) { lx = 6 + (i % 3) * 0.7; lz = Td / 2 + 1 + Math.floor((i - rows * perRow) / 3) * 0.7; } var p = Sim.localToWorld(b, lx, lz); pose(qpool, qn, p[0], p[1], (b.rot || 0) * Math.PI / 2 + Math.PI + (row < rows ? (row % 2 ? -Math.PI / 2 : Math.PI / 2) : 0), 0, 0, 0); qn++; } });
     if (S.evac && S.evac.kind === "general") { var asm = ev.layout.filter(function (b) { return b.k === "assembly"; }), outN = Math.round(Math.min(S.pop.outside || 0, 6000) / PER / 2); asm.forEach(function (a, k) { var f = Sim.fp(a), n = Math.ceil(outN / Math.max(1, asm.length)); for (var i = 0; i < n && qn < NQ; i++) { pose(qpool, qn, f.x0 + 1 + (i % 20) * ((f.x1 - f.x0 - 2) / 20), f.z0 + 1 + Math.floor(i / 20) * 0.75, Math.PI, 0, 0, 0); qn++; } }); }
     for (var k = qn; k < (qpool.lastN || NQ); k++) hide(qpool, k); qpool.lastN = qn; flush(qpool); flush(gpool);
@@ -11072,14 +11072,16 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
     decks.forEach(function (y) { G.push([BX(w - 0.3, 0.98, 0.06), null, 0, y - 0.02, hw + 0.075], [BX(w - 0.5, 0.7, 0.05), null, 0, y, -hw - 0.01]); });
     P.push([BX(w - 0.05, 0.28, 0.14), 0x202227, 0, 0.5, hw + 0.02], [BX(w - 0.05, 0.28, 0.12), 0x202227, 0, 0.5, -hw], [BX(0.5, 0.12, 0.04), 0xf2f2ea, 0, 0.5, hw + 0.1], [BX(0.04, 0.5, 0.05), 0x111111, 0.35, h * 0.55, hw + 0.12, 0, 0, 0.7], [BX(0.04, 0.5, 0.05), 0x111111, -0.45, h * 0.55, hw + 0.12, 0, 0, 0.7]);
     [-1, 1].forEach(function (s) { P.push([BX(0.1, 0.42, 0.2), 0x17181b, s * (w / 2 + 0.2), h * 0.66, hw - 0.02], [BX(0.3, 0.05, 0.05), 0x17181b, s * (w / 2 + 0.08), h * 0.66 + 0.22, hw - 0.05], [BX(0.2, 0.4, 0.05), 0xb3151c, s * (w / 2 - 0.2), 0.95, -hw - 0.02]); });
-    P.push([BX(0.12, 1.9, 1.24), 0x08090b, w / 2 + 0.035, 1.35, L * 0.3]); return VG[type] = [I.vcGeo(P), I.vcGeo(G)]; }
+    P.push([BX(0.12, 1.9, 1.24), 0x08090b, w / 2 + 0.035, 1.35, L * 0.3], [BX(0.12, 1.9, 1.24), 0x08090b, -w / 2 - 0.035, 1.35, L * 0.3]); return VG[type] = [I.vcGeo(P), I.vcGeo(G)]; }
   function gMesh(geo, g) { var m = new THREE.Mesh(geo, glassM()); g.add(m); return m; }
   function busMesh(type) {
     var B = D.BUS[type], g = new THREE.Group(), L = B.len * 0.55, bg = busGeo(type); I.vcMesh(bg[0], 0.36, 0.25, g); gMesh(bg[1], g);
-    var door = new THREE.Group(); door.position.set(1.33, 1.33, L * 0.3); g.add(door); [-0.31, 0.31].forEach(function (z) { box(0.05, 1.86, 0.58, std(0x24272d, 0, 0, 0.4), 0, 0, z, door, false); box(0.07, 1.5, 0.42, glassM(), 0, 0.08, z, door, false); });
+    var doors = [1, -1].map(function (sd) { var dg = new THREE.Group(); dg.position.set(sd * 1.33, 1.33, L * 0.3); g.add(dg); [-0.31, 0.31].forEach(function (z) { box(0.05, 1.86, 0.58, std(0x24272d, 0, 0, 0.4), 0, 0, z, dg, false); box(0.07, 1.5, 0.42, glassM(), 0, 0.08, z, dg, false); }); return dg; });
+    var blk = [1, -1].map(function (sd) { var m = own(0xff9a1a, 0xff8a00, 1.6), bg2 = new THREE.Group(); g.add(bg2); box(0.12, 0.16, 0.1, m, sd * 1.16, 1.0, L / 2 + 0.05, bg2, false); box(0.12, 0.2, 0.1, m, sd * 1.16, 1.25, -L / 2 - 0.03, bg2, false); bg2.visible = false; return bg2; });
+    var stopL = new THREE.Group(); g.add(stopL); [-1, 1].forEach(function (sd) { box(0.24, 0.42, 0.05, own(0xff2a2a, 0xff1a1a, 1.5), sd * 1.02, 0.95, -L / 2 - 0.07, stopL, false); });
     box(1.5, 0.3, 0.06, own(0xffb020, 0xffb020, 0.9), 0, B.h - 0.28, L / 2 + 0.06, g, false);
     var hm = own(0xfff6d8, 0xfff6d8, 0), hl = box(0.4, 0.2, 0.08, hm, -0.85, 0.82, L / 2 + 0.07, g, false); box(0.4, 0.2, 0.08, hm, 0.85, 0.82, L / 2 + 0.07, g, false);
-    I.vehG.add(g); return { g: g, door: door, hl: hl, L: L };
+    I.vehG.add(g); return { g: g, doors: doors, blk: blk, stopL: stopL, hl: hl, L: L };
   }
   // utilitaires : camion de livraison, van noir des artistes, ambulance, fourgon de police, camion de pompiers
   function vanGeo(K, col) { var key = K + col; if (VG[key]) return VG[key]; var P = [], G = [], W2 = 2.15;
@@ -11102,56 +11104,101 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
   I.busMesh = busMesh; I.vehMesh = vehMesh;
   var vPaths = {};
   function vehPos(v, S) {
-    var V = Sim.venue(S.ev), off = v.side * (V.W / 2 + 140), rz = v.roadZ + 2, gx = v.gateX, t = S.t, A = v.tA, L = v.tL, T = 2.4, gz = v.gateZ || Sim.venue(S.ev).D / 2 + 2;
+    var V = Sim.venue(S.ev), off = v.side * (V.W / 2 + 140), back = v.tL && S.t >= v.tL, rz = v.roadZ + ((v.side > 0) !== !!back ? -2.2 : 2.2), gx = v.gateX, t = S.t, A = v.tA, L = v.tL, T = 2.4, gz = v.gateZ || Sim.venue(S.ev).D / 2 + 2;
     var into = v.kind === "amb" || v.kind === "fire" || v.kind === "police", dest = into ? [v.x, v.z] : [gx, gz];
     // trajet : route → portail → (secours) chemin libre calculé sur la grille de circulation, sans traverser les stands
-    var pl = vPaths[v.id]; if (!pl || pl.key !== dest.join() + gx) { var pts = [[off, rz], [gx, rz], [gx, gz]]; if (into) { var inn = [gx, gz - 8 * Math.sign(gz || 1)]; pts.push(inn); try { Sim.path(inn[0], inn[1], dest[0], dest[1]).forEach(function (q) { pts.push([q[0], q[1]]); }); } catch (e) { pts.push(dest); } }
-      var segs = [], tot = 0; for (var i = 1; i < pts.length; i++) { var d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (d < 0.01) continue; segs.push([pts[i - 1], pts[i], d]); tot += d; } pl = vPaths[v.id] = { key: dest.join() + gx, segs: segs, tot: tot }; }
+    var pl = vPaths[v.id]; if (!pl || pl.key !== dest.join() + gx + !!back) { var pts = [[off, rz], [gx, rz], [gx, gz]]; if (into) { var inn = [gx, gz - 8 * Math.sign(gz || 1)]; pts.push(inn); try { Sim.path(inn[0], inn[1], dest[0], dest[1]).forEach(function (q) { pts.push([q[0], q[1]]); }); } catch (e) { pts.push(dest); } }
+      var segs = [], tot = 0; for (var i = 1; i < pts.length; i++) { var d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (d < 0.01) continue; segs.push([pts[i - 1], pts[i], d]); tot += d; } pl = vPaths[v.id] = { t0: pl ? pl.t0 : t, key: dest.join() + gx + !!back, segs: segs, tot: tot }; }
     function alongP(f) { var s2 = f * pl.tot; for (var i = 0; i < pl.segs.length; i++) { var sg = pl.segs[i]; if (s2 <= sg[2] || i === pl.segs.length - 1) { var k = clamp(s2 / sg[2], 0, 1), a = sg[0], b = sg[1]; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, Math.atan2(b[0] - a[0], b[1] - a[1])]; } s2 -= sg[2]; } return [dest[0], dest[1], 0]; }
-    T = Math.max(0.4, pl.tot / 300);
+    var vK = (into ? 17 : 10) * Math.sqrt(W.speedMul || 1) / Math.max(0.01, (W.gps || 0.4) * (W.speedMul || 1)); T = pl.tot / vK; var TB = Math.min(T, 15); if (A - pl.t0 < T && A > pl.t0 && !back) T = Math.max(0.4, A - pl.t0);
     if (t < A - T) return null; if (t < A) return alongP(clamp(1 - (A - t) / T, 0, 1));
     if (!L || t < L) return alongP(1);
-    if (t < L + T) { var q = alongP(clamp(1 - (t - L) / T, 0, 1)); q[2] += Math.PI; return q; } return null;
+    if (t < L + TB) { var q = alongP(clamp(1 - (t - L) / TB, 0, 1)); q[2] += Math.PI; return q; } return null;
   }
-  // ---- bus de la gare routière
-  function easeIO(f) { return f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2; }
-  function along2(pts, f) { var tot = 0, seg = []; for (var i = 1; i < pts.length; i++) { var d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); tot += d; } var s = clamp(f, 0, 1) * tot; for (var j = 0; j < seg.length; j++) { if (s <= seg[j] || j === seg.length - 1) { var k = seg[j] ? clamp(s / seg[j], 0, 1) : 1, a = pts[j], b = pts[j + 1]; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; } s -= seg[j]; } return pts[pts.length - 1]; }
-  // trajet affiché d'un bus : points avec vitesse par tronçon ; position selon le temps de jeu écoulé
-  var vbus = {};
-  function routeLen(r) { var L2 = 0; for (var i = 1; i < r.length; i++) L2 += Math.hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]); return L2; }
-  function routeAt(r, d) { for (var i = 1; i < r.length; i++) { var a = r[i - 1], b = r[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d <= l || i === r.length - 1) { var k = l ? clamp(d / l, 0, 1) : 1; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, Math.atan2(b[0] - a[0], b[1] - a[1])]; } d -= l; } var e = r[r.length - 1]; return [e[0], e[1], null]; }
-  function drawHubBuses(S, hub, seen, clock, dl) {
-    var ev = S.ev, V = Sim.venue(ev), rz = Sim.roadZ(ev), G = Sim.hubGeo(ev, hub), f = G.f, t = S.t, gpsE = Math.max(0.01, (W.gps || 0.4) * (W.speedMul || 1)), vm = Math.sqrt(W.speedMul || 1), VR = Math.min(Sim.BUS_V.road, 8 * vm / gpsE), VH0 = Math.min(Sim.BUS_V.hub, 3 * vm / gpsE), VH = VH0, bays = {}; Sim.dropBays(ev).forEach(function (bb) { bays[bb.id] = bb; });
-    var laneE = rz - 2.2, laneW = rz + 2.2, A = [G.xIn, f.z0 + 0.5], all = [];
-    D.LINEK.forEach(function (k) { (S.lines[k] ? S.lines[k].buses : []).forEach(function (bus) { all.push([k, bus]); }); });
-    var queued = all.filter(function (x) { return x[1].st === "queue"; }).sort(function (a, c) { return (a[1].qT || 0) - (c[1].qT || 0); });
-    var drawn = [];
-    all.forEach(function (kb) { var k = kb[0], bus = kb[1], side = -1, B = D.BUS[bus.type], L = B.len * 0.55, laneIn = rz + 2.2, laneOut = rz + 2.2, far = -(V.W / 2 + 170), farOut = V.W / 2 + 170, pos = null, n = 0, vb = vbus[bus.id];
-      var cur = vb && vb.last ? vb.last : null;
-      if (bus.st === "toSite") { var road = [[far, laneIn], [G.xIn, laneIn], A], rl = routeLen(road), rem = (bus.tArr - t) * VR; if (rem > rl) return; pos = routeAt(road, rl - Math.max(0, rem)); n = bus.load; }
-      else if (bus.st === "queue") { var qi = queued.findIndex(function (x) { return x[1] === bus; }), nA = 2, sp = L + 2.5; pos = qi < nA ? [G.xIn, G.zPass - 1 - qi * sp, 0] : [G.xIn - (4 + (qi - nA + 1) * sp), laneIn, Math.PI / 2]; n = bus.load; }
-      else if (bus.st === "drop" || bus.st === "toPick" || bus.st === "board") {
-        // trajet déduit de l'état de la simulation (quai, heure d'attribution) : rien n'est « rejoué » quand le jeu avance vite
-        var r, t0;
-        if (bus.st === "drop") { var bay = bays[bus.bay]; if (!bay) return; r = bay.hub ? [A, [G.xIn, G.zPass], [bay.x - 8, G.zPass], [bay.x - 2.5, G.zBay], [bay.x, G.zBay]] : [[bay.x - 30, laneIn], [bay.x - 9, laneIn], [bay.x, bay.z]]; t0 = bus.tAssign || t; }
-        else { var px = G.pick[k][0] - (bus.slot || 0) * (L + 1.2), fx = bus.fromX != null ? bus.fromX : G.xIn; r = [[fx, G.zBay], [fx + 3, G.zPass], [px - 7, G.zPass], [px - 2.5, G.zBay], [px, G.zBay]]; t0 = bus.tPick || t; }
-        var rlr = routeLen(r), VHe = bus.tStop > t0 + 0.01 ? Math.max(VH0, rlr / (bus.tStop - t0)) : Math.max(VH0, Sim.BUS_V.hub * 0.5); pos = routeAt(r, Math.min(rlr, (t - t0) * VHe)); n = bus.st === "drop" ? bus.unl : bus.st === "board" ? bus.back : 0; }
-      else if (bus.st === "toOrigin") { var ox0 = bus.outX != null ? bus.outX : G.xOut - 6, rr = [[ox0, G.zBay], [ox0 + 3, G.zPass], [G.xOut, G.zPass], [G.xOut, f.z0 + 0.5], [G.xOut + 4, laneOut], [farOut, laneOut]];
-        var d0 = t - (bus.tDep || t), inHub = routeLen(rr.slice(0, 4)), dd = d0 * VH <= inHub ? d0 * VH : inHub + (d0 - inHub / VH) * VR; if (dd >= routeLen(rr)) return; pos = routeAt(rr, dd); n = bus.back || 0; }
-      else return;
-      // espacement : jamais deux bus l'un dans l'autre (le suivant attend derrière)
-      for (var q = 0; q < drawn.length; q++) { var o = drawn[q]; if (Math.hypot(o[0] - pos[0], o[1] - pos[1]) < (L + o[2]) / 2 + 1 && !o[3] && bus.st !== "board" && !(bus.st === "drop" && t >= bus.tStop)) { var back = pos[2] != null ? pos[2] : 0; pos = [pos[0] - Math.sin(back) * (L + 1.5), pos[1] - Math.cos(back) * (L + 1.5), pos[2]]; } }
-      var vb0 = vbus[bus.id]; if (vb0 && vb0.last) { var jx = pos[0] - vb0.last[0], jz = pos[1] - vb0.last[1], jd = Math.hypot(jx, jz), mx = Math.max(0.4, 9 * vm * (I.rdt || 0.016)); if (jd > mx && jd < 160) { pos = [vb0.last[0] + jx / jd * mx, vb0.last[1] + jz / jd * mx, Math.atan2(jx, jz)]; } }
-      drawn.push([pos[0], pos[1], L, false]);
-      if (!vbus[bus.id]) vbus[bus.id] = { key: bus.st }; vbus[bus.id].last = [pos[0], pos[1]];
-      var key2 = "bus" + bus.id; seen[key2] = 1; var e = vmap[key2] || (vmap[key2] = busMesh(bus.type)); e.g.visible = true; e.g.position.set(pos[0], 0, pos[1]);
-      var hd = pos[2] != null ? pos[2] : (bus.st === "drop" || bus.st === "board" ? Math.PI / 2 : e.g.rotation.y); var da = hd - e.g.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); e.g.rotation.y += e.placed ? da * 0.2 : da; e.placed = 1;
-      var atBay = (bus.st === "drop" && t >= bus.tStop) || (bus.st === "board" && t >= bus.tStop); e.door.visible = !atBay; e.hl.material.emissiveIntensity = dl < 0.5 ? 1.5 : 0;
-      var txt = Math.round(n) + " / " + B.cap; if (!e.lab) { e.lab = label(txt, { h: 0.85, bg: "rgba(10,12,18,0.85)" }); e.lab.position.y = B.h + 1.4; e.g.add(e.lab); e.labT = txt; } else if (e.labT !== txt) { relabel(e.lab, txt); e.labT = txt; }
-    });
-    Object.keys(vbus).forEach(function (id) { if (!all.some(function (x) { return x[1].id === id; })) delete vbus[id]; });
-    hubStaff(S, hub, G, clock);
+  // ---- navettes : de vrais véhicules qui conduisent. La simulation compte tous les bus et tous les passagers ;
+  // à l'écran on suit quelques bus représentatifs, à vitesse crédible, qui gardent leurs distances et attendent leur quai.
+  var FB = [], fbDone = {}, fbSeq = 0, fbInit = true, fbKey = "", fbClock = 0, fbLast = -99, FBMAX = 7;
+  W._bus = function () { return FB; };
+  W.clearBuses = clearBuses; function clearBuses() { FB = []; fbDone = {}; fbInit = true; fbLast = -99; }
+  // trajet : ligne brisée dont les angles deviennent des virages, avec la distance cumulée
+  function mkPath(pts, rad) {
+    var P = [], turns = []; pts = pts.filter(function (p, i) { return !i || Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) > 0.05; });
+    pts.forEach(function (p, i) { if (!i || i === pts.length - 1) { P.push(p); return; } var a = pts[i - 1], b = pts[i + 1], la = Math.hypot(a[0] - p[0], a[1] - p[1]), lb = Math.hypot(b[0] - p[0], b[1] - p[1]), rr = Math.min(rad, la * 0.48, lb * 0.48), ang = Math.abs(Math.atan2((p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0]), (p[0] - a[0]) * (b[0] - p[0]) + (p[1] - a[1]) * (b[1] - p[1])));
+      if (ang < 0.02) { P.push(p); return; } var A = [p[0] + (a[0] - p[0]) / la * rr, p[1] + (a[1] - p[1]) / la * rr], B = [p[0] + (b[0] - p[0]) / lb * rr, p[1] + (b[1] - p[1]) / lb * rr]; turns.push([P.length, ang]); for (var q = 0; q <= 8; q++) { var u = q / 8, v = 1 - u; P.push([v * v * A[0] + 2 * u * v * p[0] + u * u * B[0], v * v * A[1] + 2 * u * v * p[1] + u * u * B[1]]); } });
+    var S2 = [0]; for (var i = 1; i < P.length; i++) S2.push(S2[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return { P: P, S: S2, len: S2[S2.length - 1], turns: turns.map(function (t) { return { a: S2[t[0]], b: S2[Math.min(P.length - 1, t[0] + 8)], ang: t[1] }; }) }; }
+  function pAt(p, d) { d = clamp(d, 0, p.len); var lo = 0, hi = p.S.length - 1; while (hi - lo > 1) { var m = (lo + hi) >> 1; if (p.S[m] <= d) lo = m; else hi = m; } var l = p.S[hi] - p.S[lo], k = l ? (d - p.S[lo]) / l : 0; return [p.P[lo][0] + (p.P[hi][0] - p.P[lo][0]) * k, p.P[lo][1] + (p.P[hi][1] - p.P[lo][1]) * k]; }
+  // position de la caisse : elle s'appuie sur ses deux essieux, l'arrière coupe donc un peu le virage
+  function busAt(b, s) { var f = pAt(b.path, s + b.L * 0.3), a = pAt(b.path, s - b.L * 0.3); return [(f[0] + a[0]) / 2, (f[1] + a[1]) / 2, Math.atan2(f[0] - a[0], f[1] - a[1])]; }
+  function place(b) { var p = busAt(b, b.s); b.x = p[0]; b.z = p[1]; b.h = p[2]; var sx = Math.sin(b.h), cz = Math.cos(b.h), o = b.L / 2 - 1.1; b.c = [-1, -0.33, 0.33, 1].map(function (q) { return [b.x + sx * o * q, b.z + cz * o * q]; }); }
+  function busCtx(S) {
+    var ev = S.ev, V = Sim.venue(ev), rz = Sim.roadZ(ev), hub = Sim.hubOf(ev), C = { ev: ev, rz: rz, hub: hub, far: V.W / 2 + 160, bays: [] };
+    if (hub) { C.G = Sim.hubGeo(ev, hub); var cl = Sim.hubCfg(ev).closed || {}; C.bays = Sim.dropBays(ev).filter(function (d) { return !cl[d.id]; }); }
+    return C; }
+  function wIn(C) { return Math.min(8, 34 / Math.max(1, C.G.drop.length) * 0.6); }
+  function pathIn(C, bay, L) { var G = C.G, ln = C.rz + 2.2, w = wIn(C); if (bay && !bay.hub) return mkPath([[-C.far, ln], [bay.x - 11, ln], [bay.x - 4, bay.z], [bay.x, bay.z], [bay.x + L, bay.z]], 5);
+    var x = bay ? bay.x : G.drop[0][0]; return mkPath([[-C.far, ln], [G.xIn, ln], [G.xIn, G.zPass], [Math.max(G.xIn + 3.2, x - 2.5 - w), G.zPass], [x - 2.5, G.zBay], [x, G.zBay], [x + L, G.zBay]], 5.5); }
+  function pathPick(C, x0, px, L) { var G = C.G, w = 7, m = px - x0 > 2 * w + 6 ? [[x0 + 1.5, G.zBay], [x0 + 1.5 + w, G.zPass], [px - 2.5 - w, G.zPass], [px - 2.5, G.zBay]] : []; return mkPath([[x0 - L, G.zBay], [x0, G.zBay]].concat(m, [[px, G.zBay], [px + L, G.zBay]]), 5); }
+  function pathOut(C, b) { var G = C.G, ln = C.rz + 2.2, L = b.L, x0 = b.x, z0 = b.z; if (Math.abs(z0 - G.zBay) > 1) return mkPath([[x0 - L, z0], [x0, z0], [x0 + 4, z0], [x0 + 11, ln], [C.far, ln]], 5);
+    return mkPath([[x0 - L, G.zBay], [x0, G.zBay]].concat(G.xOut - x0 > 14 ? [[x0 + 1.5, G.zBay], [x0 + 8.5, G.zPass], [G.xOut, G.zPass]] : [[G.xOut, G.zBay]], [[G.xOut, ln], [C.far, ln]]), 5.5); }
+  function newBus(S, C, k, type, load) { var B = D.BUS[type]; return { id: ++fbSeq, k: k, type: type, L: B.len * 0.55, cap: B.cap, load: load, n: load, back: 0, st: "in", v: 8, s: 0, wait: 0, acc: 0, tD: 0, side: 1 }; }
+  function bayFree(id) { return !FB.some(function (b) { return b.bay === id; }); }
+  function pickX(C, b, slot) { return C.G.pick[b.k][0] - slot * (b.L + 2.2); }
+  function setIn(C, b) { b.path = pathIn(C, b.bayO, b.L); b.stop = b.path.len - b.L; var h = C.G; b.hold = b.bayO && !b.bayO.hub ? 0 : C.far + h.xIn - b.L - 3; }
+  function stopSet(C, b, st) { var d = st.z < C.rz ? -1 : 1, ln = C.rz + d * 2.2; b.dir = d; b.side = d > 0 ? -1 : -1; b.stopB = st; b.path = mkPath([[-C.far * d, ln], [st.x, ln], [C.far * d, ln]], 5); b.stop = C.far + st.x * d; }
+  function wantsPick(S, C, b) { var ln = S.lines[b.k]; if (!ln || !C.hub || !C.G.pick[b.k] || !(ln.qS > 12)) return -1; for (var i = 0; i < 2; i++) if (i < Math.max(1, Sim.hubCfg(C.ev).pickN || 1) && !FB.some(function (o) { return o.pick === b.k + i; })) return i; return -1; }
+  function goPick(S, C, b, sl) { b.pick = b.k + sl; b.path = pathPick(C, b.x, pickX(C, b, sl), b.L); b.s = b.L; b.stop = b.path.len - b.L; b.st = "pull"; b.bay = b.bayO = null; b.yld = true; }
+  function goOut(C, b) { if (C.hub && !b.stopB) { b.path = pathOut(C, b); b.s = b.L; var T = b.path.turns; b.merge = Math.abs(b.z - C.G.zBay) > 1 ? b.L + 2 : T.length ? T[T.length - 1].a - b.L * 0.5 - 1 : 0; } b.st = "out"; b.stop = null; b.bay = b.bayO = b.pick = null; b.yld = true; }
+  function spawnBuses(S, C) {
+    if (S.phase !== "live" || (S.evac && S.evac.kind === "general")) return; var cand = [], q = 0, live = {};
+    D.LINEK.forEach(function (k) { var ln = S.lines[k]; if (!ln || !(C.hub || Sim.F.stopOf(k))) return; ln.buses.forEach(function (b) { if (b.st === "queue") q++; if (b.st !== "toSite") return; var key = b.id + "@" + Math.round(b.tDep * 10); live[key] = 1; if (!fbDone[key]) cand.push([b, k, key]); }); });
+    Object.keys(fbDone).forEach(function (k) { if (!live[k]) delete fbDone[k]; });
+    // le jeu est repris en cours de journée : les bus déjà à quai sont en place
+    if (fbInit) { fbInit = false; if (C.hub) D.LINEK.forEach(function (k) { var ln = S.lines[k]; if (!ln) return; ln.buses.forEach(function (b) { if (FB.length >= 4) return; if (b.st === "drop" && b.unl > 5) { var fr = C.bays.filter(function (d) { return bayFree(d.id); })[0]; if (!fr) return; var n = newBus(S, C, k, b.type, b.unl); n.bay = fr.id; n.bayO = fr; setIn(C, n); n.s = n.stop; n.v = 0; n.st = "drop"; place(n); FB.push(n); } else if (b.st === "board" && !FB.some(function (o) { return o.pick === k + 0; })) { var m = newBus(S, C, k, b.type, 0); m.x = pickX(C, m, 0); m.z = C.G.zBay; m.pick = k + 0; m.path = pathPick(C, m.x - 14, m.x, m.L); m.stop = m.s = m.path.len - m.L; m.v = 0; m.st = "board"; place(m); FB.push(m); } }); }); }
+    if (!cand.length) return; var inb = FB.filter(function (b) { return b.st === "in"; }), lim = (C.hub ? 2 : 1) + Math.min(2, q); if (inb.length >= lim || FB.length >= FBMAX || fbClock - fbLast < 9 || inb.some(function (b) { return b.s < 40; })) return;
+    cand.sort(function (a, b) { return a[0].tDep - b[0].tDep; }); var c = cand[0], nb2 = newBus(S, C, c[1], c[0].type, c[0].load); fbDone[c[2]] = 1; cand.forEach(function (x) { if (S.t - x[0].tDep > 6) fbDone[x[2]] = 1; }); fbLast = fbClock;
+    if (C.hub) { setIn(C, nb2); } else stopSet(C, nb2, Sim.F.stopOf(c[1])); nb2.s = nb2.L; place(nb2); FB.push(nb2); }
+  function crossShut(S, c) { return (Sim.F.crossPed(c.id) && S.cross && S.cross[c.id] && S.cross[c.id].tended) || (I.crossBusy && I.crossBusy[c.id] > 0); }
+  function stepBus(S, C, b, dt, crs) {
+    var ln = S.lines[b.k] || { qS: 0 };
+    if (b.st === "drop" || b.st === "board") { b.tD += dt; b.v = 0; b.acc = 0;
+      if (b.st === "drop") { var du = clamp(b.load / 9, 4, 13); b.n = b.load * clamp(1 - (b.tD - 1.2) / du, 0, 1); b.moving = b.tD > 1.2 && b.tD < 1.2 + du;
+        if (b.stopB && b.tD > 1.2 + du && !b.bd) { b.bd = 1; b.st = "board"; b.tD = 0; b.goal = Math.min(b.cap, ln.qS); return; }
+        if (b.tD > du + 2.6) { var sl = wantsPick(S, C, b); if (sl >= 0) goPick(S, C, b, sl); else if (!(ln.qS > 30 && C.G.pick[b.k] && !FB.some(function (o) { return o.st === "in" && !o.bay; }) && b.tD < du + 30)) goOut(C, b); } }
+      else { if (b.goal == null || (b.tD < 6 && b.goal < b.cap)) b.goal = Math.max(b.goal || 0, Math.min(b.cap, ln.qS + b.back)); var dB = clamp(b.goal / 7, 2, 14); b.back = b.goal * clamp((b.tD - 1.2) / dB, 0, 1); b.n = b.back; b.moving = b.goal > 1 && b.tD > 1.2 && b.tD < 1.2 + dB; if (b.tD > dB + 2.8) goOut(C, b); }
+      return; }
+    // arrivée : le quai est attribué à l'approche, sinon on patiente à l'entrée de la gare
+    if (b.st === "in" && C.hub && !b.bay && b.s > C.far + C.G.xIn - 60) { var fr = C.bays.filter(function (d) { return bayFree(d.id) && (d.hub || d.x > b.x + 24); }), first = !FB.some(function (o) { return o !== b && o.st === "in" && !o.bay && o.s > b.s; }); if (fr.length && first) { b.bayO = fr[fr.length - 1]; b.bay = b.bayO.id; setIn(C, b); } }
+    var free = 60, hx = Math.sin(b.h), hz = Math.cos(b.h), why = 0; if (b.stop != null) free = Math.min(free, b.stop - b.s); if (b.st === "in" && C.hub && !b.bay) free = Math.min(free, b.hold - b.s);
+    // quitter le quai ou rejoindre la route : on laisse passer ceux qui arrivent
+    if (b.yld && !b.stopB && b.s < b.L + 0.6) { b.wait += dt; if (b.wait < 12 && FB.some(function (o) { return o !== b && o.st !== "drop" && o.st !== "board" && o.v > 0.3 && Math.abs(o.z - (C.G ? C.G.zPass : 0)) < 2.5 && o.x > b.x - 17 && o.x < b.x + 6; })) { b.v = 0; return; } b.yld = false; b.wait = 0; }
+    if (b.st === "out" && b.merge && b.s < b.merge + 0.5) { var mx = pAt(b.path, b.merge + b.L)[0], lz = C.rz + 2.2, busy = FB.some(function (o) { return o !== b && Math.abs(o.z - lz) < 1.5 && o.x > mx - 24 && o.x < mx + 7; }) || flow.concat(cars).some(function (o) { return Math.abs(o.z - lz) < 1.2 && o.x > mx - 17 && o.x < mx + 5; }); if (busy && b.wM < 14) { free = Math.min(free, b.merge - b.s); b.wM += dt; } else if (busy === false) b.wM = 0; } if (b.wM == null) b.wM = 0;
+    if (Math.abs(b.z - C.rz) < 3.5 && Math.abs(hx) > 0.8) crs.forEach(function (c) { var ah = (c.x - b.x) * Math.sign(hx) - b.L / 2; if (ah > 3.1 && ah < 26 && ah - 3.2 > b.v * b.v / 7 - 0.15 && crossShut(S, c) && b.passC !== c.id) { free = Math.min(free, ah - 3.2); if (b.v < 0.2) { b.wC = (b.wC || 0) + dt; if (b.wC > 9) { b.passC = c.id; b.wC = 0; } } } });
+    // regarde devant soi, le long de son propre trajet
+    for (var j = 0; j < 14; j++) { var p = pAt(b.path, b.s + b.L / 2 + 0.6 + j * 1.3), hit = false; if (j * 1.3 > free + 2) break;
+      for (var o = 0; o < FB.length && !hit; o++) { var ob = FB[o]; if (ob === b || (b.wait > 14 && ob.id > b.id)) continue; for (var ci = 0; ci < 4; ci++) if (Math.hypot(ob.c[ci][0] - p[0], ob.c[ci][1] - p[1]) < 2.5) { hit = true; break; } }
+      if (!hit && b.wait < 7 && Math.abs(p[1] - C.rz) < 7) { for (o = 0; o < cars.length && !hit; o++) if (Math.hypot(cars[o].x - p[0], cars[o].z - p[1]) < 2.3) hit = true; for (o = 0; o < flow.length && !hit; o++) if (flow[o].on && Math.hypot(flow[o].x - p[0], flow[o].z - p[1]) < 2.3) hit = true; }
+      if (hit) { free = Math.min(free, j * 1.3 - 1.6); why = 1; break; } }
+    var vm = Math.abs(b.z - C.rz) < 3.2 && Math.abs(hx) > 0.95 ? 8.2 : 4.2; b.path.turns.forEach(function (t) { var vt = t.ang > 0.9 ? 2.6 : 3.4; if (b.s + b.L * 0.4 < t.a) vm = Math.min(vm, Math.sqrt(vt * vt + 3 * Math.max(0, t.a - b.s - b.L * 0.4))); else if (b.s - b.L * 0.4 < t.b) vm = Math.min(vm, vt); });
+    vm = Math.min(vm, Math.sqrt(3 * Math.max(0, free))); var v0 = b.v; b.v = vm > b.v ? Math.min(vm, b.v + 1.5 * dt) : Math.max(vm, b.v - 5 * dt); if (free < 0.03) b.v = 0; b.acc += ((b.v - v0) / Math.max(dt, 0.001) - b.acc) * Math.min(1, dt * 5); b.s += Math.min(b.v * dt, Math.max(0, free)); if (why && b.v < 0.15) b.wait += dt; else if (b.v > 0.6) b.wait = 0;
+    place(b); if (b.stop != null && b.stop - b.s < 0.06) { b.s = b.stop; b.v = 0; b.tD = 0; b.goal = null; b.st = b.st === "pull" ? "board" : "drop"; if (b.st === "drop" && b.load < 1 && C.hub) { var s2 = wantsPick(S, C, b); if (s2 >= 0) goPick(S, C, b, s2); } }
   }
+  function drawBuses(S, seen, clock, dl, dt) {
+    var C = busCtx(S), key = C.hub ? C.hub.id + C.hub.x + "," + C.hub.z + "," + C.G.drop.length + C.rz : "s" + C.ev.layout.filter(function (b) { return b.k === "shuttle"; }).map(function (b) { return b.x + "," + b.z; }).join(); if (key !== fbKey) { fbKey = key; clearBuses(); }
+    if (C.hub) hubStaff(S, C.hub, C.G, clock); var tf = Math.sqrt(W.speedMul == null ? 1 : W.speedMul), T = Math.min(0.5, dt) * tf, crs = Sim.crossings(C.ev); if (T > 0) { spawnBuses(S, C); var nS = Math.ceil(T / 0.06); for (var q = 0; q < nS; q++) { fbClock += T / nS; FB.forEach(function (b) { stepBus(S, C, b, T / nS, crs); }); } FB = FB.filter(function (b) { return !(b.st === "out" && b.s > b.path.len - b.L); }); }
+    FB.forEach(function (b) { var key2 = "bv" + b.id; seen[key2] = 1; var e = vmap[key2] || (vmap[key2] = busMesh(b.type)); e.g.visible = true; e.g.position.set(b.x, 0, b.z); e.g.rotation.set(clamp(-b.acc * 0.006, -0.012, 0.02), b.h, 0, "YXZ");
+      var dock = b.st === "drop" || b.st === "board", open = dock && b.tD > 0.7 && (b.moving || b.tD < 3), od = b.stopB ? 1 : 0; e.doors[0].visible = !(open && od === 0); e.doors[1].visible = !(open && od === 1); e.hl.material.emissiveIntensity = dl < 0.5 ? 1.5 : 0; e.stopL.visible = b.acc < -0.6 || b.v < 0.1;
+      var fl = Math.floor(clock * 2.6) % 2 === 0, sg = 0; if (dock && b.tD > 0 && !b.moving && b.tD > 3) sg = 1; b.path.turns.forEach(function (t) { if (t.ang > 0.9 && t.a - b.s < 16 && t.b > b.s) sg = -1; }); if (b.st === "pull" && b.s < b.L + 4) sg = -1; e.blk[0].visible = fl && sg > 0; e.blk[1].visible = fl && sg < 0;
+      if (dock) { var txt = (b.st === "drop" ? "Descente · " : "Montée · ") + Math.round(b.n); if (!e.lab) { e.lab = label(txt, { h: 0.85 }); e.lab.position.y = D.BUS[b.type].h + 1.4; e.g.add(e.lab); e.labT = txt; } else if (e.labT !== txt) { relabel(e.lab, txt); e.labT = txt; } e.lab.visible = true; } else if (e.lab) e.lab.visible = false; });
+  }
+  // voitures de passage : elles suivent celle de devant, freinent aux passages piétons et derrière les bus
+  var flow = [];
+  function stepFlow(S, dt, ev, rz, crs, mode, want, span) {
+    var tf = Math.sqrt(W.speedMul == null ? 1 : W.speedMul), T = Math.min(0.5, dt) * tf, vmax = 7.5 * (1 - Math.min(0.85, S.road.jam || 0)); for (var k = flow.length; k < want; k++) { var d0 = k % 2 ? 1 : -1; flow.push({ dir: d0, x: ((k * 37.3 + 11) % span) - span / 2, v: vmax, z: rz + d0 * 2.2, on: false, wC: 0, k: k, col: Math.floor(Math.random() * I.CARCOL.length) }); }
+    flow.forEach(function (c) { c.z = rz + c.dir * 2.2; if (mode === "filter" || (c.dir < 0 && (mode === "oneway" || mode === "lane"))) { c.on = false; return; } if (!c.on) { if (c.k < want && !flow.concat(cars, FB).some(function (o) { return o !== c && o.on !== false && Math.abs(o.z - c.z) < 1.5 && Math.abs(o.x - c.x) < 11; })) c.on = true; else return; } if (!T) return;
+      var gap = 60; flow.forEach(function (o) { if (o !== c && o.on && o.dir === c.dir) { var a = (o.x - c.x) * c.dir; if (a > 0) gap = Math.min(gap, a - 5.4); } }); cars.forEach(function (o) { if (Math.abs(o.z - c.z) < 1.8) { var a = (o.x - c.x) * c.dir; if (a > 0) gap = Math.min(gap, a - 5.4); } }); FB.forEach(function (o) { o.c.forEach(function (q) { if (Math.abs(q[1] - c.z) < 2.4) { var a = (q[0] - c.x) * c.dir; if (a > 0) gap = Math.min(gap, a - 4.6); } }); });
+      crs.forEach(function (q) { var a = (q.x - c.x) * c.dir; if (a > 5.5 && a < 24 && a - 5.6 > c.v * c.v / 12 - 0.15 && c.pass !== q.id && crossShut(S, q)) { gap = Math.min(gap, a - 5.6); if (c.v < 0.2) { c.wC += T; if (c.wC > 9) { c.pass = q.id; c.wC = 0; } } } });
+      var tv = Math.min(vmax, Math.sqrt(6 * Math.max(0, gap))); c.v = tv > c.v ? Math.min(tv, c.v + 2.4 * T) : Math.max(tv, c.v - 9 * T); c.x += c.dir * Math.min(c.v * T, Math.max(0, gap)); if (Math.abs(c.x) > span / 2) { c.x = -c.dir * span / 2; c.pass = null; c.on = false; } }); }
+  W._flow = function () { return flow; };
   var hubSG = null, hubSK = "";
   function hubStaff(S, hub, G, clock) {
     var ag = S.staff.shuttleAg || 0, key = hub.id + ":" + ag + ":" + I.layoutVer + ":" + JSON.stringify(Sim.hubCfg(S.ev).closed || {});
@@ -11204,6 +11251,7 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
       if (Math.abs(c.z - rz) < 3.5 && Sim.endWalk && Sim.endWalk() >= 0.4 && Math.abs(c.x) < Sim.roadNet(ev).DV - 8) { if (c.arr) I.lotPend[c.lot] = Math.max(0, (I.lotPend[c.lot] || 0) - 1); cars.splice(a, 1); continue; } // route fermée pour la sortie
       var dx = tg[0] - c.x, dz = tg[1] - c.z, dd = Math.hypot(dx, dz), onRoad = Math.abs(c.z - rz) < 3.5, inLot = c.i > c.gate || (!c.arr && c.i <= c.gate), v = (onRoad ? 7.5 : inLot ? 2.2 : 4.2) * dt * Math.sqrt(W.speedMul || 1), hx = dd ? dx / dd : 0, hz = dd ? dz / dd : 0, stop = false;
       for (var o = 0; o < cars.length && !stop; o++) { if (o === a) continue; var q = cars[o], rx = q.x - c.x, rzz = q.z - c.z, al = rx * hx + rzz * hz; if (al > 0.2 && al < 5.4 && Math.abs(rx * hz - rzz * hx) < 1.2) stop = true; }
+      if (!stop && Math.abs(c.z - rz) < 7) FB.forEach(function (bb) { bb.c.forEach(function (q2) { var rx = q2[0] - c.x, rz2 = q2[1] - c.z, al = rx * hx + rz2 * hz; if (al > 0.2 && al < 5.6 && Math.abs(rx * hz - rz2 * hx) < 2.1) stop = true; }); });
       if (!stop && onRoad) for (var ci = 0; ci < crs.length; ci++) { var cc = crs[ci], ah = (cc.x - c.x) * hx; if (Math.abs(hx) > 0.7 && ah > 5.5 && ah < 13 && ((Sim.F.crossPed(cc.id) && S.cross && S.cross[cc.id] && S.cross[cc.id].tended) || (I.crossBusy && I.crossBusy[cc.id] > 0))) { stop = true; break; } }
       if (!stop && c.i === c.gate && dd < v + 0.3) { var gk = c.lot + (c.arr ? ">" : "<"); if ((lotGate[gk] || -1) > S.t && c.wait < 5) stop = true; else lotGate[gk] = S.t + 0.22; }
       if (stop) { c.wait += gd; if (c.wait > 8) { c.x = tg[0]; c.z = tg[1]; c.i++; c.wait = 0; } continue; }
@@ -11247,6 +11295,8 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
       e.units.forEach(function (u, i) { var z = u.zOut + (u.zIn - u.zOut) * f2; u.g.position.set(u.x, 0, z); if (u.kind === "b") u.g.rotation.y = (1 - f2) * Math.PI / 2; if (u.stick) u.stick.material.color.setHex(ped ? 0xff3b2e : 0x3CCB6C); });
       e.g.visible = true; });
     Object.keys(crossMap).forEach(function (id) { if (!seen[id]) crossMap[id].g.visible = false; }); }
+  // chaque voiture garde sa couleur du début à la fin du trajet
+  function carCol(i, c) { tmpC.setHex(I.CARCOL[c % I.CARCOL.length]); traffic[0].setColorAt(i, tmpC); }
   function drawRoad(S, dt, clock) {
     var ev = S.ev, V = Sim.venue(ev), rz = Sim.roadZ(ev);
     if (!traffic) { traffic = I.carInstanced(TN); var col = new THREE.Color(); for (var i = 0; i < TN; i++) { col.setHex(I.CARCOL[Math.floor(Math.random() * I.CARCOL.length)]); traffic[0].setColorAt(i, col); } traffic.forEach(function (m) { m.frustumCulled = false; I.vehG.add(m); }); }
@@ -11255,8 +11305,8 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
     // route barrée : la file des voitures des parkings attend devant le barrage, l'agent les laisse passer une à une
     var blk = (Sim.F.roadMode && Sim.F.roadMode() === "filter") ? ev.layout.filter(function (b) { return D.BT[b.k].road; }) : [], qBase = function (sd) { var bb = blk.filter(function (b) { return b.x * sd > 0; }).map(function (b) { return Math.abs(b.x); }); return bb.length ? Math.max(V.W / 2 + 10, Math.min.apply(null, bb) + 6) : V.W / 2 + 10; };
     I.roadVeh = []; var pulse = Math.floor(clock / 2.5) % 2 === 0;
-    for (var i = 0; i < q && n < TN; i++) { var side = i % 2 ? 1 : -1, x = side * (qBase(side) + Math.floor(i / 2) * 5.2); if (i < 2 && pulse) I.roadVeh.push([x - side * 6, rz + (side > 0 ? -2.2 : 2.2)]); dmy.position.set(x, 0, rz + (side > 0 ? -2.2 : 2.2)); dmy.rotation.set(0, side > 0 ? -Math.PI / 2 : Math.PI / 2, 0); dmy.updateMatrix(); traffic.forEach(function (m) { m.setMatrixAt(n, dmy.matrix); }); n++; }
-    stepCars(S, dt, ev, rz, Sim.crossings(ev), (Sim.F.roadMode && Sim.F.roadMode() === "filter")); cars.forEach(function (c) { if (n >= TN) return; dmy.position.set(c.x, 0, c.z); dmy.rotation.set(0, c.h, 0); dmy.updateMatrix(); traffic.forEach(function (m) { m.setMatrixAt(n, dmy.matrix); }); I.roadVeh.push([c.x, c.z]); n++; });
+    for (var i = 0; i < q && n < TN; i++) { var side = i % 2 ? 1 : -1, x = side * (qBase(side) + Math.floor(i / 2) * 5.2); if (i < 2 && pulse) I.roadVeh.push([x - side * 6, rz + (side > 0 ? -5.6 : 5.6)]); dmy.position.set(x, 0, rz + (side > 0 ? -5.6 : 5.6)); dmy.rotation.set(0, side > 0 ? -Math.PI / 2 : Math.PI / 2, 0); dmy.updateMatrix(); traffic.forEach(function (m) { m.setMatrixAt(n, dmy.matrix); }); n++; }
+    stepCars(S, dt, ev, rz, Sim.crossings(ev), (Sim.F.roadMode && Sim.F.roadMode() === "filter")); cars.forEach(function (c) { if (n >= TN) return; dmy.position.set(c.x, 0, c.z); dmy.rotation.set(0, c.h, 0); dmy.updateMatrix(); traffic.forEach(function (m) { m.setMatrixAt(n, dmy.matrix); }); if (c.col == null) c.col = Math.floor(Math.random() * I.CARCOL.length); carCol(n, c.col); I.roadVeh.push([c.x, c.z]); n++; });
     // évacuation générale : la police coupe la route, les voitures restent bloquées en file aux deux bouts, gyrophares
     var evacG = S.evac && S.evac.kind === "general" && S.evac.phase !== "alert";
     if (evacG && !evacRoadG) { evacRoadG = new THREE.Group(); I.vehG.add(evacRoadG); var RNx = Sim.roadNet(ev); [-1, 1].forEach(function (sd) { var pc = new THREE.Group(); pc.position.set(sd * (RNx.DV + 1), 0, rz); pc.rotation.y = Math.PI / 2 + 0.3 * sd; evacRoadG.add(pc); box(2.0, 1.1, 4.4, std(0xf3f1ea, 0, 0, 0.4), 0, 0.85, 0, pc); box(2.02, 0.35, 4.42, std(0x1e3a8a), 0, 0.75, 0, pc, false); var gy = box(0.9, 0.18, 0.3, own(0x3b82ff, 0x3b82ff, 1.5), 0, 1.5, -0.2, pc, false); evacRoadG.userData.gy = (evacRoadG.userData.gy || []).concat(gy); I.staffFig(pc, 2.2, 1.5, 0x1e3a8a, 0, 0); pc.add(I.barrierLine([[-1, 4], [-1, -4]], 0xd32f2f)); }); }
@@ -11269,30 +11319,17 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
         for (var pj = 1; pj < path.length; pj++) { var a2 = path[pj - 1], b2 = path[pj], l2 = Math.hypot(b2[0] - a2[0], b2[1] - a2[1]); if (dd2 <= l2) { var f2 = dd2 / l2; pp2 = [a2[0] + (b2[0] - a2[0]) * f2, a2[1] + (b2[1] - a2[1]) * f2, Math.atan2(b2[0] - a2[0], b2[1] - a2[1])]; break; } dd2 -= l2; }
         if (!pp2) continue; dmy.position.set(pp2[0], 0, pp2[1]); dmy.rotation.set(0, pp2[2], 0); dmy.updateMatrix(); traffic.forEach(function (m) { m.setMatrixAt(n, dmy.matrix); }); n++; } }
     // trafic qui roule (moins quand ça bouchonne)
-    var mode = Sim.F.roadMode ? Sim.F.roadMode() : "open", crs = Sim.crossings(ev), stopAt = {}; drawCrossAgents(S, crs, rz, clock); drawGuide(S);
-    var qEnd = V.W / 2 + 10 + Math.ceil(q / 2) * 5.2, busX = []; Object.keys(vmap).forEach(function (kb) { if (vmap[kb].g.visible) { var vp = [vmap[kb].g.position.x, vmap[kb].g.position.z]; I.roadVeh.push(vp); if (kb.indexOf("bus") === 0) busX.push(vp); } });
-    var flowN = Math.round(18 * (1 - Math.min(0.8, S.road.jam || 0)) * (mode === "filter" ? 0 : mode === "open" ? 1 : 0.55)); for (var k = 0; k < flowN && n < TN; k++) { var dir = k % 2 ? 1 : -1, sp = 7.5 * Math.sqrt(W.speedMul || 1) * (1 - Math.min(0.85, S.road.jam || 0)), span = V.W + 300, xk = ((clock * sp * dir + k * 37.3) % span + span) % span - span / 2;
-      if (mode === "oneway" && dir < 0) continue; if (mode === "lane" && dir < 0) continue;
-      // la voiture s'arrête avant un passage où les piétons traversent ; les suivantes se rangent derrière
-      for (var ci = 0; ci < crs.length; ci++) { var c = crs[ci], ahead = (c.x - xk) * dir; if (ahead > -2 && ahead < 14 && ((Sim.F.crossPed(c.id) && S.cross && S.cross[c.id] && S.cross[c.id].tended) || (I.crossBusy && I.crossBusy[c.id] > 0))) { var sk = c.id + dir; stopAt[sk] = (stopAt[sk] || 0) + 1; xk = c.x - dir * (6.2 + (stopAt[sk] - 1) * 5.2); break; } }
-      if (q > 0 && (dir < 0 ? xk > 0 : xk < 0) && Math.abs(xk) > V.W / 2 + 6 && Math.abs(xk) < qEnd + 4) continue; var zl = rz + (dir > 0 ? 2.2 : -2.2); if (busX.some(function (bp) { return Math.abs(bp[0] - xk) < 9 && Math.abs(bp[1] - zl) < 1.8; })) continue; if (I.roadVeh.some(function (vp) { return Math.abs(vp[0] - xk) < 5.5 && Math.abs(vp[1] - zl) < 1.8; })) continue; I.roadVeh.push([xk, zl]); dmy.position.set(xk, 0, rz + (dir > 0 ? 2.2 : -2.2)); dmy.rotation.set(0, dir > 0 ? Math.PI / 2 : -Math.PI / 2, 0); dmy.updateMatrix(); traffic.forEach(function (m) { m.setMatrixAt(n, dmy.matrix); }); n++; }
+    var mode = Sim.F.roadMode ? Sim.F.roadMode() : "open", crs = Sim.crossings(ev); drawCrossAgents(S, crs, rz, clock); drawGuide(S);
+    FB.forEach(function (b) { I.roadVeh.push([b.x, b.z]); }); var flowN = Math.round(16 * (1 - Math.min(0.7, S.road.jam || 0)) * (mode === "filter" ? 0 : mode === "open" ? 1 : 0.55)); stepFlow(S, dt, ev, rz, crs, mode, flowN, V.W + 300);
+    flow.forEach(function (c) { if (!c.on || n >= TN) return; I.roadVeh.push([c.x, c.z]); dmy.position.set(c.x, 0, c.z); dmy.rotation.set(0, c.dir > 0 ? Math.PI / 2 : -Math.PI / 2, 0); dmy.updateMatrix(); traffic.forEach(function (m) { m.setMatrixAt(n, dmy.matrix); }); carCol(n, c.col); n++; });
+    for (var qc = 0; qc < q && qc < TN; qc++) carCol(qc, qc % I.CARCOL.length); traffic[0].instanceColor.needsUpdate = true;
     traffic.forEach(function (m) { m.count = n; m.instanceMatrix.needsUpdate = true; });
   }
-  function drawVehicles(S, clock, dl) {
+  function drawVehicles(S, clock, dl, dt) {
     var seen = {}, ev = S.ev, V = Sim.venue(ev), rz = Sim.roadZ(ev);
     (S.veh || []).forEach(function (v) { var p = vehPos(v, S); if (!p) return; seen["v" + v.id] = 1; var e = vmap["v" + v.id] || (vmap["v" + v.id] = vehMesh(v)); e.g.visible = true; e.g.position.set(p[0], 0, p[1]); var da = p[2] - e.g.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); e.g.rotation.y += e.seen ? da * 0.18 : da; e.seen = 1; var Lg = e.g.userData.lights; if (Lg) { var on = Math.floor(clock * 6) % 2; Lg[0].visible = !!on; Lg[1].visible = !on; e.g.userData.pl.color.setHex(on ? 0x3b82ff : 0xff3d52); } });
     // navettes : arrivée, arrêt portes ouvertes, départ ; plusieurs bus à quai se rangent l'un derrière l'autre
-    var hubB = Sim.hubOf(ev); if (hubB && S.lines) drawHubBuses(S, hubB, seen, clock, dl);
-    else if (S.lines) { var slots = {};
-      D.LINEK.forEach(function (k) { var ln = S.lines[k]; if (!ln) return; var stop = Sim.F.stopOf(k); if (!stop) return; ln.buses.forEach(function (bus) {
-        var near = bus.st === "stop" || (bus.st === "toSite" && bus.tArr - S.t < 2.2) || (bus.st === "toOrigin" && S.t - bus.tDep < 2.2); if (!near) return; (slots[stop.id] = slots[stop.id] || { stop: stop, list: [] }).list.push(bus); }); });
-      Object.keys(slots).forEach(function (sid) { var st = slots[sid], stop = st.stop, list = st.list.sort(function (a, b) { var ra = a.st === "stop" ? 0 : a.st === "toSite" ? 1 : 2, rb = b.st === "stop" ? 0 : b.st === "toSite" ? 1 : 2; return ra - rb || (a.tArr || 0) - (b.tArr || 0); }), off = 0;
-        list.forEach(function (bus, idx) { var side = bus.side || -1, B = D.BUS[bus.type], L = B.len * 0.55, rot = side < 0 ? Math.PI / 2 : -Math.PI / 2, slotX = stop.x + side * (off + L / 2 - 2), x, dz = rz - 2.9; off += L + 1.2;
-          if (bus.st === "toSite") { var f = clamp(1 - (bus.tArr - S.t) / 2.2, 0, 1), from = side * (V.W / 2 + 160); x = from + (slotX - from) * (1 - Math.pow(1 - f, 2)); }
-          else if (bus.st === "stop") x = slotX;
-          else { var f2 = clamp((S.t - bus.tDep) / 2.2, 0, 1), end = -side * (V.W / 2 + 160); x = slotX + (end - slotX) * f2 * f2; }
-          var key = "bus" + bus.id; seen[key] = 1; var e = vmap[key] || (vmap[key] = busMesh(bus.type)); e.g.visible = true; e.g.position.set(x, 0, dz); e.g.rotation.y = rot; e.door.visible = bus.st !== "stop"; e.hl.material.emissiveIntensity = dl < 0.5 ? 1.5 : 0; }); });
-    }
+    if (S.lines) drawBuses(S, seen, clock, dl, dt);
     Object.keys(vmap).forEach(function (k) { if (!seen[k]) { I.vehG.remove(vmap[k].g); I.disposeTree(vmap[k].g); delete vmap[k]; } });
   }
 
@@ -11422,20 +11459,20 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
       e.lb.visible = W.cam.dist < 120;
     });
   }
-  W.clearVehicles = function () { Object.keys(vmap).forEach(function (k) { I.vehG.remove(vmap[k].g); }); vmap = {}; };
+  W.clearVehicles = function () { clearBuses(); flow = []; Object.keys(vmap).forEach(function (k) { I.vehG.remove(vmap[k].g); }); vmap = {}; };
   W.clearDynamic = function () {
     if (endG) { I.overG.remove(endG); I.disposeTree(endG); endG = null; } endKey = ""; restoreTear(); if (fleetG) { I.vehG.remove(fleetG); I.disposeTree(fleetG); fleetG = null; }
     if (ovG) { I.overG.remove(ovG); I.disposeTree(ovG); ovG = null; } ovKey = ""; I.busTail = null;
     W.clearCars(); if (hubSG) { I.vehG.remove(hubSG); I.disposeTree(hubSG); hubSG = null; } hubSK = ""; if (evacRoadG) { I.vehG.remove(evacRoadG); I.disposeTree(evacRoadG); evacRoadG = null; }
     if (wearX) wearX.clearRect(0, 0, wearC.width, wearC.height); if (wearM) wearM.material.map.needsUpdate = true;
     // nouvelle partie : signaleurs, couloirs balisés et trajets mémorisés de l'ancienne partie
-    Object.keys(crossMap).forEach(function (id) { I.vehG.remove(crossMap[id].g); I.disposeTree(crossMap[id].g); }); crossMap = {}; if (guideG) { I.overG.remove(guideG); I.disposeTree(guideG); guideG = null; } guideKey = ""; vbus = {}; vPaths = {}; Object.keys(imap).forEach(function (id) { I.incG.remove(imap[id].g); I.disposeTree(imap[id].g); }); imap = {}; Object.keys(vmap).forEach(function (k) { I.vehG.remove(vmap[k].g); }); vmap = {}; Object.keys(umap).forEach(function (k) { I.unitsG.remove(umap[k].g); I.disposeTree(umap[k].g); }); umap = {}; Object.keys(pmap).forEach(function (k) { I.unitsG.remove(pmap[k].g); I.disposeTree(pmap[k].g); }); pmap = {}; Object.keys(barMeshes).forEach(function (id) { I.overG.remove(barMeshes[id]); }); barMeshes = {}; barVer = ""; I.hit = I.hit.filter(function (m) { return m.userData.type === "bld" || m.userData.type === "hall"; }); W.resetCrowd(); qVer = -1; };
+    Object.keys(crossMap).forEach(function (id) { I.vehG.remove(crossMap[id].g); I.disposeTree(crossMap[id].g); }); crossMap = {}; if (guideG) { I.overG.remove(guideG); I.disposeTree(guideG); guideG = null; } guideKey = ""; clearBuses(); flow = []; vPaths = {}; Object.keys(imap).forEach(function (id) { I.incG.remove(imap[id].g); I.disposeTree(imap[id].g); }); imap = {}; Object.keys(vmap).forEach(function (k) { I.vehG.remove(vmap[k].g); }); vmap = {}; Object.keys(umap).forEach(function (k) { I.unitsG.remove(umap[k].g); I.disposeTree(umap[k].g); }); umap = {}; Object.keys(pmap).forEach(function (k) { I.unitsG.remove(pmap[k].g); I.disposeTree(pmap[k].g); }); pmap = {}; Object.keys(barMeshes).forEach(function (id) { I.overG.remove(barMeshes[id]); }); barMeshes = {}; barVer = ""; I.hit = I.hit.filter(function (m) { return m.userData.type === "bld" || m.userData.type === "hall"; }); W.resetCrowd(); qVer = -1; };
 
   // ================================================================ image par image
   I.drawPeople = function (dt, S, ev, opt, dl, w) {
     var clock = I.clock;
     if (S.phase === "live") { crowdT += dt; if (crowdT > 0.5) { stampWear(S, crowdT); crowdT = 0; updateCrowdTargets(S); spawnWalkers(S); } }
-    moveCrowd(dt, S, clock); moveWalkers(dt, S); drawQueues(S, clock, dt); drawUnits(S, dt, clock); drawVehicles(S, clock, dl); drawRoad(S, dt, clock); drawEndOps(S, dt, clock); drawIncidents(S, clock, opt.selInc); drawBarriers(S); drawPersonas(S, dt, clock);
+    moveCrowd(dt, S, clock); moveWalkers(dt, S); drawQueues(S, clock, dt); drawUnits(S, dt, clock); drawVehicles(S, clock, dl, dt); drawRoad(S, dt, clock); drawEndOps(S, dt, clock); drawIncidents(S, clock, opt.selInc); drawBarriers(S); drawPersonas(S, dt, clock);
     if (S.fireworks && S.fireworks !== W._fwSeen) { W._fwSeen = S.fireworks; W.fireworks(16, 0, -20); }
   };
   W._upd = function (S) { updateCrowdTargets(S); };
