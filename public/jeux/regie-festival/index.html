@@ -526,7 +526,7 @@ h1,h2,h3,.rank,strong{font-variant-ligatures:no-common-ligatures}
         <ol>
           <li><b>Crée</b> ton événement : type, lieu, mois, jauge. Un plan de départ réaliste est posé pour toi.</li>
           <li><b>Prépare</b> : ajuste le site (touche la palette puis la carte, R pour pivoter), le line-up, les prix, l'équipe et le stock. Surveille le résultat prévu en bas du panneau.</li>
-          <li><b>Lance</b> et tiens la régie : touche un bar, une scène ou un incident pour agir ; la barre du bas ouvre chaque service. Les décisions importantes mettent le jeu en pause.</li>
+          <li><b>Lance</b> et tiens la régie : touche un bar, une scène ou un incident pour agir ; la barre du bas ouvre chaque service. Les décisions graves mettent le jeu en pause ; les autres attendent dans une carte, et l'équipe tranche si tu ne réponds pas.</li>
           <li>Caméra : glisser pour se déplacer, clic droit ou Maj pour tourner, molette ou pincer pour zoomer. Espace = pause.</li>
           <li>Ta réputation et ta trésorerie passent d'une édition à l'autre. Sous −250 k€, c'est la faillite.</li>
         </ol>
@@ -7959,7 +7959,7 @@ h1,h2,h3,.rank,strong{font-variant-ligatures:no-common-ligatures}
     });
   }
   L.stepOrders = stepOrders;
-  function DIFFS() { return Sim.DIFFS[S.ev.diff] || Sim.DIFFS.normal; }
+  function DIFFS() { var E = Sim.DIFFS[S.ev.diff] || Sim.DIFFS.normal; return Sim.paceDiff ? Sim.paceDiff(E) : E; }
   L.diff = DIFFS;
 
   // ================================================================ incidents (avec causes visibles)
@@ -7972,7 +7972,7 @@ h1,h2,h3,.rank,strong{font-variant-ligatures:no-common-ligatures}
     // repérage : immédiat sous caméra ou drone, sinon quelques minutes
     var cov = Sim.F && Sim.F.coverage ? Sim.F.coverage(inc.x, inc.z) : 0;
     if (type !== "power" && type !== "insp" && cov < 0.5) { inc.det = S.t + rnd(1, 4) * (1 - cov) * (S.staff.maraude > 0 && (type === "med" || type === "harass") ? 0.5 : 1); inc.until += inc.det - S.t; }
-    S.inc.push(inc); if (inc.det <= S.t) sfx("alarm"); return inc;
+    S.inc.push(inc); if (inc.det <= S.t) sfx(Sim.paceSnd ? Sim.paceSnd(inc) : "alarm"); return inc;
   }
   Sim.spawnInc = spawnInc; L.spawnInc = spawnInc; Sim.closeInc = function (i) { closeInc(i); };
   function closeInc(inc) { inc.done = true; if (inc.type === "fight" && S.bars[inc.bar] && S.bars[inc.bar].fight === inc.id) S.bars[inc.bar].fight = null; S.inc = S.inc.filter(function (x) { return x !== inc; }); }
@@ -8020,7 +8020,7 @@ h1,h2,h3,.rank,strong{font-variant-ligatures:no-common-ligatures}
       var risk = ev.match ? 0 : (outdoor && !cover && w.rain > 0.3 ? (w.rain - 0.2) * 0.012 : 0) + (ev.tech.changeover < 12 ? 0.004 : 0) + (st.db > 104 ? 0.003 : 0) + (ev.tech.soundcheck ? 0 : 0.003);
       if (risk > 0 && chance(risk * 0.6, gm)) { st.warn = (st.warn || 0) + 1; if (st.warn === 1) log("Grésillements dans la sono de " + stageName(id) + ".", "a", "Logistique"); if (st.warn >= 3) { st.out = true; st.warn = 0; S.stats.tech++; log("Coupure de son sur " + stageName(id) + (w.rain > 0.4 && !cover ? " : l'eau est entrée dans le matériel." : "."), "r", "Logistique"); banner("<b>Coupure de son</b> sur " + stageName(id) + ".", "red", 3500); } } });
     // aléas matériels : ils préviennent (CO2 qui baisse, larsen, batterie faible) et une équipe qui passe à temps les évite
-    var opn = !S.closing && S.pop.inside > 300, hrs = gm / 60;
+    var opn = !S.closing && S.pop.inside > 300 && !(Sim.paceHold && Sim.paceHold()), hrs = gm / 60;
     var techF = 1 - 0.15 * Sim.chefLv("tech");
     if (opn && chance(0.3 * hrs / E.ev * techF, 1)) { var cb = Object.keys(S.bars).filter(function (id) { var b = S.bars[id]; return !b.closed && !b.broken && !b.pre && D.BT[Sim.find(ev, id).k].taps > 0; }); if (cb.length) { var bid = pick(cb); S.bars[bid].pre = t + rnd(5, 12); S.bars[bid].preWhy = pick(["la bouteille de CO2 se vide", "un joint de tireuse fuit", "le refroidisseur givre"]); log(capF(barName(bid)) + " : " + S.bars[bid].preWhy + ".", "a", "Logistique"); } }
     Object.keys(S.bars).forEach(function (id) { var b = S.bars[id]; if (b.pre && t >= b.pre) { b.pre = 0; if (!b.broken) { b.broken = true; S.stats.tech++; log("Tireuse en panne à " + barName(id) + " : " + (b.preWhy || "panne") + ", personne n'est passé à temps.", "r", "Logistique"); } } });
@@ -8034,6 +8034,7 @@ h1,h2,h3,.rank,strong{font-variant-ligatures:no-common-ligatures}
   L.technical = technical;
   // sécurité : liée à l'alcool, l'attente, la densité, la chaleur, la lumière et la surveillance
   function security(gm, w) {
+    if (Sim.paceHold && Sim.paceHold()) return;
     var t = S.t, ev = S.ev, E = DIFFS(), inside = S.pop.inside, open = !S.closing && !S.evac, k = inside / 10000;
     if (!open || inside < 300) return;
     var SE = D.SEARCH[ev.search], AC = Sim.accCfg(ev), drugs = (1 - SE.catch * 0.6) * (AC.drugCheck ? 0.8 : 1) * (1 - Math.min(0.3, (S.staff.polCyno || 0) * 0.05)), alc = alcohol(t);
@@ -8075,7 +8076,7 @@ h1,h2,h3,.rank,strong{font-variant-ligatures:no-common-ligatures}
     var t = S.t;
     S.inc.slice().forEach(function (inc) {
       if (inc.det > t) return;
-      if (!inc.seen) { inc.seen = true; if (inc.det > inc.t0) sfx("alarm"); }
+      if (!inc.seen) { inc.seen = true; if (inc.det > inc.t0) sfx(Sim.paceSnd ? Sim.paceSnd(inc) : "alarm"); }
       if (inc.type === "power") { if (inc.grid && t >= S.gridT + 20) { S.gridDown = false; closeInc(inc); log("Le courant est revenu sur le site.", "g", "Logistique"); }
         var dur = t - inc.t0; if (dur > 8) { Object.keys(S.stages).forEach(function (id) { var b = Sim.find(S.ev, id); if (!Sim.powered(b) && S.stages[id].crowd > 1200) { S.stages[id].panic = (S.stages[id].panic || 0) + 1; } }); } return; }
       if (inc.type === "insp") return;
@@ -8139,15 +8140,16 @@ h1,h2,h3,.rank,strong{font-variant-ligatures:no-common-ligatures}
   var NO_MATCH = { delay: 1, overrun: 1, headliner: 1, noise: 1, r_rider: 1, r_encore: 1, r_sick: 1, r_climber: 1, r_guest: 1, r_rave: 1, r_critic: 1, r_merch: 1, r_heatwave: 1, r_proposal: 1 }, NO_DIR = { headliner: 1, r_rider: 1, r_sick: 1 };
   function decision(kind, data) {
     if (S.ev.match && NO_MATCH[kind] || S.ev.dir && NO_DIR[kind]) return;
+    if (Sim.paceDec && Sim.paceDec(kind, data)) return;
     var d = { id: ++S.decN, kind: kind, t: S.t, data: data || {} };
     var M = DEC[kind]; if (!M) return; var spec = M.make(d); if (!spec) return;
-    d.title = spec.title; d.text = spec.text; d.opts = spec.opts; S.dec.push(d); sfx("alarm");
+    d.title = spec.title; d.text = spec.text; d.opts = spec.opts; S.dec.push(d); if (!Sim.paceSoft || !Sim.paceSoft(d)) sfx("alarm");
     if (Sim.onDecision) Sim.onDecision(d);
   }
   Sim.decision = decision; L.decision = decision;
   // une décision laissée sans réponse finit par se régler toute seule… mal
   var NO_ROT = { endAlert: 1, threat: 1 };
-  function decRot() { var E = DIFFS(); if (!E.rot) return; S.dec.slice().forEach(function (d) { if (NO_ROT[d.kind] || S.t - d.t < E.rot) return; var i = -1; d.opts.forEach(function (o, k) { if (i < 0 && /ignor|refus|pas de|rien|laisser|non merci|attendre|continuer/i.test(o.l)) i = k; }); if (i < 0) { i = d.opts.length - 1; while (i > 0 && /annul|évacu/i.test(d.opts[i].l)) i--; }
+  function decRot() { if (Sim.paceRot && Sim.paceRot()) return; var E = DIFFS(); if (!E.rot) return; S.dec.slice().forEach(function (d) { if (NO_ROT[d.kind] || S.t - d.t < E.rot) return; var i = -1; d.opts.forEach(function (o, k) { if (i < 0 && /ignor|refus|pas de|rien|laisser|non merci|attendre|continuer/i.test(o.l)) i = k; }); if (i < 0) { i = d.opts.length - 1; while (i > 0 && /annul|évacu/i.test(d.opts[i].l)) i--; }
     var q = Sim.log; Sim.decide(d.id, i); S.sat -= 3; log("Sans réponse de la régie depuis " + Math.round(S.t - d.t) + " min : « " + d.title + " » s'est réglé par défaut (" + d.opts[i].l.toLowerCase() + ").", "r", "Régie"); }); }
   Sim.decide = function (id, i) {
     var d = S.dec.filter(function (x) { return x.id === id; })[0]; if (!d) return; S.dec = S.dec.filter(function (x) { return x !== d; });
@@ -8268,7 +8270,7 @@ h1,h2,h3,.rank,strong{font-variant-ligatures:no-common-ligatures}
       if (s.day !== S.day) return; var ss = S.sets[s.id], a = Sim.artist(ev, s.art), st = s.start + ss.delay, en = st + a.set + (ss.extra || 0);
       if (ss.st === "wait" && !ss.asked && t >= s.start - 45) { ss.asked = true; var p = (1 - a.rel) * 0.35 * (back ? 0.8 : 1.6) * (S.staff.welcome < 2 ? 1.3 : 1) * H.late * R.late * (S.road.jam > 0.6 ? 1.3 : 1); if (Math.random() < p) { var why = R.late > 1 ? "il est venu par ses propres moyens et cherche l'entrée artistes" : H.late > 1 ? "son hôtel est loin du site" : S.road.jam > 0.6 ? "son van est bloqué dans les bouchons" : "son avion a du retard"; decision("delay", { set: s.id, min: Math.round(rnd(15, 45) / 5) * 5, why: why }); } else if (R.cost > 0) callVehicle("van", 0, 0, 5, {}); }
       if (ss.st === "wait" && t >= st) { ss.st = "live"; if (ev.match) { banner("<b>" + (a.id === "m1" ? "Coup d'envoi" : "Reprise") + "</b> " + Sim.scoreTxt(S) + ".", "ice", 3500); log(a.id === "m1" ? "Coup d'envoi." : "La seconde mi-temps commence.", "i", "Match"); } else if (a.pop >= 60) { banner("<b>" + a.n + "</b> monte sur " + stageName(s.stage) + ".", "ice", 3500); log(a.n + " monte sur " + stageName(s.stage) + ".", "i", "Artistes"); } if (Sim.onSet) Sim.onSet(s); if (a.pop >= 65 && S.sat > 72 && Math.random() < 0.35) ss.encore = true; }
-      if (ss.st === "live" && ss.encore && !ss.ovAsked && t >= en - 3) { ss.ovAsked = true; decision("overrun", { set: s.id }); }
+      if (ss.st === "live" && ss.encore && !ss.ovAsked && t >= en - (Sim.calm && Sim.calm() ? 12 : 3)) { ss.ovAsked = true; decision("overrun", { set: s.id }); }
       if (ss.st === "live" && t >= en) { ss.st = "done"; if (S.stages[s.stage]) S.stages[s.stage].endT = t; if (S.curfew && t > S.curfew + 10 && !S.warned.curfewFine) { S.warned.curfewFine = 1; S.money.fines -= 8000; log("Dépassement de l'heure limite : 8 000 € d'amende.", "r", "Régie"); } }
     });
   }
@@ -8301,9 +8303,9 @@ h1,h2,h3,.rank,strong{font-variant-ligatures:no-common-ligatures}
     { ch: "Logistique", who: "Food trucks", txt: function () { return "Régie, deux food trucks demandent à rester ouverts une heure de plus que prévu."; }, opts: [["Oui", function () { S.sat += 0.5; S.money.food = (S.money.food || 0) + 300; }], ["Non, on respecte l'horaire", function () { }]] },
     { ch: "Transports", who: "Agent de circulation", txt: function () { return "Régie, des voitures se garent sur le bas-côté de la route d'accès. On fait enlever ?"; }, opts: [["Fourrière (la police s'en charge)", function () { S.riv = Math.min(100, (S.riv || 60) + 3); S.sat -= 0.5; }], ["Laisser", function () { S.riv = Math.max(0, (S.riv || 60) - 4); }]] }];
   function callStep() {
-    if (S.evac || S.closing) return;
-    if (S.call && S.t >= S.call.until) { var c0 = S.call; S.call = null; log("Pas de réponse de la régie à " + c0.who.toLowerCase() + " : l'équipe improvise.", "a", c0.ch); CALLS[c0.i].opts[CALLS[c0.i].opts.length - 1][1](); return; }
-    if (!S.call && S.t >= (S.next.call || S.ev.open * 60 + 40)) { S.next.call = S.t + rnd(25, 55); var usedC = S.callUsed || (S.callUsed = {}), freeC = CALLS.map(function (x, j) { return j; }).filter(function (j) { return !usedC[j]; }); if (!freeC.length) { S.callUsed = usedC = {}; freeC = CALLS.map(function (x, j) { return j; }); } var i = pick(freeC), c = CALLS[i]; usedC[i] = 1; S.call = { i: i, ch: c.ch, who: c.who, txt: c.txt(), opts: c.opts.map(function (o) { return o[0]; }), until: S.t + 4 }; sfx("decision"); log("📻 " + c.who + " appelle la régie.", "v", c.ch); }
+    if (S.evac || S.closing) return; var PC = Sim.paceCall ? Sim.paceCall() : { gap: 1, wait: 4 };
+    if (S.call && S.t >= S.call.until) { var c0 = S.call; S.call = null; log("Pas de réponse de la régie à " + c0.who.toLowerCase() + " : l'équipe improvise.", "a", c0.ch); CALLS[c0.i].opts[PC.gap > 1 ? 0 : CALLS[c0.i].opts.length - 1][1](); return; }
+    if (!S.call && !PC.busy && S.t >= (S.next.call || S.ev.open * 60 + 40)) { S.next.call = S.t + rnd(25, 55) * PC.gap; var usedC = S.callUsed || (S.callUsed = {}), freeC = CALLS.map(function (x, j) { return j; }).filter(function (j) { return !usedC[j]; }); if (!freeC.length) { S.callUsed = usedC = {}; freeC = CALLS.map(function (x, j) { return j; }); } var i = pick(freeC), c = CALLS[i]; usedC[i] = 1; S.call = { i: i, ch: c.ch, who: c.who, txt: c.txt(), opts: c.opts.map(function (o) { return o[0]; }), until: S.t + PC.wait }; sfx("decision"); log("📻 " + c.who + " appelle la régie.", "v", c.ch); }
   }
   Sim.answerCall = function (k) { var c = S.call; if (!c) return; S.call = null; CALLS[c.i].opts[k][1](); log("📻 Réponse à " + c.who.toLowerCase() + " : " + c.opts[k] + ".", "i", c.ch); };
   // ================================================================ objectifs en cours de soirée
@@ -12375,7 +12377,7 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
 
   // ================================================================ création : scénario, type, lieu (ou lieu dessiné), date, jauge
   var wz = null;
-  U.wizard = function () { D.SCENARIOS = D.SCENARIOS.filter(function (x) { return x.k !== "gen"; }); D.SCENARIOS.splice(1, 0, D.genScenario()); U.mode = "wiz"; hideAll(); $("wiz").hidden = false; wz = { sc: "free", type: "open", venue: "parc", name: "", month: 6, days: 1, open: 14, close: 26, cap: 18000, realMin: 30, diff: "normal", custom: null, step: 0 }; applyType("open"); drawWiz(); };
+  U.wizard = function () { D.SCENARIOS = D.SCENARIOS.filter(function (x) { return x.k !== "gen"; }); D.SCENARIOS.splice(1, 0, D.genScenario()); U.mode = "wiz"; hideAll(); $("wiz").hidden = false; wz = { sc: "free", type: "open", venue: "parc", name: "", month: 6, days: 1, open: 14, close: 26, cap: 18000, realMin: 30, diff: "normal", pace: Sim.pacePref(), custom: null, step: 0 }; applyType("open"); drawWiz(); };
   function applyType(t) { var T = D.TYPES[t]; wz.type = t; wz.venue = T.venue; wz.days = T.days; wz.open = T.open; wz.close = T.close; wz.cap = T.cap; wz.month = T.month != null ? T.month : t === "indoor" ? 11 : t === "urban" ? 5 : 6; wz.custom = null; }
   function applyScenario(k) { var sc = D.SCENARIOS.filter(function (x) { return x.k === k; })[0]; wz.sc = k; if (sc.type) applyType(sc.type); if (sc.venue) wz.venue = sc.venue; if (sc.month != null) wz.month = sc.month; if (sc.cap) wz.cap = sc.cap; }
   function drawWiz() {
@@ -12405,13 +12407,14 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
     U.seg(c, [[15, "15 min"], [30, "30 min"], [45, "45 min"], [60, "1 heure"]], function () { return wz.realMin; }, function (v) { wz.realMin = v; }, L);
     mk(c, "h3", null, "Difficulté");
     U.seg(c, [["easy", "Découverte", "l'équipe gère presque tout"], ["normal", "Normal", "l'auto ne suffit pas"], ["hard", "Expert", "tout repose sur toi"]], function () { return wz.diff; }, function (v) { wz.diff = v; }, L);
+    mk(c, "h3", null, "Rythme de la soirée"); U.paceSeg(c, function () { return wz.pace; }, function (v) { wz.pace = v; }, L);
     var bt = mk(af, "div", "row2"), back = mk(bt, "button", "go ghost", "Retour"), go = mk(bt, "button", "go", !wz.custom && D.VENUES[wz.venue].stad ? "Préparer le concert" : "Construire le site");
     back.onclick = showMenu; go.onclick = createEvent;
   }
   function createEvent() {
     var profile = U.profile, sc = D.SCENARIOS.filter(function (x) { return x.k === wz.sc; })[0];
     if (sc.cash != null || sc.rep != null) { profile.cash = sc.cash != null ? sc.cash : profile.cash; profile.rep = sc.rep != null ? sc.rep : profile.rep; Sim.saveProfile(profile); }
-    var ev = Sim.defaultEvent(wz.type, profile); ev.name = (wz.name || "").trim() || defaultName(wz); ev.venue = wz.venue; ev.month = wz.month; ev.days = wz.days; ev.open = wz.open; ev.close = wz.close; ev.cap = wz.cap; ev.realMin = wz.realMin; ev.diff = wz.diff; ev.ground = prefGround(); ev.scenario = wz.sc; if (wz.sc === "gen") ev.scenDef = JSON.parse(JSON.stringify(sc));
+    var ev = Sim.defaultEvent(wz.type, profile); ev.name = (wz.name || "").trim() || defaultName(wz); ev.venue = wz.venue; ev.month = wz.month; ev.days = wz.days; ev.open = wz.open; ev.close = wz.close; ev.cap = wz.cap; ev.realMin = wz.realMin; ev.diff = wz.diff; ev.pace = wz.pace; ev.ground = prefGround(); ev.scenario = wz.sc; if (wz.sc === "gen") ev.scenDef = JSON.parse(JSON.stringify(sc));
     if (wz.custom) { ev.custom = JSON.parse(JSON.stringify(wz.custom)); ev.venue = "parc"; }
     ev.tr.last = ev.close + 1;
     D.PRODUCTS.forEach(function (p) { ev.on[p.k] = p.k !== "hot" || D.CLIMATE.t[ev.month] < 12; });
@@ -12747,7 +12750,7 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
 
   // ================================================================ décisions, fin de journée, fin d'événement
   function showDecision() {
-    var S = Sim.get(); if (!S || !S.dec.length || U.mode !== "live") return; if (U.pressed()) { setTimeout(showDecision, 200); return; } var d = S.dec[0], shown = Date.now();
+    var S = Sim.get(); if (!S || !S.dec.length || U.mode !== "live") return; if (U.pressed()) { setTimeout(showDecision, 200); return; } var d = S.dec.filter(function (x) { return !Sim.paceSoft || !Sim.paceSoft(x); })[0], shown = Date.now(); if (!d) return;
     if (U.ev.autoPause !== false) S.paused = true;
     $("decK").textContent = "Décision · " + hm(d.t); $("decT").textContent = d.title; $("decP").textContent = d.text; var o = $("decO"); o.textContent = "";
     d.opts.forEach(function (op, i) { var b = mk(o, "button"); mk(b, "b", null, op.l); if (op.s) mk(b, "span", null, op.s); b.onclick = function () { if (Date.now() - shown < 350) return; Sim.decide(d.id, i); $("decision").hidden = true; S.paused = false; if (d.kind === "fireBig" && i === 0) { A.siren(true); U.openSheet("evac"); } U.refresh(true); if (S.dec.length) setTimeout(showDecision, 300); }; });
@@ -13115,7 +13118,7 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
     note(body, "Les bénévoles ne coûtent qu'un repas et un t-shirt, mais ils sont moins efficaces et peu formés : à garder sous le tiers de l'équipe.");
     U.line(body, "Bénévoles", function () { return money(Sim.volCost(e)) + " au total"; }, function () { return e.vol.n; }, function (d) { e.vol.n = clamp(e.vol.n + d * 10, 0, 600); }, String, 0, 600, L());
     U.tline(body, "Repas fournis", "bénévoles plus motivés", function (v) { return v ? "Oui" : "Non"; }, function () { return !!e.vol.meals; }, function (v) { e.vol.meals = v; }, L());
-    U.tline(body, "Pause automatique sur les décisions", "le jeu s'arrête quand une décision importante arrive", function (v) { return v ? "Oui" : "Non"; }, function () { return e.autoPause; }, function (v) { e.autoPause = v; }, L());
+    U.tline(body, "Pause automatique sur les décisions", "le jeu s'arrête quand une décision grave arrive, ou à chaque décision en rythme soutenu", function (v) { return v ? "Oui" : "Non"; }, function () { return e.autoPause; }, function (v) { e.autoPause = v; }, L());
   };
 
   // ================================================================ plan d'évacuation (préparé avec la commission de sécurité)
@@ -18050,6 +18053,108 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
   var fr = W.frame; W.frame = function (dt, S, ev, opt) { var live = S && S.phase === "live" && fest(S.ev), i;
     if (arms && arms.l.length && fest(S && S.phase ? S.ev : ev || I.curEv)) arms.l.forEach(function (m) { var dn = live && Sim.tramNear(m.userData.cx), t = dn ? 0 : 1.35, d = t - m.rotation.z; if (Math.abs(d) > 0.002) m.rotation.z += Math.sign(d) * Math.min(Math.abs(d), Math.min(dt || 0.016, 0.1) * 1.6); });
     var on = live && S.pvPar != null && S.t - S.pvPar < 40 && S.t >= S.pvPar; if (on && !par) par = parade(); if (par) { par.visible = on; if (on) { var p = parP(S.ev), len = p.len, s0 = Math.min(1, (S.t - S.pvPar) / 26) * (len - 2), ck = I.clock || 0, mv = s0 < len - 2.1; par.userData.A.forEach(function (a) { var s = Math.max(0, s0 - a[1]), u = Math.min(23.99, s / len * 24), i = Math.floor(u), q = p.pts[i], r = p.pts[i + 1], f = u - i, dx = r[0] - q[0], dz = r[1] - q[1], l = Math.hypot(dx, dz) || 1, m = a[0]; m.visible = s0 >= a[1]; m.position.set(q[0] + dx * f - dz / l * a[2], a[3] ? 0.12 * Math.abs(Math.sin(ck * 2.4 + a[1])) : 0, q[1] + dz * f + dx / l * a[2]); m.rotation.y = Math.atan2(dx, dz) + (a[3] ? 0.35 * Math.sin(ck * 1.6 + a[1]) : 0); if (a[3]) m.rotation.z = 0.07 * Math.sin(ck * 2.4 + a[1]); else m.userData.legs.forEach(function (g2, j) { g2.rotation.x = mv ? Math.sin(ck * 6 + a[1] + j * PI) * 0.45 : 0; }); }); } } return fr.call(W, dt, S, ev, opt); };
+})();
+</script>
+<script>
+/* Régie Festival : le rythme du direct. En « Détendu », les ennuis se suivent au lieu de tomber ensemble, l'équipe règle le courant,
+   et seules les décisions graves arrêtent la soirée ; les autres attendent dans une carte. « Soutenu » garde le direct d'avant. */
+(function () {
+  "use strict";
+  var RF = window.RF, Sim = RF.Sim, U = RF.U, A = RF.A, mk = U.mk, $ = function (i) { return document.getElementById(i); };
+  // décisions courantes, avec la réponse que l'équipe choisit si on lui laisse la main ; tout le reste met en pause
+  var SOFT = { fouAl: 0, delay: 0, overrun: 1, heat: 1, noise: 0, supplier: 0, full: 0, jam: 0, lastbus: 0, media: 0, riv: 1, tear: 0, x_boo: 0, x_team: 1,
+    r_minister: 1, r_strike: 0, r_wasps: 0, r_drone: 0, r_proposal: 0, r_influencer: 1, r_dog: 0, r_gridcut: 0, r_pipe: 0, r_rave: 0, r_guest: 0, r_merch: 0, r_critic: 0, r_fakeStaff: 0, r_heatwave: 0, r_rider: 1, r_encore: 1, r_sponsorOffer: 1, r_climber: 1, r_ecocup: 0, r_sick: 0, r_network: 0 };
+  // liées à une heure précise : elles n'attendent pas leur tour
+  var NOW = { fouAl: 1, delay: 1, overrun: 1, supplier: 1, full: 1, tear: 1, x_team: 1, lastbus: 1 };
+  var OPTS = [["calm", "Détendu", "peu de problèmes à la fois, l'équipe gère le courant"], ["full", "Soutenu", "tout peut arriver en même temps, chaque décision met en pause"]];
+  function pref() { try { return localStorage.getItem("rf_pace") || "calm"; } catch (e) { return "calm"; } }
+  function calm() { var S = Sim.get(); return !!S && S.ev.pace !== "full"; }
+  function st() { var S = Sim.get(); return S.det || (S.det = { q: [], lastDec: -99, nxInc: 0, rep: null }); }
+  function openInc(S) { return S.inc.filter(function (i) { return i.type !== "insp" && !i.secured; }).length; }
+  Sim.pacePref = pref; Sim.calm = calm;
+
+  // ---------------------------------------------------------------- moins de problèmes en même temps
+  // appelé avant tout tirage d'incident : deux en cours au plus, puis un temps pour souffler
+  Sim.paceHold = function () {
+    if (!calm()) return false; var S = Sim.get(), d = st(), n = openInc(S);
+    if (n > (d.n || 0)) d.nxInc = S.t + 6 + Math.random() * 8;
+    d.n = n; return n >= 2 || S.t < d.nxInc || S.dec.some(function (x) { return !soft(x); });
+  };
+  Sim.paceSnd = function (inc) { return calm() && !Sim.graveInc(inc) ? "tap" : "alarm"; };
+
+  // ---------------------------------------------------------------- une équipe plus autonome
+  var made = {};
+  Sim.paceDiff = function (E) { if (!calm()) return E; if (!made[E.n]) { made[E.n] = Object.assign({}, E, { aDelay: E.aDelay * 0.6, aMiss: E.aMiss * 0.3 }); } return made[E.n]; };
+  Sim.paceCall = function () { var S = Sim.get(); return calm() ? { gap: 1.9, wait: 12, busy: S.dec.length > 0 || S.t < st().lastDec + 6 } : { gap: 1, wait: 4, busy: false }; };
+
+  // ---------------------------------------------------------------- décisions courantes : une par une, sans pause
+  function soft(d) { return calm() && SOFT[d.kind] !== undefined; }
+  Sim.paceSoft = soft;
+  var letIn = false;
+  Sim.paceDec = function (kind, data) { if (letIn || !calm() || SOFT[kind] === undefined || NOW[kind]) return false; st().q.push({ k: kind, d: data || {} }); return true; };
+  function limit(d) {
+    var S = Sim.get(), m = d.kind === "full" ? 12 : 30, id = d.data && d.data.set, s = id && S.ev.lineup.filter(function (x) { return x.id === id; })[0], ss = s && S.sets[id];
+    if (d.kind === "supplier") m = 24;
+    if (s && ss) { var at = s.start + ss.delay, end = at + Sim.artist(S.ev, s.art).set + (ss.extra || 0); m = Math.min(m, Math.max(2, (ss.st === "live" ? end : at) - d.t - 2)); }
+    return m;
+  }
+  function pickOf(d) { return Math.min(SOFT[d.kind], d.opts.length - 1); }
+  function team(d) { var S = Sim.get(), i = pickOf(d), l = d.opts[i].l; Sim.decide(d.id, i); if (S.det) S.det.own = (S.det.own || 0) + 1; Sim.log("L'équipe a tranché : « " + d.title + " », " + l.toLowerCase() + ".", "i", "Régie"); }
+  // vrai en « Détendu » : remplace le règlement d'office, qui choisissait la pire réponse
+  Sim.paceRot = function () {
+    if (!calm()) return false; var S = Sim.get();
+    S.dec.slice().forEach(function (d) { if (!soft(d) || d.kind === "tear") return; if (d.lim == null) d.lim = limit(d); var late = S.t - d.t - d.lim; if (late < 0) return;
+      // en vitesse rapide, on laisse au moins 25 secondes réelles pour lire, sauf quand l'horaire presse
+      if (d.lim >= 30 && d.ui && Date.now() - d.ui < 25000 && late < 60) return; team(d); });
+    return true;
+  };
+  function release() {
+    var S = Sim.get(), d = st(); if (S.dec.some(soft)) d.lastDec = S.t;
+    if (!d.q.length) return; if (!calm()) { flush(); return; }
+    if (S.closing) { d.q = []; return; } if (S.evac || S.dec.length || S.call || S.t < d.lastDec + 10) return;
+    ask(d.q.shift());
+  }
+  function ask(x) { var M = Sim.DEC[x.k]; if (!M || M.ok && !M.ok()) return; letIn = true; try { Sim.decision(x.k, x.d); } finally { letIn = false; } }
+  function flush() { var q = st().q.splice(0); q.forEach(ask); }
+  // un point par heure dans la radio, pour voir ce que l'équipe a fait sans toi
+  function report() {
+    var S = Sim.get(), d = st(), T = S.stats, now = { m: T.medOk, f: T.fightOk, i: T.intrOk, t: S.t, day: S.day }; if (!d.rep || d.rep.day !== S.day) { d.rep = now; return; } if (S.t - d.rep.t < 60) return;
+    var o = [[now.m - d.rep.m, "malaise soigné", "malaises soignés"], [now.f - d.rep.f, "bagarre calmée", "bagarres calmées"], [now.i - d.rep.i, "intrusion stoppée", "intrusions stoppées"]].filter(function (x) { return x[0] > 0; }).map(function (x) { return x[0] + " " + x[x[0] > 1 ? 2 : 1]; });
+    d.rep = now; if (o.length && !S.evac && !S.closing) Sim.log("Point de l'équipe sur la dernière heure : " + o.join(", ") + ".", "g", "Régie");
+  }
+  var step = Sim.step; Sim.step = function () { var r = step.apply(Sim, arguments), S = Sim.get(); if (S && S.phase === "live" && !S.paused) { release(); if (calm()) report(); } return r; };
+  var nd = Sim.nextDay; Sim.nextDay = function () { var S = Sim.get(); if (S) S.det = null; return nd.apply(Sim, arguments); };
+
+  // ---------------------------------------------------------------- la carte
+  var css = document.createElement("style"); css.textContent = "#cdec{border-left:5px solid var(--beer);max-height:min(60vh,520px);overflow:auto}#cdec .ch{color:var(--fg)}#cdec .opts{display:flex;flex-direction:column;gap:6px}#cdec .opts button{min-height:40px;text-align:left;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--fg);padding:7px 11px;font:600 14px/1.3 var(--body);cursor:pointer}#cdec .opts button:hover{border-color:var(--lime);background:var(--sel)}#cdec .opts span{display:block;font-weight:500;color:var(--mut);font-size:13px}#cdec .opts .eq{background:none;border-style:dashed}#cdec .meter{height:4px;margin:10px 0 5px}#cdec .meter i{background:var(--beer)}#cdec small{color:var(--mut);font-size:13px}";
+  document.head.appendChild(css);
+  var box = document.createElement("div"); box.className = "call"; box.id = "cdec"; box.hidden = true; box.setAttribute("role", "region"); box.setAttribute("aria-label", "Décision en attente"); $("call").parentNode.insertBefore(box, $("call"));
+  var key = null, bar = null, left = null;
+  function hide() { box.hidden = true; key = null; }
+  function answer(d, f) { return function () { if (Date.now() - d.ui < 300) return; A.sfx("tap"); f(d); hide(); U.refresh(true); }; }
+  function paint(d) {
+    box.textContent = ""; d.ui = Date.now(); if (d.lim == null) d.lim = limit(d);
+    mk(box, "div", "ch", d.title); mk(box, "p", null, d.text); var o = mk(box, "div", "opts");
+    d.opts.forEach(function (op, i) { var b = mk(o, "button", null, op.l); b.type = "button"; if (op.s) mk(b, "span", null, op.s); b.onclick = answer(d, function () { Sim.decide(d.id, i); }); });
+    bar = left = null; if (d.kind === "tear") return;
+    var e = mk(o, "button", "eq", "Laisser l'équipe choisir"); e.type = "button"; mk(e, "span", null, "elle ferait : " + d.opts[pickOf(d)].l.toLowerCase()); e.onclick = answer(d, team);
+    var m = mk(box, "div", "meter"); bar = mk(m, "i"); left = mk(box, "small");
+  }
+  function draw() {
+    var S = Sim.get(), d = S && U.mode === "live" && S.phase === "live" ? S.dec.filter(soft)[0] : null; if (!d || !$("decision").hidden) { if (!box.hidden) hide(); return; }
+    var k = S.day + "." + d.id; if (k !== key) { if (U.pressed && U.pressed()) return; paint(d); key = k; A.sfx("decision"); }
+    box.hidden = false; if (bar) { var r = Math.max(0, d.lim - (S.t - d.t)); bar.style.width = Math.round(100 * r / d.lim) + "%"; left.textContent = r > 0 ? "La soirée continue. Sans réponse, l'équipe s'en charge dans " + Math.ceil(r) + " min." : "L'équipe va s'en charger."; }
+    var w = [$("call"), $("ordbar"), $("panel")].filter(function (e) { return e && !e.hidden && e.offsetHeight; })[0], y = w ? window.innerHeight - w.getBoundingClientRect().top + 10 : 0; box.style.bottom = y ? Math.round(y) + "px" : "";
+  }
+  var rf = U.refresh; U.refresh = function (f) { rf(f); draw(); };
+  var ha = U.hideAll; U.hideAll = function () { ha(); hide(); };
+
+  // ---------------------------------------------------------------- le réglage : création, préparation, direct
+  U.paceSeg = function (c, get, set, L) { U.seg(c, OPTS, get, function (v) { try { localStorage.setItem("rf_pace", v); } catch (e) {} set(v); }, L); };
+  function evPace() { return U.ev.pace === "full" ? "full" : "calm"; }
+  var pe = U.PREP.equipe; U.PREP.equipe = function (body) { mk(body, "h3", null, "Rythme de la soirée"); U.paceSeg(body, evPace, function (v) { U.ev.pace = v; }, U.PU); pe(body); };
+  var le = U.LIVE.equipe; U.LIVE.equipe = function (body, sub, L, S) {
+    mk(body, "h3", null, "Rythme de la soirée"); U.paceSeg(body, evPace, function (v) { if (evPace() === v) return; S.ev.pace = U.ev.pace = v; if (v === "full") { hide(); flush(); if (S.dec.length) U.showDecision(); } }, L); le(body, sub, L, S); };
 })();
 </script>
 <script>RF.U.boot();</script>
