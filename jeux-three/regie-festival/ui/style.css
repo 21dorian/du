@@ -175,3 +175,6 @@ input[type=range]{accent-color:var(--lime)}
 .side:not(#jour):not(#chan){bottom:auto;max-height:calc(100% - 212px)}.selB .srow:first-child .top{display:none}
 body[data-mode=jour]{--side:calc(var(--sw) + 16px)}body[data-mode=jour] .camctl{top:auto!important;right:calc(var(--side) + 12px)!important;bottom:24px!important}
 @media(min-width:2200px) and (min-height:1200px){.mleft,.pass,#wizCard.wz>*{zoom:1.25}#wizCard.wz{max-width:1560px;height:min(1060px,100%)}.wbody{height:0}}
+.bati{left:calc((100% - var(--side))/2);translate:-50% 0;top:138px;bottom:auto;border-radius:12px;font:400 17px/1.1 var(--display);z-index:6}
+body[data-mode=hq] .bati{display:none}
+#tray{max-width:min(1360px,calc(100% - var(--side) - 24px))}

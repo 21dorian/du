@@ -12,7 +12,7 @@ lieux = {f[5:-5]: uri(f, "image/webp") for f in sorted(os.listdir(ICI)) if f.sta
 donnees = "window.RFUI={icons:%s,mini:%s,lieux:%s};" % (lire("icones.json"), lire("miniatures.json"), json.dumps(lieux))
 css = lire("style.css").replace("@@POLICE@@", uri("LilitaOne.woff2", "font/woff2")).replace("@@MINI@@", uri("miniatures.webp", "image/webp"))
 bloc = DEB + "<style>" + css + "</style>\n<script>" + donnees + "</script>\n<script>\n" + lire("ui.js") + "</script>\n" + FIN
-fin = "<script>RF.U.boot();</script>"
+fin = "<script>RF.U.guardBuild(); RF.U.boot();</script>"
 assert s.count(fin) == 1
 s = s.replace(fin, bloc + fin)
 open(JEU, "w", encoding="utf-8").write(s)
