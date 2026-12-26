@@ -12377,7 +12377,7 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
 
   // ================================================================ création : scénario, type, lieu (ou lieu dessiné), date, jauge
   var wz = null;
-  U.wizard = function () { D.SCENARIOS = D.SCENARIOS.filter(function (x) { return x.k !== "gen"; }); D.SCENARIOS.splice(1, 0, D.genScenario()); U.mode = "wiz"; hideAll(); $("wiz").hidden = false; wz = { sc: "free", type: "open", venue: "parc", name: "", month: 6, days: 1, open: 14, close: 26, cap: 18000, realMin: 30, diff: "normal", pace: Sim.pacePref(), custom: null, step: 0 }; applyType("open"); drawWiz(); };
+  U.wizard = function () { D.SCENARIOS = D.SCENARIOS.filter(function (x) { return x.k !== "gen"; }); D.SCENARIOS.splice(1, 0, D.genScenario()); U.mode = "wiz"; hideAll(); $("wiz").hidden = false; wz = { sc: "free", type: "open", venue: "parc", name: "", month: 6, days: 1, open: 14, close: 26, cap: 18000, realMin: 30, diff: "normal", custom: null, step: 0 }; applyType("open"); drawWiz(); };
   function applyType(t) { var T = D.TYPES[t]; wz.type = t; wz.venue = T.venue; wz.days = T.days; wz.open = T.open; wz.close = T.close; wz.cap = T.cap; wz.month = T.month != null ? T.month : t === "indoor" ? 11 : t === "urban" ? 5 : 6; wz.custom = null; }
   function applyScenario(k) { var sc = D.SCENARIOS.filter(function (x) { return x.k === k; })[0]; wz.sc = k; if (sc.type) applyType(sc.type); if (sc.venue) wz.venue = sc.venue; if (sc.month != null) wz.month = sc.month; if (sc.cap) wz.cap = sc.cap; }
   function drawWiz() {
@@ -12407,7 +12407,7 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
     U.seg(c, [[15, "15 min"], [30, "30 min"], [45, "45 min"], [60, "1 heure"]], function () { return wz.realMin; }, function (v) { wz.realMin = v; }, L);
     mk(c, "h3", null, "Difficulté");
     U.seg(c, [["easy", "Découverte", "l'équipe gère presque tout"], ["normal", "Normal", "l'auto ne suffit pas"], ["hard", "Expert", "tout repose sur toi"]], function () { return wz.diff; }, function (v) { wz.diff = v; }, L);
-    mk(c, "h3", null, "Rythme de la soirée"); U.paceSeg(c, function () { return wz.pace; }, function (v) { wz.pace = v; }, L);
+    (U.wizExtra || []).forEach(function (f) { f(c, wz, L); });
     var bt = mk(af, "div", "row2"), back = mk(bt, "button", "go ghost", "Retour"), go = mk(bt, "button", "go", !wz.custom && D.VENUES[wz.venue].stad ? "Préparer le concert" : "Construire le site");
     back.onclick = showMenu; go.onclick = createEvent;
   }
@@ -18144,6 +18144,7 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
     var S = Sim.get(), d = S && U.mode === "live" && S.phase === "live" ? S.dec.filter(soft)[0] : null; if (!d || !$("decision").hidden) { if (!box.hidden) hide(); return; }
     var k = S.day + "." + d.id; if (k !== key) { if (U.pressed && U.pressed()) return; paint(d); key = k; A.sfx("decision"); }
     box.hidden = false; if (bar) { var r = Math.max(0, d.lim - (S.t - d.t)); bar.style.width = Math.round(100 * r / d.lim) + "%"; left.textContent = r > 0 ? "La soirée continue. Sans réponse, l'équipe s'en charge dans " + Math.ceil(r) + " min." : "L'équipe va s'en charger."; }
+    if (box.parentNode.id === "gauche") { box.style.bottom = ""; return; } // la colonne de gauche place la carte elle-même
     var w = [$("call"), $("ordbar"), $("panel")].filter(function (e) { return e && !e.hidden && e.offsetHeight; })[0], y = w ? window.innerHeight - w.getBoundingClientRect().top + 10 : 0; box.style.bottom = y ? Math.round(y) + "px" : "";
   }
   var rf = U.refresh; U.refresh = function (f) { rf(f); draw(); };
@@ -18151,6 +18152,7 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
 
   // ---------------------------------------------------------------- le réglage : création, préparation, direct
   U.paceSeg = function (c, get, set, L) { U.seg(c, OPTS, get, function (v) { try { localStorage.setItem("rf_pace", v); } catch (e) {} set(v); }, L); };
+  (U.wizExtra = U.wizExtra || []).push(function (c, wz, L) { if (!wz.pace) wz.pace = pref(); mk(c, "h3", null, "Rythme de la soirée"); U.paceSeg(c, function () { return wz.pace; }, function (v) { wz.pace = v; }, L); });
   function evPace() { return U.ev.pace === "full" ? "full" : "calm"; }
   var pe = U.PREP.equipe; U.PREP.equipe = function (body) { mk(body, "h3", null, "Rythme de la soirée"); U.paceSeg(body, evPace, function (v) { U.ev.pace = v; }, U.PU); pe(body); };
   var le = U.LIVE.equipe; U.LIVE.equipe = function (body, sub, L, S) {
