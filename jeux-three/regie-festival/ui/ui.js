@@ -64,7 +64,7 @@
     if (ptop._e !== e) { ptop._e = e; ptop.textContent = ""; menuBtn(ptop, e.dir ? "Retour au calendrier" : e.hq ? "Retour au Siège" : "Quitter la préparation", function () { if (U.ev.dir) { U.dirShow(); return; } if (U.ev.hq) { U.hq.show(); return; } U.confirm("Quitter la préparation ?", "Ton plan sera perdu.", "Quitter", U.showMenu); }); var h = mk(ptop, "h2"); h.innerHTML = "<b></b><small></small>"; ptop._h = h; var pl = mk(ptop, "div", "plq stats"); ptop._k = [["coin", "Trésorerie"], ["chart-increasing", "Résultat prévu"], ["busts-in-silhouette", "Jauge autorisée"]].map(function (x) { var d = mk(pl, "div", "st"); d.innerHTML = "<i>" + ic(x[0]) + "</i><b></b><span>" + x[1] + "</span>"; return d; }); if (e.dir) ptop._k[1].lastChild.textContent = "Recette prévue"; }
     set(ptop._h.firstChild, e.name); set(ptop._h.lastChild, (e.custom ? "Lieu dessiné par toi" : D.VENUES[e.venue].n) + ", " + D.MONTHS[e.month].toLowerCase() + ", " + e.days + " jour" + (e.days > 1 ? "s" : "") + ", " + e.open + "h à " + e.close % 24 + "h");
     // panneau de droite : jamais plus d'un, et rien quand on construit
-    var sb = U.sel && U.sel.type === "bld" ? Sim.find(e, U.sel.id) : null, show = tab !== "site" || !!sb || !!U.siteOpt; side.hidden = !show; side.className = "side c-" + G[2];
+    var sb = U.sel && U.sel.type === "bld" ? Sim.find(e, U.sel.id) : null, show = tab !== "site" || !!sb || !!U.siteOpt; side.hidden = !show; side.className = "side c-" + G[2] + (sb ? " selB" : "");
     side.querySelector(".sh-head .stk").innerHTML = ""; if (tab === "site" && sb) { thumb(side.querySelector(".sh-head .stk"), sb.k); $("pT").firstChild.nodeValue = U.bName(sb); set($("pSub"), sb.own ? "fourni par le lieu" : money(D.BT[sb.k].cost)); } else { side.querySelector(".sh-head .stk").innerHTML = ic(G[1]); $("pT").firstChild.nodeValue = tab === "site" ? (U.siteOpt === "verifs" ? "À vérifier" : "Plan du site") : G[0]; set($("pSub"), ""); }
     var sub = $("pSubs") || (function () { var s = el(null, "div", "subs", "pSubs"); side.insertBefore(s, body); return s; })(); sub.textContent = ""; sub.hidden = G[3].length < 2; if (!sub.hidden) G[3].forEach(function (k) { var b = mk(sub, "button", null, av[k]); b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(k === tab)); click(b, function () { U.goTab(k); }); });
     body.textContent = ""; if (show) (U.PREP[tab] || U.PREP.site)(body);
@@ -156,7 +156,9 @@
   // une alerte par incident : on voit ce que c'est, le temps qui reste, et on envoie quelqu'un d'un clic
   var INCI = { med: "adhesive-bandage", fight: "boxing-glove", intrus: "running-shoe", fire: "fire", colis: "luggage", power: "high-voltage", lost: "child", theft: "purse", harass: "raised-hand", insp: "clipboard", heras: "construction" }, AL = {};
   function paintAlerts(S) {
-    var l = S.phase === "live" ? S.inc.filter(function (i) { return i.det <= S.t; }).sort(function (a, b) { return (a.job != null) - (b.job != null) || a.until - b.until; }) : [], seen = {}, max = window.innerHeight < 800 ? 3 : 4;
+    var l = S.phase === "live" ? S.inc.filter(function (i) { return i.det <= S.t; }).sort(function (a, b) { return (a.job != null) - (b.job != null) || a.until - b.until; }) : [], seen = {}, max;
+    // autant d'alertes que la colonne peut en montrer en entier
+    var used = 0; Array.prototype.forEach.call(gauche.children, function (c) { if (c !== alerts && c.id !== "radio" && c.offsetHeight) used += c.offsetHeight + 10; }); max = clamp(Math.floor((window.innerHeight - 84 - 140 - 40 - used) / 74), 1, 4);
     l.slice(0, max).forEach(function (i) { seen[i.id] = 1; var a = AL[i.id]; if (!a) { a = AL[i.id] = mk(null, "div", "alerte"); a.innerHTML = '<button type="button" class="av"><span class="stk c-red">' + ic(INCI[i.type] || "warning") + '</span><span class="at"><b></b><small></small></span></button><button type="button" class="sbtn send"></button><u><i></i></u>'; a.querySelector("b").textContent = Sim.INC_N[i.type]; a._0 = Math.max(1, i.until - S.t); click(a.children[0], function () { W.focus(i.x, i.z, 34, 0.65); U.sel = { type: "inc", id: i.id }; U.refresh(true); }); click(a.children[1], function () { if (i.type === "power") { if (i.gen) Sim.order("gen", i.gen); } else Sim.order(i.type, i.id); U.refresh(true); }); }
       var busy = i.job != null || i.picked || i.big || i.secured, can = i.type !== "insp" && !(i.type === "power" && !i.gen); set(a.querySelector("small"), U.incState(i)); a.classList.toggle("ok", !!busy); a.children[1].hidden = busy || !can; set(a.children[1], i.type === "power" ? "Réparer" : "Envoyer"); a.children[2].hidden = busy || i.type === "power"; a.children[2].firstChild.style.width = clamp((i.until - S.t) / a._0 * 100, 0, 100) + "%"; if (a.parentNode !== alerts) alerts.insertBefore(a, alerts.lastChild); });
     Object.keys(AL).forEach(function (k) { if (!seen[k]) { AL[k].remove(); delete AL[k]; } });
@@ -183,6 +185,9 @@
     $("camctl").style.right = $("camctl").style.top = $("camctl").style.bottom = ""; document.documentElement.style.setProperty("--ph", (U.mode === "prep" && !tray.hidden ? 300 : 120) + "px");
     if (U.mode === "prep") W.setInsets(64, tray.hidden ? 110 : 285, r); else if (U.mode === "dir" || U.mode === "live") W.setInsets(64, 110, r); else W.setInsets(0, 0, 0);
   };
+
+  // le bouton de confirmation n'est rouge que si l'action abîme quelque chose
+  var cf0 = U.confirm; U.confirm = function (t, p, yes) { var r = cf0.apply(U, arguments); $("cfYes").className = /quitter|recommencer|effacer|supprimer|quand même|évacu|annuler|arrêter|rompre|vendre|licencier/i.test(yes || "") ? "yes2" : "yes2 ok2"; return r; };
 
   // ================================================================ accueil
   Array.prototype.forEach.call(document.querySelectorAll(".mb"), function (b) { var s = mk(null, "span", "stk"); s.innerHTML = ic(b.dataset.ic); b.insertBefore(s, b.firstChild); });

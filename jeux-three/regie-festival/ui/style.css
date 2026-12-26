@@ -171,3 +171,7 @@ input[type=range]{accent-color:var(--lime)}
 .big2 b{white-space:nowrap}
 /* le guide : première carte de la colonne de gauche */
 #gauche #guide{border-top:0!important;padding:12px 14px 15px}#gauche #guide h3{font:400 19px/1.12 var(--display)}#gauche #guide p{font-size:14px}#gauche #guide::before{content:"";display:block;height:7px;margin:-12px -14px 11px;border-radius:14px 14px 0 0;background:#5CB4FF}#gauche #guide.l1::before{background:var(--jaune)}#gauche #guide.l2::before{background:#F4433F}#gauche #guide button{border:0;border-radius:9px;box-shadow:0 3px 0 #C3C7D6,0 0 0 1px #C3C7D6}#gauche #guide .ga{gap:9px}#gauche #guide button.m{background:var(--lime);color:#fff;font:400 18px/1.1 var(--display);box-shadow:0 4px 0 #0F5F28}#gauche #guide .gx{box-shadow:none;background:none}#gauche #guide .gx:hover{background:var(--sel)}#gauche #guide.min::before{display:none}#gauche #guide.min{width:fit-content!important;background:none;box-shadow:none;padding:2px 2px 6px}#gauche #guide.min button{box-shadow:var(--ombre)}
+/* un panneau prend juste la hauteur de son contenu */
+.side:not(#jour):not(#chan){bottom:auto;max-height:calc(100% - 212px)}.selB .srow:first-child .top{display:none}
+body[data-mode=jour]{--side:calc(var(--sw) + 16px)}body[data-mode=jour] .camctl{top:auto!important;right:calc(var(--side) + 12px)!important;bottom:24px!important}
+@media(min-width:2200px) and (min-height:1200px){.mleft,.pass,#wizCard.wz>*{zoom:1.25}#wizCard.wz{max-width:1560px;height:min(1060px,100%)}.wbody{height:0}}
