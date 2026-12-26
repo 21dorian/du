@@ -8848,13 +8848,13 @@ h1,h2,h3,.rank,strong{font-variant-ligatures:no-common-ligatures}
   function flowStep(E, b, gm, closed, r) {
     var e = S.ev, nE = Math.max(1, Object.keys(S.entries).length), zc = Math.max(1, E.lanes) * Sim.LANEQ * 8; if (E.capV !== b.x + "," + b.z + "," + Sim.venue(e).D || !E.acap) { E.capV = b.x + "," + b.z + "," + Sim.venue(e).D; E.acap = Sim.alleyCap(e, b); }
     if (E.zone == null) E.zone = Math.min(E.Q, zc); E.zone = clamp(E.zone, 0, E.Q);
-    var al = E.Q - E.zone, occ = al / E.acap, sel = E.reg || b.reg || "auto"; E.press = E.press || 0;
+    var al = Math.max(0, E.Q - E.zone), occ = al / E.acap, sel = E.reg || b.reg || "auto"; E.press = E.press || 0;
     if (sel === "auto") { if (E.press > 45 || occ > 0.8) E.regN = "vagues"; else if (E.press < 25 && occ < 0.45) E.regN = "filtre"; }
     var m = regMode(E, b), lim = m === "libre" ? zc * 1.45 : zc, back = E.back > S.t, stew = S.gt ? clamp((E.stew || 0) / 5, 0, 1) : clamp(S.staff.stewards / nE / (2 + E.lanes / 4), 0, 1);
     if (m === "vagues") { if (E.gate !== false && (E.zone >= zc * 0.95 || al < 1)) E.gate = al < 1; else if (E.gate === false && E.zone <= zc * 0.4) E.gate = true; } else E.gate = true;
     if (closed || back || E.stop) E.gate = false;
     if (E.gate) E.zone += Math.min(al, Math.max(0, lim - E.zone), (60 + r * 2.2) * (0.6 + 0.4 * stew) * gm);
-    al = E.Q - E.zone; occ = al / E.acap; E.over = Math.max(0, al - E.acap);
+    al = Math.max(0, E.Q - E.zone); occ = al / E.acap; E.over = Math.max(0, al - E.acap);
     // pression : densité dans l'allée, attente bloquée, manque de stadiers ; les vagues et le recul la font tomber
     var tgt = clamp(100 * Math.pow(Math.min(1.25, occ), 1.4) * 0.72 * { libre: 1.2, filtre: 1, vagues: 0.66 }[m] * (1.3 - 0.35 * stew) * (closed || r < 1 || E.stop ? 1.3 : 1) * (back ? 0.45 : 1) + (m === "libre" && E.zone > zc * 1.2 ? 18 : 0), 0, 100) * Sim.preK(S);
     E.press += (tgt - E.press) * Math.min(1, (back ? 0.4 : 0.12) * gm); if (S.closing || S.evac) return;
@@ -12361,8 +12361,8 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
     (function next() { if (k !== demoTok || U.mode !== "menu" || i >= st.length) return; st[i++](); setTimeout(next, 30); })();
   }
   U.showMenu = showMenu;
-  function hideAll() { ["menu", "wiz", "end", "prep", "dir", "jour", "jtop", "chan", "ctop", "hq", "hqHit", "hqV", "hqCall", "sheet", "panel", "hud", "mission", "call", "camctl", "decision", "confirm", "dayend", "evacbar", "cctv", "banner", "big", "toolbar"].forEach(function (id) { var e = $(id); if (e) e.hidden = true; }); $("radio").textContent = ""; U.sheetOpen = false; U.tool = null; W.barrierPreview(null); W.showHeat(false); layoutCam(); }
-  U.hideAll = hideAll;
+  function hideAll0() { ["menu", "wiz", "end", "prep", "dir", "jour", "jtop", "chan", "ctop", "hq", "hqHit", "hqV", "hqCall", "sheet", "panel", "hud", "mission", "call", "camctl", "decision", "confirm", "dayend", "evacbar", "cctv", "banner", "big", "toolbar"].forEach(function (id) { var e = $(id); if (e) e.hidden = true; }); $("radio").textContent = ""; U.sheetOpen = false; U.tool = null; W.barrierPreview(null); W.showHeat(false); layoutCam(); }
+  U.hideAll = hideAll0; function hideAll() { U.hideAll(); }
   $("mNew").onclick = function () { A.start(); U.wizard(); };
   $("mLoad").onclick = function () { A.start(); var S = Sim.load(); if (!S) { U.toast("Sauvegarde illisible"); return; } U.ev = S.ev; S.auto = { run: "auto", clean: "auto", pat: "auto", med: "auto" }; U.demo = false; if (!S.dec.length) S.paused = false; if (S.phase === "dayend") Sim.nextDay(); W.setVenue(U.ev); W.syncLayout(U.ev, true); W.clearDynamic(); W.recolorCrowd(U.ev.month); goLive(true); };
   $("mAgain").onclick = function () { A.start(); var last = null; try { last = JSON.parse(localStorage.getItem("rf_last") || "null"); } catch (e) {} if (!last) return; nextEdition(last); };
@@ -12565,7 +12565,7 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
     window.addEventListener("resize", function () { setTimeout(function () { layoutCam(); layoutSheet(); }, 30); });
     document.addEventListener("visibilitychange", function () { if (document.hidden && U.mode === "live" && U.speed) setSpeed(0); });
   }
-  U.openSheet = function (tab) { U.sheetOpen = true; document.body.classList.add("shOpen"); if (tab) U.sheetTab = tab; $("sheet").hidden = false; sheetKey = ""; layoutSheet(); U.refresh(true); layoutCam(); };
+  U.openSheet = function (tab) { if (U.mode !== "live" || !Sim.get()) return; U.sheetOpen = true; document.body.classList.add("shOpen"); if (tab) U.sheetTab = tab; $("sheet").hidden = false; sheetKey = ""; layoutSheet(); U.refresh(true); layoutCam(); };
   U.closeSheet = function () { U.sheetOpen = false; document.body.classList.remove("shOpen"); $("sheet").hidden = true; layoutCam(); U.refresh(true); };
   function layoutSheet() { var sh = $("sheet"); if (U.wide900()) { sh.style.top = ($("hud").offsetHeight + 24) + "px"; sh.style.bottom = ($("panel").offsetHeight + 8) + "px"; } else { sh.style.top = ""; sh.style.bottom = ""; } }
   U.barrierTool = function () { U.tool = { k: "barrier", a: null }; U.sel = null; if (!U.wide900()) U.closeSheet(); U.toast("Touche le point de départ de la ligne de barrières"); U.refresh(true); };
@@ -12708,7 +12708,7 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
     var n = S.inc.filter(function (i) { return i.det <= S.t; }).length + S.dec.length; $("regieBadge").hidden = !n; $("regieBadge").textContent = n;
     $("evacbar").hidden = !(S.evac && S.evac.kind !== "zone"); if (S.evac) $("evacbar").textContent = S.evac.kind === "general" ? "Code rouge · évacuation générale · " + U.evacPhase(S.evac) + " · " + nb(S.pop.inside) + " encore sur le site" : S.evac.kind === "shelter" ? "Mise à l'abri · " + nb(S.evac.exposed || 0) + " personnes encore exposées" : "Confinement · " + (S.evac.cleared ? "la police a levé la menace" : "la police sécurise le secteur"); $("evacbar").style.top = $("hud").offsetHeight + "px";
   }
-  U.press = 0; (function () { var up = function () { setTimeout(function () { U.press = 0; }, 0); }; window.addEventListener("pointerdown", function () { U.press = Date.now(); }, true); window.addEventListener("pointerup", up, true); window.addEventListener("pointercancel", up, true); window.addEventListener("blur", up); })();
+  U.press = 0; (function () { var up = function () { var t = U.press; setTimeout(function () { if (U.press === t) U.press = 0; }, 0); }; window.addEventListener("pointerdown", function () { U.press = Date.now(); }, true); window.addEventListener("pointerup", up, true); window.addEventListener("pointercancel", up, true); window.addEventListener("blur", up); })();
   U.pressed = function () { return U.press && Date.now() - U.press < 4000; };
   var builtAt = 0;
   U.refresh = function (force) {
@@ -17174,7 +17174,7 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
   // ================================================================ ordres : fermer et reporter, couper le flux, barrer une rue
   Sim.fouClose = function (id, to, n) {
     var S = Sim.get(), E = S.entries[id], f = st(S); if (!E || S.evac || S.closing) return false; if (to && (!S.entries[to] || S.entries[to].closed)) to = bestOther(S, id);
-    f.ord = f.ord.filter(function (o) { return o.id !== id; }); n = Math.min(n || 0, pool(S, id));
+    f.ord.forEach(function (o) { if (o.id === id && o.held) { E.Q += o.held; o.held = 0; } }); f.ord = f.ord.filter(function (o) { return o.id !== id; }); n = Math.min(n || 0, pool(S, id));
     if (S.gt) { if (!E.closed) Sim.gateOpen(id, false); if (to) S.gt.redir[id] = to; } else E.closed = true;
     f.ord.push({ k: "redir", id: id, to: to || null, n: n, t0: S.t, at: S.t + (n ? 2 : 1), mv: 0, q0: E.Q, eff: 0 });
     L().log("Fermeture de " + name(S, id) + (to ? " : " + (n ? n + " stadiers partent guider la file vers " + name(S, to) + "." : "personne pour guider, le public devra se débrouiller.") : " : aucune autre entrée ouverte, la file attend sur place."), n && to ? "a" : "r", "Sécu"); return true;
@@ -17218,7 +17218,7 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
     if (o.to && (!S.entries[o.to] || S.entries[o.to].closed)) { o.to = bestOther(S, o.id); if (S.gt && o.to) S.gt.redir[o.id] = o.to; if (o.to) L().log("Le report de " + name(S, o.id) + " repart vers " + name(S, o.to) + ".", "a", "Sécu"); }
     var need = 2 + E.Q / 140; o.eff = o.n ? clamp(o.n / need, 0.15, 1) : 0; if (!o.said) { o.said = 1; L().log(o.n ? "Les stadiers sont en place devant " + name(S, o.id) + ", la file se retourne." : "Le public découvre " + name(S, o.id) + " fermée et ne sait pas où aller.", o.n ? "i" : "r", "Accueil"); }
     if (E.Q < 1) { if (!o.done && o.mv > 5) { o.done = S.t; L().log("Plus personne devant " + name(S, o.id) + " : " + nb(o.mv) + " personnes reportées en " + Math.round(S.t - o.t0) + " min.", "g", "Accueil"); } return; }
-    if (!o.to) { S.sat -= 0.02 * gm; return; }
+    if (!o.to) { o.to = bestOther(S, o.id); if (!o.to) { S.sat -= 0.02 * gm; return; } if (S.gt) S.gt.redir[o.id] = o.to; L().log("Une autre entrée est ouverte : la file de " + name(S, o.id) + " part vers " + name(S, o.to) + ".", "a", "Accueil"); }
     var m = Math.min(E.Q, (14 + 85 * o.eff) * gm), ex = takeQ(S, E, m), good = 0.5 + 0.48 * o.eff, p = Sim.entryMouth(S.ev, b), q = Sim.entryMouth(S.ev, Sim.find(S.ev, o.to));
     F.walk(m * good, p[0], p[1], q[0], q[1], "in", "other", o.to, part(ex, good)); o.mv += m; var bad = 1 - good, ot = openOnes(S, o.id), r = ot[Math.floor(Math.random() * ot.length)];
     if (r && bad > 0.01) { var q2 = Sim.entryMouth(S.ev, r); F.walk(m * bad * 0.82, p[0], p[1], q2[0], q2[1], "in", "other", r.id, part(ex, bad * 0.82)); S.pop.queueLeft += m * bad * 0.14; S.fo.gone += m * bad * 0.14; var fr = m * bad * 0.04; S.pop.inside += fr; S.pop.fraudIn += fr; }
@@ -17388,6 +17388,21 @@ var side = [1, -1].map(function (sd) { var L = [], n = 0; for (var a = 6.8; a < 
     U.line(body, "Agents à la ligne", function () { return Sim.fouPool() + " stadiers libres"; }, function () { return pn(E); }, function (d) { if (d > 0 && Sim.fouPool() < 1) { U.toast("Plus de stadier libre : appelle des renforts"); return; } E.pfn = clamp(pn(E) + d, 1, 10); }, String, 1, 10, Ls);
     var t = mk(body, "p", "note"), bt = mk(body, "div", "btns"), st = mk(bt, "button"); st.onclick = function () { Sim.pfStop(id, !E.stop); U.refresh(true); };
     Ls.push(function () { var P = E.pf || { seen: 0, bin: 0, ref: 0 }, lim = Sim.pfRate(E), r = Sim.laneRate(id); t.textContent = (E.stop ? "File arrêtée depuis " + Math.round(S.t - E.stop) + " min. " : r >= lim - 0.5 ? "La ligne freine l'entrée : " + nb(lim) + " personnes par minute au plus. Ajoute des agents ou contrôle moins. " : "La ligne suit : jusqu'à " + nb(lim) + " personnes par minute. ") + nb(P.seen) + " contrôlées, " + nb(P.bin) + " objets jetés, " + nb(P.ref) + " refusées."; st.textContent = E.stop ? "Relâcher la file" : "Stopper la file"; st.className = E.stop ? "go2" : ""; st.disabled = !!S.evac || !!E.closed; }); };
+})();
+</script>
+<script>
+/* Régie Festival : les cartes du direct ne se recouvrent plus ; les rues barrées rouvrent en fin de soirée. */
+(function () {
+  "use strict";
+  var U = window.RF.U, Sim = window.RF.Sim, $ = function (i) { return document.getElementById(i); };
+  var cs = document.createElement("style"); cs.textContent = ".evacbar{padding:2px 12px!important}"; document.head.appendChild(cs);
+  function shown(e) { return e && !e.hidden && e.offsetHeight > 0; }
+  function stack() { if (U.mode !== "live") return; var b = $("banner"), c = $("call"), o = $("ordbar"), m = $("mission"), v = $("evacbar"); if (!b || !c) return;
+    var y = 0; [m, v].forEach(function (e) { if (shown(e)) y = Math.max(y, e.getBoundingClientRect().bottom); }); b.style.top = y ? Math.round(y + 8) + "px" : "";
+    c.style.bottom = shown(o) ? Math.round(window.innerHeight - o.getBoundingClientRect().top + 10) + "px" : ""; }
+  var rf = U.refresh; U.refresh = function (f) { rf(f); stack(); };
+  var bn = U.banner; if (bn) U.banner = function (h, c, ms) { bn(h, c, ms); stack(); };
+  var fs = Sim.fouStep; Sim.fouStep = function (gm, S) { if (S.closing && S.fo && Object.keys(S.fo.street).length && S.pop.inside < 1) S.fo.street = {}; fs(gm, S); };
 })();
 </script>
 <script>RF.U.boot();</script>
